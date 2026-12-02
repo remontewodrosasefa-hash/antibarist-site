@@ -272,7 +272,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCoffee(
 function pick(r) { closeCoffee(); mode = 'coffees'; picked = r; saved = r.id; build(); center(0, true); setTimeout(() => Math.random() < .3 && me.hopTo(...frontBag()), 400); }
 function back() { mode = 'roasters'; picked = null; build(); }
 // own eased scroll: the browser's 'smooth' is too quick. Snap is off while it runs, else it fights the animation.
-const SLIDE_MS = 1100, ease = t => (1 - Math.cos(Math.PI * t)) / 2; // sine in-out: gentle start and stop
+const SLIDE_MS = 1400, ease = t => (1 - Math.cos(Math.PI * t)) / 2; // sine in-out: gentle start and stop
 let slide = 0;
 function center(i, instant) {
   const col = cols[i]; if (!col) return;
@@ -284,7 +284,23 @@ function center(i, instant) {
   const step = now => { const t = Math.min(1, (now - t0) / dur); stage.scrollLeft = from + (to - from) * ease(t); if (t < 1) slide = requestAnimationFrame(step); else stage.style.scrollSnapType = ''; };
   slide = requestAnimationFrame(step);
 }
-stage.addEventListener('touchstart', () => { cancelAnimationFrame(slide); stage.style.scrollSnapType = ''; }, { passive: true });
+// swipes: the card follows the finger, then our own slow glide takes it to the next one (native snap is too quick)
+let sw = null;
+stage.addEventListener('touchstart', e => {
+  cancelAnimationFrame(slide); stage.style.scrollSnapType = 'none';
+  const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, s: stage.scrollLeft, i: nearest(), t: performance.now(), dx: 0 };
+}, { passive: true });
+stage.addEventListener('touchmove', e => {
+  if (!sw) return; const t = e.touches[0]; sw.dx = t.clientX - sw.x;
+  if (Math.abs(sw.dx) > 6) { e.preventDefault(); stage.scrollLeft = sw.s - sw.dx; }
+}, { passive: false });
+stage.addEventListener('touchend', () => {
+  if (!sw) return; const { dx, i, t } = sw; sw = null;
+  if (Math.abs(dx) <= 6) { stage.style.scrollSnapType = ''; return; } // a tap
+  const fast = Math.abs(dx) / (performance.now() - t) > .3; // flick
+  center(Math.max(0, Math.min(cols.length - 1, Math.abs(dx) > 40 || fast ? i - Math.sign(dx) : i)));
+});
+stage.addEventListener('touchcancel', () => { if (sw) { sw = null; center(nearest()); } });
 function nearest() { const c = stage.scrollLeft + innerWidth / 2; let b = 0, bd = 1e9; cols.forEach((col, i) => { const d = Math.abs(col.offsetLeft + col.offsetWidth / 2 - c); if (d < bd) { bd = d; b = i; } }); return b; }
 function move(dir) { center(Math.max(0, Math.min(cols.length - 1, nearest() + dir))); }
 
