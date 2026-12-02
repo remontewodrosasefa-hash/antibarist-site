@@ -107,7 +107,7 @@ function tilt() {
 function ui() {
   const inR = mode === 'coffees';
   $('qtxt').textContent = inR ? (isDesk() ? 'Roasters  /  ' : '') + picked.name : (filter ? 'Roasters · ' + filter : 'Roasters');
-  $('chiptxt').textContent = isDesk() ? roaster(saved).name : 'LD';
+  $('back').hidden = !inR; // back only inside a roaster
   $('controls').innerHTML = inR
     ? `<div class="crow"><button class="cb" id="pv" aria-label="previous coffee">${PREV}</button><button class="add" id="add">Reserve</button><button class="cb" id="nx" aria-label="next coffee">${NEXT}</button></div>`
     : `<div class="hint" id="hint"></div><div class="crow"><button class="cb" id="pv" aria-label="previous roaster">${PREV}</button><button class="soft" id="radioBtn"></button><button class="cb" id="nx" aria-label="next roaster">${NEXT}</button></div><button class="under" id="dress"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M2 1.5l3 3h6l3-3v7.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 2 9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6" cy="8" r="1" fill="currentColor"/><circle cx="10" cy="8" r="1" fill="currentColor"/></svg>customize your cat</button>`;
@@ -272,40 +272,49 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCoffee(
 function pick(r) { closeCoffee(); mode = 'coffees'; picked = r; saved = r.id; build(); center(0, true); setTimeout(() => Math.random() < .3 && me.hopTo(...frontBag()), 400); }
 function back() { mode = 'roasters'; picked = null; build(); }
 // own eased scroll: the browser's 'smooth' is too quick. Snap is off while it runs, else it fights the animation.
-const SLIDE_MS = 1400, ease = t => (1 - Math.cos(Math.PI * t)) / 2; // sine in-out: gentle start and stop
+const SLIDE_MS = 750, ease = t => (1 - Math.cos(Math.PI * t)) / 2; // buttons/wheel/taps: sine in-out
 let slide = 0;
-function center(i, instant) {
+function center(i, instant, v) { // v = finger speed in px/ms when a swipe hands over
   const col = cols[i]; if (!col) return;
   const to = Math.max(0, Math.min(stage.scrollWidth - stage.clientWidth, col.offsetLeft + col.offsetWidth / 2 - innerWidth / 2));
   cancelAnimationFrame(slide);
   if (instant) { stage.scrollLeft = to; return; }
-  const from = stage.scrollLeft, t0 = performance.now(), dur = SLIDE_MS * Math.min(1.6, Math.max(.7, Math.sqrt(Math.abs(to - from) / 230)));
+  const from = stage.scrollLeft, dist = to - from, t0 = performance.now();
+  let dur = SLIDE_MS * Math.min(1.6, Math.max(.7, Math.sqrt(Math.abs(dist) / 230))), f = ease;
+  if (v !== undefined) {
+    // after a swipe: start at the finger's speed and slow down to a stop, so there's no jolt when you let go
+    const sp = Math.abs(dist) < 1 ? 0 : Math.max(0, v * Math.sign(dist));
+    dur = Math.max(320, Math.min(650, sp ? 2.4 * Math.abs(dist) / sp : 480));
+    const s0 = Math.min(2.6, sp * dur / Math.max(1, Math.abs(dist))); // start slope, capped so it never overshoots
+    f = t => s0 * (t - 2 * t * t + t * t * t) + 3 * t * t - 2 * t * t * t;
+  }
   stage.style.scrollSnapType = 'none';
-  const step = now => { const t = Math.min(1, (now - t0) / dur); stage.scrollLeft = from + (to - from) * ease(t); if (t < 1) slide = requestAnimationFrame(step); else stage.style.scrollSnapType = ''; };
+  const step = now => { const t = Math.min(1, (now - t0) / dur); stage.scrollLeft = from + dist * f(t); if (t < 1) slide = requestAnimationFrame(step); else stage.style.scrollSnapType = ''; };
   slide = requestAnimationFrame(step);
 }
-// swipes: the card follows the finger, then our own slow glide takes it to the next one (native snap is too quick)
+// swipes: the card follows the finger, then glides on at the finger's speed to the next one (native snap is too abrupt)
 let sw = null;
 stage.addEventListener('touchstart', e => {
   cancelAnimationFrame(slide); stage.style.scrollSnapType = 'none';
-  const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, s: stage.scrollLeft, i: nearest(), t: performance.now(), dx: 0 };
+  const t = e.touches[0], now = performance.now(); sw = { x: t.clientX, s: stage.scrollLeft, i: nearest(), dx: 0, pts: [[now, t.clientX]] };
 }, { passive: true });
 stage.addEventListener('touchmove', e => {
-  if (!sw) return; const t = e.touches[0]; sw.dx = t.clientX - sw.x;
+  if (!sw) return; const t = e.touches[0], now = performance.now(); sw.dx = t.clientX - sw.x;
+  sw.pts.push([now, t.clientX]); while (sw.pts.length > 2 && now - sw.pts[0][0] > 90) sw.pts.shift(); // last ~90 ms
   if (Math.abs(sw.dx) > 6) { e.preventDefault(); stage.scrollLeft = sw.s - sw.dx; }
 }, { passive: false });
 stage.addEventListener('touchend', () => {
-  if (!sw) return; const { dx, i, t } = sw; sw = null;
+  if (!sw) return; const { dx, i, pts } = sw; sw = null;
   if (Math.abs(dx) <= 6) { stage.style.scrollSnapType = ''; return; } // a tap
-  const fast = Math.abs(dx) / (performance.now() - t) > .3; // flick
-  center(Math.max(0, Math.min(cols.length - 1, Math.abs(dx) > 40 || fast ? i - Math.sign(dx) : i)));
+  const a = pts[0], z = pts[pts.length - 1], fv = z[0] > a[0] ? (z[1] - a[1]) / (z[0] - a[0]) : 0; // finger px/ms, + = right
+  const go = Math.abs(fv) > .3 ? -Math.sign(fv) : Math.abs(dx) > 40 ? -Math.sign(dx) : 0;
+  center(Math.max(0, Math.min(cols.length - 1, i + go)), false, -fv); // the row moves opposite to the finger
 });
 stage.addEventListener('touchcancel', () => { if (sw) { sw = null; center(nearest()); } });
 function nearest() { const c = stage.scrollLeft + innerWidth / 2; let b = 0, bd = 1e9; cols.forEach((col, i) => { const d = Math.abs(col.offsetLeft + col.offsetWidth / 2 - c); if (d < bd) { bd = d; b = i; } }); return b; }
 function move(dir) { center(Math.max(0, Math.min(cols.length - 1, nearest() + dir))); }
 
-$('back').onclick = () => { if (mode === 'coffees') back(); else if (filter) { filter = null; build(); } };
-$('chip').onclick = () => pick(roaster(saved));
+$('back').onclick = () => { if (mode === 'coffees') back(); };
 stage.addEventListener('scroll', () => requestAnimationFrame(tilt), { passive: true });
 let wAcc = 0, wT = 0;
 stage.addEventListener('wheel', e => {
