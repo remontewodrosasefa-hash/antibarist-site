@@ -22,12 +22,12 @@ a{color:inherit;text-decoration:none}
 .ticker span{display:inline-block;padding-left:14px;animation:tick var(--tickdur,120s) linear infinite}
 @keyframes tick{to{transform:translateX(-50%)}}
 .searchwrap{display:flex;gap:8px;align-items:center}
-.search{flex:1;min-width:0;height:44px;border-radius:22px;border:1.5px solid var(--line);background:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:space-between;padding:0 5px 0 14px;gap:8px}
+.search{flex:1;min-width:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0;gap:8px}
 .q{display:flex;gap:8px;align-items:center;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden}
 .q span{overflow:hidden;text-overflow:ellipsis}
 .chip{height:34px;border-radius:17px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:6px;padding:0 13px 0 11px;font-weight:500;flex:none;margin-left:auto}
 #back[hidden]{display:none}
-#back{display:grid;place-items:center;width:28px;height:28px;margin-left:-6px}
+#back{display:grid;place-items:center;width:28px;height:28px;margin-left:-4px}
 .chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radio{height:34px;border-radius:17px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;font:500 11px var(--mono);flex:none;max-width:40%;margin-left:auto}
 .radio[hidden]{display:none}
@@ -259,7 +259,6 @@ select.field{flex:none;height:44px;min-height:44px;font:14px var(--ui);appearanc
 
 /* ---------- inside a roaster: the page turns black ---------- */
 body.coffees{--bg:#000;--ink:#F7F7F5;--paper:#000;--mute:#8A8A86;--pill:#1C1C1C;--line:#3A3A38}
-.coffees .search{background:rgba(255,255,255,.05)}
 .coffees .cb{background:rgba(255,255,255,.12);box-shadow:none}
 .coffees .card{background:rgba(20,20,20,.75);border-color:rgba(255,255,255,.1);box-shadow:none}
 /* bags blend into the black: cut-outs (img/bags/cut/, white removed) sit straight on it, full photos fade out at the edges */
