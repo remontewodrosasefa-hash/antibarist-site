@@ -4,7 +4,6 @@ const stage = $('stage'), track = $('track');
 const eur = n => n.toFixed(2).replace('.', ',') + ' €';
 const pad = n => String(n).padStart(2, '0');
 const isDesk = () => innerWidth >= 900;
-const V2 = () => document.documentElement.classList.contains('v2'); // dev: the clearer UI (see the dev button)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); // anything people typed
 const PLAY = '<svg width="10" height="11" viewBox="0 0 10 11"><path d="M1 1.2v8.6c0 .6.6.9 1.1.6l6.8-4.3c.5-.3.5-.9 0-1.2L2.1.6C1.6.3 1 .6 1 1.2z" fill="currentColor"/></svg>';
 const PREV = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M11 1.8v10.4L3.5 7zM1.5 1.5v11" stroke="currentColor" stroke-width="1.6" fill="currentColor" stroke-linejoin="round" stroke-linecap="round" opacity=".6"/></svg>';
@@ -35,15 +34,15 @@ function build() {
     const list = shown = ROASTERS.filter(r => !filter || coffeesOf(r.id).some(c => (c.o || '').toLowerCase() === filter));
     items = list.map(r => {
       const cs = coffeesOf(r.id);
-      const type = `<span class="n">${pad(ROASTERS.indexOf(r) + 1)}</span><b>${r.name}</b><ul>${cs.slice(0, 3).map(c => `<li>${c.n}</li>`).join('')}${cs.length > 3 ? `<li>+${cs.length - 3} more</li>` : ''}</ul><span class="go">open · ${cs.length} ${cs.length > 1 ? 'coffees' : 'coffee'} →</span>`;
+      const type = `<span class="n">${pad(ROASTERS.indexOf(r) + 1)}</span><b>${r.name}</b><ul>${cs.slice(0, 3).map(c => `<li>${c.n}</li>`).join('')}${cs.length > 3 ? `<li>+${cs.length - 3} more</li>` : ''}</ul>`;
       return { k: '', title: r.name, sub: roasterSub(r), type, open: () => pick(r) };
     });
   } else {
     const list = coffeesOf(picked.id);
     items = list.map((c, i) => ({ k: pad(i + 1) + '/' + pad(list.length), title: c.n + (c.v && c.r === 'liquiddream' ? ` (${c.v})` : ''), sub: [c.g ? c.g + ' g' : '', c.o ? c.o.toLowerCase() : 'origin tbc'].filter(Boolean).join(' · '), img: c.img || picked.img, open: () => i === current ? openCoffee(i) : center(i) }));
   }
-  const step = mode === 'roasters' ? (desk ? 180 : 118) : (desk ? 320 : 230);
-  const pw = mode === 'roasters' ? (desk ? 210 : 158) : (desk ? 300 : 220);
+  const step = mode === 'roasters' ? (desk ? 225 : 148) : (desk ? 320 : 230);
+  const pw = mode === 'roasters' ? (desk ? 262 : 198) : (desk ? 300 : 220);
   const side = vw / 2 - step / 2;
   track.style.width = (side * 2 + step * items.length) + 'px';
   track.innerHTML = ''; cols = [];
@@ -62,7 +61,7 @@ function build() {
 // shrink a roaster name until its longest word fits the card (no mid-word breaks)
 function fitNames() {
   document.querySelectorAll('.panel.t b').forEach(b => {
-    const p = b.parentNode; let f = isDesk() ? 50 : 40; b.style.fontSize = f + 'px';
+    const p = b.parentNode; let f = isDesk() ? 62 : 50; b.style.fontSize = f + 'px';
     while (f > 14 && (b.scrollWidth > b.clientWidth || p.scrollHeight > p.clientHeight)) b.style.fontSize = --f + 'px';
   });
 }
@@ -71,7 +70,7 @@ function fitNames() {
 function sizePanels() {
   if (!cols.length) return;
   const h = cols[0].querySelector('.persp').clientHeight, desk = isDesk(), R = mode === 'roasters';
-  const size = Math.max(120, Math.min(R ? (desk ? 288 : V2() ? 290 : 221) : (desk ? 300 : 230), h));
+  const size = Math.max(120, Math.min(R ? (desk ? 360 : 276) : (desk ? 300 : 230), h));
   cols.forEach(col => { const p = col.querySelector('.panel'); p.style.width = p.style.height = size + 'px'; p.style.left = (col.offsetWidth - size) / 2 + 'px'; p.style.top = Math.max(0, (h - size) / 2) + 'px'; });
   if (R) fitNames();
   // roasters view: "current coffee selection" sits just above the cards
@@ -93,7 +92,7 @@ function tilt() {
     if (Math.abs(cx - c) < nd) { nd = Math.abs(cx - c); near = i; }
     const p = col.querySelector('.panel'), persp = col.querySelector('.persp');
     persp.style.perspectiveOrigin = `${c - col.offsetLeft}px 50%`;
-    const ang = -e * (R ? (V2() ? 28 : 62) : 45), z = -Math.abs(e) * (R ? 90 : 120) - Math.max(0, ad - 1) * 40;
+    const ang = -e * (R ? 62 : 45), z = -Math.abs(e) * (R ? 90 : 120) - Math.max(0, ad - 1) * 40;
     p.style.transform = `translateZ(${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)`;
     p.style.setProperty('--shade', Math.min(.35, ad * .25).toFixed(3));
     p.style.opacity = (R ? Math.max(.12, 1 - ad * .75) : Math.max(.35, 1 - ad * .5)).toFixed(3);
@@ -108,7 +107,7 @@ function tilt() {
 function ui() {
   const inR = mode === 'coffees';
   $('qtxt').textContent = inR ? (isDesk() ? 'Roasters  /  ' : '') + picked.name : (filter ? 'Roasters · ' + filter : 'Roasters');
-  $('chiptxt').textContent = isDesk() || V2() ? roaster(saved).name : 'LD';
+  $('chiptxt').textContent = isDesk() ? roaster(saved).name : 'LD';
   $('controls').innerHTML = inR
     ? `<div class="crow"><button class="cb" id="pv" aria-label="previous coffee">${PREV}</button><button class="add" id="add">Reserve</button><button class="cb" id="nx" aria-label="next coffee">${NEXT}</button></div>`
     : `<div class="hint" id="hint"></div><div class="crow"><button class="cb" id="pv" aria-label="previous roaster">${PREV}</button><button class="soft" id="radioBtn"></button><button class="cb" id="nx" aria-label="next roaster">${NEXT}</button></div><button class="under" id="dress"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M2 1.5l3 3h6l3-3v7.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 2 9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6" cy="8" r="1" fill="currentColor"/><circle cx="10" cy="8" r="1" fill="currentColor"/></svg>customize your cat</button>`;
@@ -273,7 +272,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCoffee(
 function pick(r) { closeCoffee(); mode = 'coffees'; picked = r; saved = r.id; build(); center(0, true); setTimeout(() => Math.random() < .3 && me.hopTo(...frontBag()), 400); }
 function back() { mode = 'roasters'; picked = null; build(); }
 // own eased scroll: the browser's 'smooth' is too quick. Snap is off while it runs, else it fights the animation.
-const SLIDE_MS = 700, ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const SLIDE_MS = 1100, ease = t => (1 - Math.cos(Math.PI * t)) / 2; // sine in-out: gentle start and stop
 let slide = 0;
 function center(i, instant) {
   const col = cols[i]; if (!col) return;
@@ -483,7 +482,7 @@ const WEIGHTS = [['floor', 4], ['card', 3], ['bag', 3], ['search', 1], ['ticker'
 const TAP = 'button:not(.cat), a, input, .lab, .panel, #card';
 function freeSpots(s, w, h) {
   const top = s.y - h - 8, bot = s.y - 1, cuts = [];
-  document.querySelectorAll(TAP + (V2() ? ', #selhead' : '')).forEach(el => { // v2: don't sit on the label either
+  document.querySelectorAll(TAP).forEach(el => {
     if (el.closest('.sheet:not(.on), .pop:not(.on), .coffee:not(.on)')) return;
     const r = el.getBoundingClientRect();
     if (r.width && r.height && r.bottom > top && r.top < bot && r.right > s.l && r.left < s.r) cuts.push([r.left - 4, r.right + 4]);
@@ -665,24 +664,7 @@ let last = performance.now(); (function loop(t) {
   requestAnimationFrame(loop);
 })(last);
 
-// ---------- mobile menu: show it scrolls ----------
-const nav = $('menuline');
-const navEnd = () => nav.classList.toggle('end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4);
-nav.addEventListener('scroll', navEnd, { passive: true });
-document.fonts.ready.then(() => {
-  fitNames(); navEnd(); if (nav.scrollWidth <= nav.clientWidth + 4 || sessionStorage.nudged) return;
-  sessionStorage.nudged = 1; // once per visit: slide over a bit and back
-  setTimeout(() => { nav.scrollTo({ left: 90, behavior: 'smooth' }); setTimeout(() => nav.scrollTo({ left: 0, behavior: 'smooth' }), 900); }, 1200);
-});
-
-// ---------- dev: switch between the current UI (v1) and the clearer one (v2) ----------
-const devLabel = () => $('devui').textContent = 'ui ' + (V2() ? 'v2' : 'v1');
-$('devui').onclick = () => {
-  const on = !V2(); document.documentElement.classList.toggle('v2', on); localStorage.ui = on ? 'v2' : 'v1';
-  devLabel(); toast(on ? 'ui v2 · clearer layout' : 'ui v1 · current layout');
-  const keep = current; build(); if (mode === 'coffees') center(keep, true); navEnd();
-};
-devLabel();
+document.fonts.ready.then(fitNames);
 
 // ---------- start ----------
 $('tick').textContent = TICKER.repeat(6);

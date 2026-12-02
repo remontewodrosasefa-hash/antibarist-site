@@ -2,7 +2,7 @@
   --bg:#F7F7F5; --ink:#111; --paper:#fff; /* paper = text on black things */ --mute:#8A8A86; --pill:#EDEDEB; --line:#C9C9C5;
   --ui:'DM Sans',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace; --menu:'Anton',Impact,sans-serif; --logo:'Amatic SC',cursive;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
-  --top:198px; /* height of the header on mobile */
+  --top:236px; /* height of the header on mobile */
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);color:var(--ink);font:400 14px/1.35 var(--ui);overflow:hidden}
@@ -12,19 +12,16 @@ a{color:inherit;text-decoration:none}
 
 /* ---------- header ---------- */
 .top{position:fixed;left:0;right:0;top:0;z-index:20;background:var(--bg);padding-top:var(--sat)}
-.menuline{position:relative;height:64px;display:flex;align-items:center;gap:14px;padding:8px 16px 0;overflow-x:auto;scrollbar-width:none}
-.menuline::-webkit-scrollbar{display:none}
-.menuline{-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}
-.menuline.end{-webkit-mask-image:none;mask-image:none}
-.logo{flex:none;background:var(--ink);color:var(--paper);font:700 20px/1 var(--logo);letter-spacing:1px;padding:6px 14px 4px;border-radius:999px;position:relative;z-index:1}
-.words{display:flex;gap:18px;align-items:center;position:relative;z-index:1}
-.w{flex:none;font:400 28px/1 var(--menu);text-transform:uppercase;white-space:nowrap;padding:4px 6px 2px;position:relative}
+.menuline{position:relative;height:64px;display:flex;align-items:center;padding:8px 14px 0}
+.words{flex:1;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.w{flex:none;font:400 min(28px,6.1vw)/1 var(--menu);text-transform:uppercase;white-space:nowrap;padding:4px 6px 2px;position:relative}
 .w.on{background:var(--ink);color:var(--paper)}
 .desk{display:none}
 .row2{display:flex;flex-direction:column;gap:10px;padding:10px 16px 6px}
 .ticker{background:var(--ink);color:var(--paper);border-radius:999px;overflow:hidden;white-space:nowrap;font:500 10px/1 var(--mono);padding:7px 0}
 .ticker span{display:inline-block;padding-left:14px;animation:tick var(--tickdur,120s) linear infinite}
 @keyframes tick{to{transform:translateX(-50%)}}
+.findus{align-self:center;display:flex;align-items:center;gap:6px;height:28px;padding:0 14px;border-radius:14px;background:var(--pill);font:500 12px var(--ui)}
 .searchwrap{display:flex;gap:8px;align-items:center}
 .search{flex:1;min-width:0;height:44px;border-radius:22px;border:1.5px solid var(--line);background:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:space-between;padding:0 5px 0 14px;gap:8px}
 .q{display:flex;gap:8px;align-items:center;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden}
@@ -56,9 +53,9 @@ a{color:inherit;text-decoration:none}
 body:not(.coffees) .lab{display:none}
 body:not(.coffees) .persp{top:6px}
 .panel.t{background:#fff;border:1.5px solid var(--ink);border-radius:0;padding:12px 12px 14px;display:flex;flex-direction:column;overflow:hidden}
-.panel.t .n{font:400 11px var(--mono)}
+.panel.t .n{font:400 13px var(--mono)}
 .panel.t b{font:400 40px/.95 var(--menu);text-transform:uppercase;margin-top:10px;overflow-wrap:normal;hyphens:none}
-.panel.t ul{list-style:none;margin-top:auto;font-size:11px;line-height:1.35}
+.panel.t ul{list-style:none;margin-top:auto;font-size:13px;line-height:1.35}
 .panel.t li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .col.front .panel.t{background:var(--ink);color:var(--paper)}
 .panel.t::after{opacity:calc(var(--shade,0) * .25)}
@@ -272,40 +269,13 @@ body.coffees{--bg:#000;--ink:#F7F7F5;--paper:#000;--mute:#8A8A86;--pill:#1C1C1C;
 .coffees .sheet,.coffees .pop,.coffees .toast{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#C9C9C5;color:var(--ink)}
 .coffees .ln{border-color:#e4e4e0}
 
-/* ---------- dev: ui v2 (html.v2), the clearer layout. v1 = everything above, unchanged ---------- */
-.devui{position:fixed;left:8px;bottom:calc(8px + var(--sab));z-index:40;font:500 10px var(--mono);color:var(--mute);border:1px dashed var(--line);border-radius:10px;padding:3px 8px;background:var(--bg)}
-.panel.t .go{display:none}
-/* the centred card says what tapping it does */
-.v2 .col.front .panel.t .go{display:block;margin-top:12px;font:500 11px var(--mono);text-transform:lowercase;opacity:.75}
-/* side cards: flatter, just the name, so they read as "more this way" */
-.v2 .col:not(.front) .panel.t ul,.v2 .col:not(.front) .panel.t .n{visibility:hidden}
-/* only the centred card is solid black: the ticker is quiet, the active menu word is underlined */
-.v2 .ticker{background:none;color:var(--mute);border:1px solid var(--line)}
-.v2 .w.on{background:none;color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
-/* landing page: nothing to go back to, so no ✕. The chip says the roaster's name, no heart */
-.v2 body:not(.coffees) #back{display:none}
-.v2 .chip svg{display:none}
-.v2 .chip{padding-right:13px}
-/* music + cat are extras: smaller and lighter than the card */
-.v2 .soft{height:40px;font-size:13px;padding:0 16px;box-shadow:none;background:var(--pill)}
-.v2 .under{background:none;color:var(--mute);font-weight:500;height:30px}
-@media (max-width:899px){
-  /* the whole menu fits on one line, smaller than the roaster names so it reads as navigation */
-  .v2{--top:184px}
-  .v2 .menuline{height:50px;gap:12px;padding:8px 14px 0}
-  .v2 .logo{font-size:min(16px,4.1vw);padding:5px 11px 3px}
-  .v2 .words{gap:12px}
-  .v2 .w{font-size:min(17px,4.35vw);padding:4px 1px 3px}
-}
-
 /* ---------- desktop ---------- */
 @media (min-width:900px){
   :root{--top:236px}
   .desk{display:inline}.mob{display:none}
   .menuline{height:86px;padding:0 40px 14px;overflow:visible;-webkit-mask-image:none;mask-image:none}
   body:not(.coffees) .persp{top:10px}
-  .panel.t{padding:16px}.panel.t b{font-size:50px}.panel.t ul{font-size:12px}
-  .logo{font-size:26px;padding:8px 18px 6px}
+  .panel.t{padding:20px}.panel.t b{font-size:62px}.panel.t ul{font-size:15px}
   .words{flex:1;justify-content:space-around}
   .w{font-size:44px}
   .row2{flex-direction:row-reverse;align-items:center;padding:16px 40px 0;gap:20px}
