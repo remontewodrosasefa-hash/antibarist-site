@@ -28,6 +28,7 @@ img/bags/    one image per roaster, one per coffee (<roaster>-<coffee>.jpg), liq
 img/bags/cut/ the white-background product shots with the white removed (.webp, 720px), used on the page
 ```
 Run: open `index.html` in a browser, or `npx serve .`
+Hosted: GitHub Pages from `main` of github.com/remontewodrosasefa-hash/antibarist-site (public) at https://remontewodrosasefa-hash.github.io/antibarist-site/ . Push to `main` = live in about a minute.
 
 ## Design rules (from Remon)
 - **Mobile first.** ~99% of visitors are on phones. Test at 390 x 844.
