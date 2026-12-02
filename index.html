@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+/* desktop: open desktop.html, which shows this page inside a phone-sized frame (a real 390px viewport, so the phone layout applies) */
+if(window.top===window.self&&window.innerWidth>=900)location.replace('desktop.html'+location.search+location.hash);
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Antibarist</title>
@@ -10,7 +14,6 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="soon"><b>coming soon</b><p>antibarist is made for phones. open it on yours.</p></div>
 
 <!-- loading screen: Hoa's sticker cat draws itself, plus what this is (here, not data.js, so it shows before any script runs). app.js loader() removes it -->
 <div class="loader" id="loader" aria-hidden="true"><div class="logo"></div><p><small>antibarist</small><b>what's on the shelf right now</b>the coffee bags in stock at hoa's popup inside frameworks, kreuzberg.</p></div>

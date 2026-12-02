@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Antibarist</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#E4E4E1}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:500 15px 'DM Sans',system-ui,sans-serif;color:#111}
+  iframe{width:390px;height:min(844px,calc(100vh - 110px));border:0;border-radius:36px;background:#F7F7F5;box-shadow:0 0 0 10px #111,0 20px 60px rgba(0,0,0,.25)}
+  p{margin:0}
+</style>
+</head>
+<body>
+<iframe id="phone" title="Antibarist" allow="autoplay; clipboard-write; geolocation"></iframe>
+<p>desktop version coming soon</p>
+<script>
+  // load the real page inside the phone, keeping ?test= / ?here= and #backroom
+  document.getElementById('phone').src = 'index.html' + location.search + location.hash;
+  // on a small window there's no point in the frame: go straight to the page
+  if (innerWidth < 900) location.replace('index.html' + location.search + location.hash);
+</script>
+</body>
+</html>

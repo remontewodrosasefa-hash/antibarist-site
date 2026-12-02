@@ -365,13 +365,3 @@ body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#
 @keyframes say{from{opacity:0;transform:translate(-50%,6px)}20%{opacity:1}to{opacity:0;transform:translate(-50%,-22px)}}
 /* regulars only: locked until 5 check-ins */
 .tiles button.locked{opacity:.45}
-
-/* desktop: coming soon (the site is phone only for now) */
-.soon{display:none}
-@media (min-width:900px){
-  body>*:not(.soon){display:none !important}
-  body{background:#000;overflow:hidden}
-  .soon{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#000;color:#F7F7F5;text-align:center;padding:24px;z-index:9999}
-  .soon b{font-family:'Anton',sans-serif;font-weight:400;font-size:64px;letter-spacing:.02em;text-transform:lowercase}
-  .soon p{font-family:'DM Sans',sans-serif;font-size:16px;margin:0;color:#8A8A86}
-}
