@@ -2,7 +2,7 @@
   --bg:#F7F7F5; --ink:#111; --paper:#fff; /* paper = text on black things */ --mute:#8A8A86; --pill:#EDEDEB; --line:#C9C9C5;
   --ui:'DM Sans',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace; --menu:'Anton',Impact,sans-serif; --logo:'Amatic SC',cursive;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
-  --top:236px; /* height of the header on mobile */
+  --top:198px; /* height of the header on mobile */
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);color:var(--ink);font:400 14px/1.35 var(--ui);overflow:hidden}
@@ -21,7 +21,6 @@ a{color:inherit;text-decoration:none}
 .ticker{background:var(--ink);color:var(--paper);border-radius:999px;overflow:hidden;white-space:nowrap;font:500 10px/1 var(--mono);padding:7px 0}
 .ticker span{display:inline-block;padding-left:14px;animation:tick var(--tickdur,120s) linear infinite}
 @keyframes tick{to{transform:translateX(-50%)}}
-.findus{align-self:center;display:flex;align-items:center;gap:6px;height:28px;padding:0 14px;border-radius:14px;background:var(--pill);font:500 12px var(--ui)}
 .searchwrap{display:flex;gap:8px;align-items:center}
 .search{flex:1;min-width:0;height:44px;border-radius:22px;border:1.5px solid var(--line);background:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:space-between;padding:0 5px 0 14px;gap:8px}
 .q{display:flex;gap:8px;align-items:center;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden}
