@@ -93,10 +93,19 @@ window.DRINKS = [
   ['Signature drinks', [['Caffee Mocha', '4.50'], ['Einspänner 2.0', '4.50']]],
 ];
 
+// id = never change it once people say they're going (their "going" is saved under it). New event = new id
 window.EVENTS = [
-  { date: 'Sat 14 Nov · 12–18', name: 'Antibarist x Luko · brew your own cup', place: 'The Playce at Studio 5' },
-  { date: 'every few weeks', name: 'Cupping Club', place: 'date posted in the back room' },
+  { id: 'luko-2026-11-14', date: 'Sat 14 Nov · 12–18', name: 'Antibarist x Luko · brew your own cup', place: 'The Playce at Studio 5' },
+  { id: 'cupping-club', date: 'every few weeks', name: 'Cupping Club', place: 'date posted in the back room' },
 ];
+
+// the vote in the back room (Hoa sets it). New question = new id, so old votes don't count. null = no vote
+// PLACEHOLDER question + options: ask Hoa
+window.VOTE = {
+  id: 'next-shelf-1',
+  q: 'what should be on the shelf next?',
+  options: ['a natural from ethiopia', 'something from colombia', 'a decaf worth drinking', 'a funky experimental lot'],
+};
 
 window.TELEGRAM = 'https://t.me/antibarist';
 window.INSTAGRAM = 'https://instagram.com/antibarist';

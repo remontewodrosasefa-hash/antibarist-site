@@ -34,12 +34,12 @@ function build() {
     const list = shown = ROASTERS.filter(r => !filter || coffeesOf(r.id).some(c => (c.o || '').toLowerCase() === filter));
     items = list.map(r => {
       const cs = coffeesOf(r.id);
-      const type = `<span class="n">${pad(ROASTERS.indexOf(r) + 1)}</span><b>${r.name}</b><ul>${cs.slice(0, 3).map(c => `<li>${c.n}</li>`).join('')}${cs.length > 3 ? `<li>+${cs.length - 3} more</li>` : ''}</ul>`;
+      const type = `<span class="n">${pad(ROASTERS.indexOf(r) + 1)}<i class="drk" data-drk="r:${r.id}"></i></span><b>${r.name}</b><ul>${cs.slice(0, 3).map(c => `<li>${c.n}</li>`).join('')}${cs.length > 3 ? `<li>+${cs.length - 3} more</li>` : ''}</ul>`;
       return { k: '', title: r.name, sub: roasterSub(r), type, open: () => pick(r) };
     });
   } else {
     const list = coffeesOf(picked.id);
-    items = list.map((c, i) => ({ k: pad(i + 1) + '/' + pad(list.length), title: c.n + (c.v && c.r === 'liquiddream' ? ` (${c.v})` : ''), sub: [c.g ? c.g + ' g' : '', c.o ? c.o.toLowerCase() : 'origin tbc'].filter(Boolean).join(' · '), img: c.img || picked.img, open: () => i === current ? openCoffee(i) : center(i) }));
+    items = list.map((c, i) => ({ k: pad(i + 1) + '/' + pad(list.length), title: c.n + (c.v && c.r === 'liquiddream' ? ` (${c.v})` : ''), sub: [c.g ? c.g + ' g' : '', c.o ? c.o.toLowerCase() : 'origin tbc'].filter(Boolean).join(' · '), img: c.img || picked.img, key: [c.r, c.n, c.v || ''].join('|'), open: () => i === current ? openCoffee(i) : center(i) }));
   }
   const step = mode === 'roasters' ? (desk ? 225 : 148) : (desk ? 320 : 230);
   const pw = mode === 'roasters' ? (desk ? 262 : 198) : (desk ? 300 : 220);
@@ -48,14 +48,14 @@ function build() {
   track.innerHTML = ''; cols = [];
   items.forEach((it, i) => {
     const col = document.createElement('div'); col.className = 'col'; col.style.left = (side + step * i) + 'px'; col.style.width = step + 'px';
-    col.innerHTML = `<div class="lab"><span class="n">${it.k}</span><b>${it.title}</b><small>${it.sub}</small>${PLAY}</div>
+    col.innerHTML = `<div class="lab"><span class="n">${it.k}</span><b>${it.title}</b><small>${it.sub}</small>${it.key ? `<small class="drk" data-drk="c:${it.key}"></small>` : ''}${PLAY}</div>
       <div class="persp"><div class="panel${it.type ? ' t' : ''}${it.img && it.img.includes('/cut/') ? ' cut' : ''}" style="left:${(step - pw) / 2}px;width:${pw}px;${it.img ? `background-image:url('${it.img}')` : ''}">${it.type || ''}</div></div>`;
     col.querySelector('.lab').onclick = it.open; col.querySelector('.panel').onclick = it.open;
     track.appendChild(col); cols.push(col);
   });
   stage.scrollLeft = mode === 'roasters' ? (desk ? Math.max(0, (track.scrollWidth - vw) / 2) : step * Math.min(3.5, items.length / 2)) : 0;
   current = 0; ui(); tilt();
-  fitNames();
+  fitNames(); if (typeof drankUI === 'function') drankUI();
 }
 
 // shrink a roaster name until its longest word fits the card (no mid-word breaks)
@@ -73,12 +73,12 @@ function sizePanels() {
   const size = Math.max(120, Math.min(R ? (desk ? 360 : 276) : (desk ? 300 : 230), h));
   cols.forEach(col => { const p = col.querySelector('.panel'); p.style.width = p.style.height = size + 'px'; p.style.left = (col.offsetWidth - size) / 2 + 'px'; p.style.top = Math.max(0, (h - size) / 2) + 'px'; });
   if (R) fitNames();
-  // roasters view: "current coffee selection" sits just above the cards
+  // roasters view: "on the shelves" sits just above the cards
   const sh = $('selhead'), persp = cols[0].querySelector('.persp');
   sh.hidden = !R;
   if (R) {
     const n = shown.reduce((a, r) => a + coffeesOf(r.id).length, 0);
-    sh.textContent = `current coffee selection · ${shown.length} roasters · ${n} coffees`;
+    sh.textContent = `on the shelves · ${shown.length} roasters · ${n} coffees`;
     sh.style.top = (stage.getBoundingClientRect().top + persp.offsetTop + Math.max(0, (h - size) / 2) - 30) + 'px';
   }
 }
@@ -106,7 +106,8 @@ function tilt() {
 // ---------- search row, controls, card ----------
 function ui() {
   const inR = mode === 'coffees';
-  $('qtxt').textContent = inR ? (isDesk() ? 'Roasters  /  ' : '') + picked.name : (filter ? 'Roasters · ' + filter : 'Roasters');
+  $('qtxt').textContent = inR ? picked.name : '';
+  origins(inR);
   $('back').hidden = !inR; // back only inside a roaster
   $('controls').innerHTML = inR
     ? `<div class="crow"><button class="cb" id="pv" aria-label="previous coffee">${PREV}</button><button class="add" id="add">Reserve</button><button class="cb" id="nx" aria-label="next coffee">${NEXT}</button></div>`
@@ -137,7 +138,7 @@ function card() {
 // keep cats + buttons just above the card on mobile
 function place() {
   const d = isDesk(), h = $('card').offsetHeight, root = document.documentElement.style;
-  const cb = d ? 32 : h + 28; root.setProperty('--cb', `calc(${cb}px + var(--sab))`);
+  const cb = (d ? 32 : h + 28) + 26; root.setProperty('--cb', `calc(${cb}px + var(--sab))`);
   const ch = $('controls').offsetHeight || 50, sb = cb + ch + (d ? 22 : 12); root.setProperty('--sb', `calc(${sb}px + var(--sab))`);
   stage.style.setProperty('--pb', (d ? 130 : sb + 40) + 'px');
   sizePanels();
@@ -193,13 +194,12 @@ function openCoffee(i) {
       <button class="tune" id="tune"></button>
       <div class="facts">${fact('origin', c.o || 'to confirm')}${fact('variety', c.v && c.v !== 'random' && c.v !== 'limited' ? c.v : '')}${fact('process', c.proc)}${fact('bag', c.g ? c.g + ' g' : 'tbc')}${fact('price', eur(c.p))}</div>
       ${roomCoffeeLine(c)}
-      <button class="add" id="coffeeAdd">Add to bag · ${eur(c.p)}</button>
+      <button class="add" id="coffeeAdd">Reserve · ${eur(c.p)}</button>
     </div>`;
-  $('revs').onclick = e => { e.stopPropagation(); roomCoffeeOpen(c); };
-  el.classList.add('on'); el.scrollTop = 0;
+  el.cof = c; el.classList.add('on'); el.scrollTop = 0; roomCoffeeWire(c);
   $('coffeeX').onclick = e => { e.stopPropagation(); closeCoffee(); };
   el.onclick = e => { if (e.target === el) closeCoffee(); }; // tap empty space = close
-  $('coffeeAdd').onclick = () => { hit('add_to_bag', { roaster: picked.name, coffee: c.n, price: c.p }); toast('added to bag · checkout comes later'); };
+  $('coffeeAdd').onclick = e => { e.stopPropagation(); reserve(c); };
   // music on? switch to this coffee's mixtape. Off? the line offers it.
   if (tuneState !== 'off' && tune.url !== mix.url) play(mix); else radioUI();
   $('tune').onclick = e => { e.stopPropagation(); tuneState !== 'off' && tune.url === mix.url ? stopRadio() : play(mix); };
@@ -257,19 +257,27 @@ function radioUI() {
   const on = tuneState !== 'off', wait = tuneState === 'wait', b = $('radioBtn'), chip = $('radioChip'), line = $('tune'), hint = $('hint');
   if (b) { b.classList.toggle('wait', wait); b.innerHTML = on ? `${BARS}<span>${tune.name}</span>` : `${PLAY}<span>listen</span>`; b.setAttribute('aria-label', on ? 'stop the music' : 'play music that matches the coffee'); }
   if (hint) hint.textContent = !on ? 'listen to music that matches the coffee while you browse'
-    : tune.roaster ? `matches ${owns(tune.roaster)} current coffees` : tune.why ? `because ${tune.why}` : 'from nts radio';
+    : (tune.roaster ? `matches ${owns(tune.roaster)} current coffees` : tune.why ? `because ${tune.why}` : 'from nts radio') + withOthers();
   chip.hidden = !on || mode !== 'coffees'; chip.classList.toggle('wait', wait);
   if (on) chip.innerHTML = `${BARS}<span>${tune.name}</span>`;
   const mix = $('coffee').mix;
   if (line && mix) {
     const here = on && tune.url === mix.url;
     line.classList.toggle('wait', here && wait);
-    line.innerHTML = here ? `${BARS}<span>now playing ${mix.name}${mix.why ? ' · because ' + mix.why : ' · nts'}</span>` : `${PLAY}<span>${mix.name} · nts</span>`;
+    line.innerHTML = here ? `${BARS}<span>now playing ${mix.name}${mix.why ? ' · because ' + mix.why : ' · nts'}${withOthers()}</span>` : `${PLAY}<span>${mix.name} · nts</span>`;
   }
   me.dress();
   if ('mediaSession' in navigator && on && window.MediaMetadata)
     navigator.mediaSession.metadata = new MediaMetadata({ title: tune.name, artist: 'NTS Infinite Mixtapes', album: tune.roaster ? 'antibarist · ' + tune.roaster : 'antibarist' });
 }
+// listening together: how many others in the back room play the same mixtape right now
+function withOthers() {
+  if (tuneState === 'off' || typeof BR === 'undefined') return '';
+  const n = [...BR.peers.values()].filter(p => p.mix === tune.name).length;
+  return n ? ` · with ${n} other${n > 1 ? 's' : ''}` : '';
+}
+// every bopping cat starts its bop from the same clock, so cats listening together bop in time
+const bopSync = el => el.style.setProperty('--bopd', -(Date.now() % 500) + 'ms');
 $('radioChip').onclick = () => stopRadio();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCoffee(); });
 
@@ -336,14 +344,15 @@ stage.addEventListener('wheel', e => {
   const now = performance.now(); if (Math.abs(wAcc) > 30 && now - wT > SLIDE_MS) { move(Math.sign(wAcc)); wT = now; wAcc = 0; } else if (now - wT > SLIDE_MS) setTimeout(() => wAcc = 0, 200);
 }, { passive: false });
 
-// ---------- menu line pages (sheets) ----------
+// ---------- menu line pages (sheets; the back room is its own page, room.js) ----------
+function roomOn() { return document.body.classList.contains('inroom'); }
 function sheet(html) { $('sheetBody').innerHTML = html; $('sheet').classList.add('on'); }
 $('sheetX').onclick = () => $('sheet').classList.remove('on');
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); };
 const PAGES = {
-  roasters: () => { $('sheet').classList.remove('on'); if (mode === 'coffees') back(); },
+  roasters: () => { $('sheet').classList.remove('on'); closeRoom(); if (mode === 'coffees') back(); },
   menu: () => sheet(`<h2>Menu</h2>${DRINKS.map(([h, rows]) => `<h3>${h}</h3>${rows.map(r => `<div class="ln"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}`).join('')}<p style="margin-top:14px;color:var(--mute);font-size:12px">Please feel free to ask the barista anything.</p>`),
-  events: () => sheet(`<h2>Events</h2>${EVENTS.map(e => `<div class="ln" style="display:block"><div style="font:500 11px var(--mono);color:var(--mute)">${e.date}</div><b>${e.name}</b><div style="font-size:12px;color:var(--mute)">${e.place}</div></div>`).join('')}`),
+  events: () => (closeRoom(), openEvents()), // community.js: who's going
   backroom: () => openRoom(), // room.js
 };
 document.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
@@ -352,16 +361,24 @@ document.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
   const g = a.dataset.go; hit('menu_' + g); document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === g)); PAGES[g]();
   if (g === 'roasters') document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'roasters'));
 });
-// close sheet resets the menu highlight
-new MutationObserver(() => { if (!$('sheet').classList.contains('on')) document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'roasters')); }).observe($('sheet'), { attributes: true });
+// close sheet resets the menu highlight (to Back room if that page is open under it)
+new MutationObserver(() => { if (!$('sheet').classList.contains('on')) document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === (roomOn() ? 'backroom' : 'roasters'))); }).observe($('sheet'), { attributes: true });
 
-// filter (mobile)
-$('filterBtn').onclick = () => {
-  const origins = [...new Set(COFFEES.map(c => c.o).filter(o => o && o !== 'Blend'))];
-  sheet(`<h2>Filter</h2><h3>origin</h3><div class="chips">${['all', ...origins].map(o => `<button data-o="${o}" class="${(filter || 'all') === o.toLowerCase() ? 'on' : ''}">${o}</button>`).join('')}</div>`);
-  hit('filter_open');
-  document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { hit('filter', { origin: b.dataset.o }); filter = b.dataset.o === 'all' ? null : b.dataset.o.toLowerCase(); mode = 'roasters'; $('sheet').classList.remove('on'); build(); });
-};
+// filter: origin chips in the search row (roasters view only)
+function origins(hide) {
+  const el = $('origins');
+  el.hidden = hide;
+  if (hide) return;
+  const list = [...new Set(COFFEES.map(c => c.o).filter(o => o && o !== 'Blend'))];
+  el.innerHTML = ['all', ...list].map(o => `<button data-o="${o}" class="${(filter || 'all') === o.toLowerCase() ? 'on' : ''}">${o.toLowerCase()}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const f = b.dataset.o === 'all' ? null : b.dataset.o.toLowerCase();
+    if (f === filter) return;
+    hit('filter', { origin: b.dataset.o }); filter = f; build();
+  });
+  const on = el.querySelector('.on');
+  if (on) el.scrollLeft = on.offsetLeft - el.offsetLeft - 8;
+}
 
 // ---------- cats: every cat = a person with the page open (the others are in the back room, room.js) ----------
 // Pixel cats: img/cats/, made by tools/make-cats.py from the two packs. cats-data.js = frame lists + head anchors per frame.
@@ -415,6 +432,8 @@ const WEAR = {
   bow: { at: 'top', big: ['##.##', '#####', '##.##'], small: ['#.#', '###', '#.#'], sink: [2, 2], dx: [-3, -2] },
   halo: { at: 'top', big: ['.####.', '#....#', '.####.'], small: ['.###.', '#...#', '.###.'], sink: [-2, -2] },
   headphones: { at: 'top', big: ['..####..', '.#....#.', '#......#', '##......', '##......'], small: ['.###.', '#...#', '##...', '##...'], sink: [4, 3] },
+  // regulars only (5 check-ins at the counter, community.js)
+  'regular cap': { at: 'top', regular: true, big: ['.####...', '######..', '#########'], small: ['.###..', '######'], sink: [2, 1] },
   shades: { at: 'face', big: ['.....####', '#########', '......##.'], small: ['...###', '###.#.'], front: ['.##.##.', '#######'] },
 };
 const MYCAT_DEFAULT = { name: 'you', kind: 'kitten', coat: 'orange_0', marks: [], markc: 'white', wear: 'none', tint: 'auto', habit: 'look around', size: 'm', pace: 'normal' };
@@ -434,7 +453,7 @@ try { MYCAT = Object.assign(MYCAT, JSON.parse(localStorage.getItem('mycat') || '
 fixLook(MYCAT);
 const randomLook = () => { const kind = Math.random() < .6 ? 'kitten' : 'cat';
   return fixLook({ kind, coat: pickIn(COATS[kind]), marks: kind === 'kitten' ? MARKS.filter(() => Math.random() < .18) : [], markc: pickOne(MARKC),
-    wear: Math.random() < .55 ? pickOne(WEAR) : 'none', tint: pickOne(COLOURS), habit: pickIn(habitsFor(kind)), size: 'm', pace: 'normal' }); };
+    wear: Math.random() < .55 ? pickIn(Object.keys(WEAR).filter(w => !(WEAR[w] || {}).regular)) : 'none', tint: pickOne(COLOURS), habit: pickIn(habitsFor(kind)), size: 'm', pace: 'normal' }); };
 
 // a cat's sprite strip: coat + its markings, tinted (canvas drawing works from file:// too)
 const IMGS = {}, STRIPS = {};
@@ -456,7 +475,7 @@ function strip(L) {
   })());
 }
 let INK = '#111';
-const inkNow = () => INK = document.body.classList.contains('coffees') ? '#F7F7F5' : '#111';
+const inkNow = () => INK = document.body.classList.contains('coffees') && !roomOn() ? '#F7F7F5' : '#111';
 
 // draws one cat on a canvas and plays its animations
 class Sprite {
@@ -548,7 +567,7 @@ function randomSurface() {
   return [SURF.floor, Math.random()];
 }
 const sheetOn = () => $('sheet').classList.contains('on');
-const roomFloor = () => { const el = $('room'); if (!el || !sheetOn()) return null; const r = el.getBoundingClientRect(); return r.width ? { l: r.left + 4, r: r.right - 4, y: r.bottom - 2 } : null; };
+const roomFloor = () => { const el = $('room'); if (!el || !roomOn()) return null; const r = el.getBoundingClientRect(); return r.width ? { l: r.left + 4, r: r.right - 4, y: r.bottom - 2 } : null; };
 const stageFloor = () => { const el = $('catstage'); if (!el || !sheetOn()) return null; const r = el.getBoundingClientRect(); return r.width ? { l: r.left + 24, r: r.right - 24, y: r.bottom - 26 } : null; };
 // opts: you (your own cat), host (a function giving the box it lives in, e.g. the back room strip) + floor, preview (the builder's stage)
 class Cat {
@@ -585,7 +604,8 @@ class Cat {
   dress() { // your cat: MYCAT, plus headphones while the radio plays
     const tuned = tuneState !== 'off';
     this.name = MYCAT.name; this.setLook({ ...MYCAT, hp: tuned && MYCAT.wear !== 'headphones' });
-    this.el.classList.toggle('tuned', tuned); this.el.querySelector('.tag').textContent = this.name; }
+    if (this.el.classList.contains('tuned') !== tuned) { this.el.classList.toggle('tuned', tuned); bopSync(this.el); }
+    this.el.querySelector('.tag').textContent = this.name; }
   rest(soon) { // sat down: sit, wait a moment, then do its habit
     const k = this.look.kind, steps = (soon ? [] : k === 'kitten' ? [['sit', 0]] : []).concat([[REST[k], (soon ? 300 : 1200) + Math.random() * (this.preview ? 600 : 2500)]]);
     this.sp.play(steps.concat(HABITS[this.look.habit][k] || []));
@@ -637,10 +657,13 @@ function popFor(c) {
   if (c.you || c.mine) { closePop(); return catSheet(); }
   if (!c.peer) return;
   const p = $('pop'); cats.forEach(k => k.paused = false); c.paused = true;
-  p.innerHTML = `<div><b>${esc(c.name)}</b><small>here now</small></div><button class="pill" id="ok">message</button>`;
+  p.innerHTML = `<div><b>${esc(c.name)}</b><small>${c.peer.reg ? 'regular · ' : ''}${c.peer.mix ? 'listening to ' + esc(c.peer.mix) : 'here now'}</small></div>
+    <button class="pill ghost" id="boop">boop</button><button class="pill ghost" id="bean">bean</button><button class="pill" id="ok">message</button>`;
   p.classList.add('on'); const r = c.el.getBoundingClientRect();
   p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.left + r.width / 2 - p.offsetWidth / 2)) + 'px'; p.style.top = (r.top - p.offsetHeight - 14) + 'px';
   $('ok').onclick = e => { e.stopPropagation(); closePop(); openThread(c.peer); };
+  $('boop').onclick = e => { e.stopPropagation(); closePop(); sendBoop(c.peer, 'boop'); };
+  $('bean').onclick = e => { e.stopPropagation(); closePop(); sendBoop(c.peer, 'bean'); };
   p.onclick = e => e.stopPropagation();
 }
 function closePop() { $('pop').classList.remove('on'); cats.forEach(k => k.paused = false); }
@@ -648,10 +671,27 @@ document.addEventListener('click', closePop);
 // only your cat walks the main page; everyone else hangs out in the back room
 const me = new Cat({ you: true }), roomCats = []; cats.push(me); me.dress();
 
+// new visitors: while your cat sits, now and then it meows and a bubble says it can be dressed up.
+// Stops for good once the cat sheet has been opened (localStorage.catseen); at most HINT_MAX times a visit.
+const HINT_MAX = 5, HINT_GAP = 22000;
+(function catHint() {
+  let n = 0, next = Date.now() + 5500; // first one shortly after the loading screen
+  const tick = setInterval(() => {
+    if (localStorage.getItem('catseen') || n >= HINT_MAX) return clearInterval(tick);
+    if (Date.now() < next || me.mode !== 'rest' || me.paused || roomOn() || $('sheet').classList.contains('on') || document.hidden) return;
+    n++; next = Date.now() + HINT_GAP;
+    const b = document.createElement('span'); b.className = 'hintb'; b.textContent = 'tap me to dress me up';
+    me.el.appendChild(b); me.meow();
+    const r = b.getBoundingClientRect(), shift = Math.max(8 - r.left, Math.min(0, innerWidth - 8 - r.right)); // keep it on screen
+    b.style.setProperty('--dx', shift + 'px'); b.style.setProperty('--tx', -shift + 'px');
+    setTimeout(() => b.remove(), 4600);
+  }, 500);
+})();
+
 // customize your cat (landing page button, or tap your cat). Every tap shows straight away, on the preview and on your cat.
 let preview = null;
 function catSheet() {
-  hit('cat_sheet');
+  hit('cat_sheet'); localStorage.setItem('catseen', '1'); me.el.querySelectorAll('.hintb').forEach(b => b.remove());
   const sw = (k, list) => `<div class="swatches" data-k="${k}">${Object.entries(list).map(([n, c]) => `<button data-v="${n}" aria-label="${n}" title="${n}" class="${n === 'auto' ? 'auto' : ''}" style="${c ? '--c:' + c : ''}"></button>`).join('')}</div>`;
   const seg = (k, list) => `<div class="seg" data-k="${k}">${list.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>`;
   sheet(`<div id="catsheet"><h2>Your cat</h2>
@@ -662,7 +702,7 @@ function catSheet() {
     <div id="markbox"><h3>markings</h3><div class="chips" data-m>${MARKS.map(m => `<button data-mark="${m}">${m.replace('-', ' ')}</button>`).join('')}</div>
       <h3 id="markch">markings colour</h3>${sw('markc', MARKC)}</div>
     <h3>when it sits down, it likes to</h3><div class="chips" data-k="habit" id="habits"></div>
-    <h3>wearing</h3><div class="tiles" data-k="wear">${Object.keys(WEAR).map(w => `<button data-v="${w}"><canvas></canvas><span>${w}</span></button>`).join('')}</div>
+    <h3>wearing</h3><div class="tiles" data-k="wear">${Object.keys(WEAR).map(w => `<button data-v="${w}"${(WEAR[w] || {}).regular ? ' data-lock' : ''}><canvas></canvas><span>${w}</span></button>`).join('')}</div>
     <h3 id="tinth">wear colour</h3>${sw('tint', COLOURS)}
     <div class="two"><div><h3>size</h3>${seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L']])}</div><div><h3>walk</h3>${seg('pace', [['lazy', 'lazy'], ['normal', 'normal'], ['zoomy', 'zoomy']])}</div></div>
     <div class="catdone"><button class="add" id="catok">done</button></div></div>`);
@@ -670,7 +710,9 @@ function catSheet() {
   preview = new Cat({ preview: true, host: () => $('catstage'), floor: stageFloor }); $('catstage').prepend(preview.el);
   let built = ''; // which kind the coat tiles + habit chips are made for
   const thumbs = []; // [sprite, look-overrides] so tiles redraw with the current look
-  const tap = el => el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { MYCAT[b.parentNode.dataset.k] = b.dataset.v; show(); });
+  const tap = el => el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+    if ('lock' in b.dataset && !isRegular()) return toast(`regulars only · check in at the counter ${REGULAR_AT} times`);
+    MYCAT[b.parentNode.dataset.k] = b.dataset.v; show(); });
   const show = () => {
     fixLook(MYCAT); localStorage.setItem('mycat', JSON.stringify(MYCAT)); myName = MYCAT.name; me.dress(); preview.setLook(MYCAT);
     if (built !== MYCAT.kind) { built = MYCAT.kind; thumbs.length = 0;
@@ -685,6 +727,7 @@ function catSheet() {
     box.style.setProperty('--cs', SIZES[MYCAT.size]);
     box.querySelectorAll('[data-k] [data-v]').forEach(b => b.classList.toggle('on', MYCAT[b.parentNode.dataset.k] === b.dataset.v));
     box.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', MYCAT.marks.includes(b.dataset.mark)));
+    box.querySelectorAll('[data-lock]').forEach(b => { b.classList.toggle('locked', !isRegular()); b.querySelector('span').textContent = isRegular() ? b.dataset.v : `${Math.min(BR.visits, REGULAR_AT)}/${REGULAR_AT} visits`; });
     $('markbox').hidden = MYCAT.kind !== 'kitten';
     const nomark = !MYCAT.marks.length; $('markch').classList.toggle('off', nomark); box.querySelector('[data-k=markc]').classList.toggle('off', nomark);
     const plain = MYCAT.wear === 'none'; $('tinth').classList.toggle('off', plain); box.querySelector('[data-k=tint]').classList.toggle('off', plain);
@@ -699,7 +742,7 @@ function catSheet() {
   show();
 }
 let last = performance.now(); (function loop(t) {
-  const dt = Math.min(60, t - last); last = t; inkNow(); me.tick(dt);
+  const dt = Math.min(60, t - last); last = t; inkNow(); if (!roomOn()) me.tick(dt);
   if (roomFloor()) roomCats.forEach(c => c.tick(dt));
   if (preview && stageFloor() && preview.el.isConnected) preview.tick(dt);
   requestAnimationFrame(loop);
@@ -708,9 +751,25 @@ let last = performance.now(); (function loop(t) {
 document.fonts.ready.then(fitNames);
 
 // ---------- start ----------
-$('tick').textContent = TICKER.repeat(6);
 // ticker speed: ~28 px per second, whatever the text length
 const tickSpeed = () => $('tick').style.setProperty('--tickdur', ($('tick').scrollWidth / 2 / 28).toFixed(0) + 's');
-document.fonts.ready.then(tickSpeed); tickSpeed();
+// extra = a line in front of the usual text (the vote leader, community.js)
+function setTicker(extra) { const t = (extra ? extra + '  ·  ' : '') + TICKER; if (setTicker.t === t) return; setTicker.t = t; $('tick').textContent = t.repeat(6); tickSpeed(); }
+setTicker(); document.fonts.ready.then(tickSpeed);
 let rw = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - rw) > 40) { rw = innerWidth; build(); } else place(); });
 build();
+
+// ---------- loading screen (#loader in index.html): Hoa's sticker cat draws itself while the page loads ----------
+// stays until the page has loaded and the cat is drawn (LOADER_MS), at most 6 s; a tap skips it
+const LOADER_MS = 3000;
+(function loader() {
+  const el = $('loader'); if (!el) return;
+  let ready = false, shown = false, gone = false;
+  const go = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 450); };
+  const check = () => ready && shown && go();
+  addEventListener('load', () => { ready = true; check(); });
+  if (document.readyState === 'complete') ready = true;
+  setTimeout(() => { shown = true; check(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 600 : LOADER_MS);
+  setTimeout(go, 6000);
+  el.addEventListener('pointerdown', go);
+})();

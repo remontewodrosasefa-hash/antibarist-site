@@ -1,5 +1,5 @@
 // Back room: chat, coffee reviews, a wall of bag photos, and private messages to any cat you see.
-// Loaded after app.js (uses its sheet(), Cat, MYCAT, toast(), ...).
+// Loaded after app.js (uses its Cat, MYCAT, toast(), roomOn(), ...). The back room is its own page: #backroom.
 //
 // Two backends with the same calls:
 //   live  = Supabase (room-config.js filled in). Everyone sees everything; each cat in the room = one open browser.
@@ -17,7 +17,7 @@ const ago = t => { const s = (Date.now() - new Date(t)) / 1000;
     : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toLowerCase(); };
 const RATE = ['', 'not for me', 'okay', 'good', 'really good', 'wow'];
 const cupsText = n => '●'.repeat(Math.round(n)) + '○'.repeat(5 - Math.round(n));
-const sbox = () => document.querySelector('.sheetbox');
+const sbox = () => $('backroom'); // the page scrolls, not the window
 
 // ---------- local backend: localStorage, other tabs heard through the storage event ----------
 function localRoom() {
@@ -45,12 +45,15 @@ function localRoom() {
         if (e.key.startsWith('room.here:')) emit({ t: 'peers', list: peers() });
         else if (e.key === 'room.posts') emit({ t: 'posts', list: get('room.posts', []) });
         else if (e.key === 'room.dms') get('room.dms', []).forEach(d => d.to_id === id && emit({ t: 'dm', row: d }));
+        else if (e.key === 'room.marks') emit({ t: 'marks', list: get('room.marks', []) });
+        else if (e.key === 'room.boop') { const b = get('room.boop'); if (b) emit({ t: 'boop', ...b }); }
       });
       setInterval(beat, 4000);
       addEventListener('pagehide', () => localStorage.removeItem('room.here:' + id));
       return id;
     },
-    async load() { return { posts: get('room.posts', []), dms: get('room.dms', []).filter(d => d.author === id || d.to_id === id) }; },
+    async load() { return { posts: get('room.posts', []), dms: get('room.dms', []).filter(d => d.author === id || d.to_id === id),
+      marks: get('room.marks', []), visits: get('room.visits', []).length }; },
     async post(row) { return save('room.posts', { ...row, id: uid(), author: id, created_at: new Date().toISOString() }, 400); },
     async photo(cv) { return cv.toDataURL('image/jpeg', .72); },
     url: p => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p || '') ? p : ''),
@@ -59,6 +62,16 @@ function localRoom() {
     async del(pid) { put('room.posts', get('room.posts', []).filter(p => p.id !== pid)); },
     async report() {},
     here(m) { meta = m; beat(); },
+    // marks = small things people tick: going to an event, a vote, "I had this", a word reaction. One per person per (kind, ref)
+    async mark(row) {
+      const all = get('room.marks', []).filter(m => !(m.kind === row.kind && m.ref === row.ref && m.author === id));
+      const r = { ...row, id: uid(), author: id, created_at: new Date().toISOString() }; all.push(r); put('room.marks', all.slice(-3000)); return r;
+    },
+    async unmark(mid) { put('room.marks', get('room.marks', []).filter(m => m.id !== mid)); },
+    // demo: any code works, visits are per browser (not per tab), one a day
+    async checkin(code) { if (!code) throw new Error('bad code'); const day = new Date().toISOString().slice(0, 10), v = get('room.visits', []);
+      if (!v.includes(day)) { v.push(day); put('room.visits', v); } return v.length; },
+    boop(b) { put('room.boop', { ...b, n: uid() }); emit({ t: 'boop', ...b }); },
   };
 }
 
@@ -76,20 +89,25 @@ function liveRoom() {
       let { data: { session } } = await sb.auth.getSession();
       if (!session) session = must(await sb.auth.signInAnonymously()).session; // no sign-up: an anonymous account per browser
       id = session.user.id;
-      ch = sb.channel('backroom', { config: { presence: { key: id } } })
+      ch = sb.channel('backroom', { config: { presence: { key: id }, broadcast: { self: true } } })
         .on('presence', { event: 'sync' }, () => emit({ t: 'peers', list: Object.entries(ch.presenceState()).filter(([k]) => k !== id).map(([k, v]) => ({ id: k, ...v[0] })) }))
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, p => emit({ t: 'post', row: p.new }))
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'posts' }, p => emit({ t: 'del', id: p.old.id }))
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dms', filter: `to_id=eq.${id}` }, p => emit({ t: 'dm', row: p.new }))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'marks' }, p => emit(p.eventType === 'DELETE' ? { t: 'unmark', id: p.old.id } : { t: 'mark', row: p.new, live: true }))
+        .on('broadcast', { event: 'boop' }, ({ payload }) => emit({ t: 'boop', ...payload })) // boops + beans: not saved anywhere
         .subscribe(s => { if (s === 'SUBSCRIBED' && meta) ch.track(meta); });
       return id;
     },
     async load() {
-      const [p, d] = await Promise.all([
+      const [p, d, m, v] = await Promise.all([
         sb.from('posts').select('*').order('created_at', { ascending: false }).limit(300),
         sb.from('dms').select('*').order('created_at', { ascending: false }).limit(800), // the rules only return your own
+        sb.from('marks').select('*').order('created_at', { ascending: false }).limit(3000),
+        sb.from('visits').select('day', { count: 'exact', head: true }), // your own only
       ]);
-      return { posts: must(p).reverse(), dms: must(d).reverse() };
+      if (v.error) throw v.error;
+      return { posts: must(p).reverse(), dms: must(d).reverse(), marks: must(m), visits: v.count || 0 };
     },
     async post(row) { return must(await sb.from('posts').insert(row).select().single()); },
     async photo(cv) {
@@ -102,12 +120,16 @@ function liveRoom() {
     async del(pid) { must(await sb.from('posts').delete().eq('id', pid)); },
     async report(pid) { const r = await sb.from('reports').insert({ post_id: pid }); if (r.error && r.error.code !== '23505') throw r.error; },
     here(m) { meta = m; if (ch && ch.state === 'joined') ch.track(m); },
+    async mark(row) { return must(await sb.from('marks').upsert({ ...row, created_at: new Date().toISOString() }, { onConflict: 'kind,ref,author' }).select().single()); },
+    async unmark(mid) { must(await sb.from('marks').delete().eq('id', mid)); },
+    async checkin(code) { return must(await sb.rpc('check_in', { code })); }, // the code lives in the database, nobody can read it
+    boop(b) { if (ch) ch.send({ type: 'broadcast', event: 'boop', payload: b }); },
   };
 }
 
 // ---------- state ----------
 // state: off | wait | ok | down. tab: chat | reviews | photos | messages. thread = {id, name} when a conversation is open.
-const BR = { me: '', posts: [], dms: [], peers: new Map(), state: 'off', tab: 'chat', thread: null, coffee: '', writing: false, stars: 0, draft: null };
+const BR = { me: '', posts: [], dms: [], marks: [], visits: 0, peers: new Map(), state: 'off', tab: 'chat', thread: null, coffee: '', writing: false, stars: 0, draft: null };
 let roomApi = null;
 const reported = new Set(JSON.parse(localStorage.getItem('room.reported') || '[]'));
 const okPost = p => p && p.id && ['chat', 'review', 'photo'].includes(p.kind) && !reported.has(p.id);
@@ -119,11 +141,20 @@ function addPost(row) {
   if (!okPost(row) || BR.posts.some(p => p.id === row.id)) return;
   BR.posts.push(row); BR.posts.sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
+const okMark = m => m && m.id && ['going', 'vote', 'drank', 'react'].includes(m.kind) && typeof m.ref === 'string';
+function putMark(m) { // one per person per (kind, ref): a new one replaces the old
+  if (!okMark(m)) return;
+  BR.marks = BR.marks.filter(x => x.id !== m.id && !(x.kind === m.kind && x.ref === m.ref && x.author === m.author)); BR.marks.push(m);
+}
 function roomEvent(e) {
-  if (e.t === 'post') addPost(e.row);
+  if (e.t === 'boop') return gotBoop(e); // community.js
+  if (e.t === 'mark') { putMark(e.row); if (e.live) heardMark(e.row); }
+  else if (e.t === 'marks') { const old = new Set(BR.marks.map(m => m.id)); BR.marks = e.list.filter(okMark); BR.marks.forEach(m => old.has(m.id) || heardMark(m)); }
+  else if (e.t === 'unmark') BR.marks = BR.marks.filter(m => m.id !== e.id);
+  else if (e.t === 'post') addPost(e.row);
   else if (e.t === 'posts') BR.posts = e.list.filter(okPost);
   else if (e.t === 'del') BR.posts = BR.posts.filter(p => p.id !== e.id);
-  else if (e.t === 'peers') { BR.peers = new Map(e.list.map(cleanPeer).map(p => [p.id, p])); syncRoomCats(); }
+  else if (e.t === 'peers') { BR.peers = new Map(e.list.map(cleanPeer).map(p => [p.id, p])); syncRoomCats(); radioUI(); }
   else if (e.t === 'dm') {
     if (BR.dms.some(d => d.id === e.row.id)) return;
     BR.dms.push(e.row);
@@ -135,21 +166,21 @@ async function roomStart() {
   BR.state = 'wait'; roomApi = ROOM_LIVE ? liveRoom() : localRoom();
   try {
     BR.me = await roomApi.init(roomEvent); lastMeta = ''; announce();
-    const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.state = 'ok';
+    const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.marks = (d.marks || []).filter(okMark); BR.visits = d.visits || 0; BR.state = 'ok';
   } catch (err) { console.warn('back room:', err); BR.state = 'down'; }
-  roomRefresh();
+  roomRefresh(); communityReady(); // community.js
 }
 
 // ---------- the cats in the room: you + everyone else who has the page open ----------
-const cleanPeer = p => {
-  const L = p.look && typeof p.look === 'object' ? p.look : {};
-  const look = fixLook({ ...MYCAT_DEFAULT, ...L, marks: Array.isArray(L.marks) ? L.marks : [] }); look.hp = !!L.hp;
-  return { id: String(p.id), name: cleanName(p.name) || 'guest', look };
-};
+const cleanLook = L => { L = L && typeof L === 'object' ? L : {};
+  const look = fixLook({ ...MYCAT_DEFAULT, ...L, marks: Array.isArray(L.marks) ? L.marks : [] }); look.hp = !!L.hp; return look; };
+const cleanPeer = p => ({ id: String(p.id), name: cleanName(p.name) || 'guest', look: cleanLook(p.look),
+  mix: typeof p.mix === 'string' && MIXTAPES[p.mix] ? p.mix : '', reg: !!p.reg }); // mix = the mixtape they're playing, reg = a regular
 const roomMe = new Cat({ host: () => $('room'), floor: roomFloor }); roomMe.mine = true; cats.push(roomMe); roomCats.push(roomMe);
 function dressRoomCat(c, name, look) {
   const k = JSON.stringify(look); if (c.lookKey !== k) { c.lookKey = k; c.setLook(look); }
   c.name = name; c.el.querySelector('.tag').textContent = name;
+  if (c.el.classList.contains('tuned') !== look.hp) { c.el.classList.toggle('tuned', look.hp); bopSync(c.el); } // listening: bops in time with the others
 }
 function syncRoomCats() {
   dressRoomCat(roomMe, 'you', me.look);
@@ -166,28 +197,43 @@ let lastMeta = '';
 function announce() {
   if (!roomApi || BR.state === 'off' || BR.state === 'down') return;
   const L = me.look, m = { name: MYCAT.name === 'you' ? 'guest' : MYCAT.name,
-    look: { kind: L.kind, coat: L.coat, marks: L.marks, markc: L.markc, wear: L.wear, tint: L.tint, habit: L.habit, size: L.size, pace: L.pace, hp: !!L.hp } };
+    look: { kind: L.kind, coat: L.coat, marks: L.marks, markc: L.markc, wear: L.wear, tint: L.tint, habit: L.habit, size: L.size, pace: L.pace, hp: !!L.hp },
+    mix: tuneState !== 'off' && tune ? tune.name : '', reg: isRegular() };
   const s = JSON.stringify(m); if (s === lastMeta) return; lastMeta = s; roomApi.here(m); syncRoomCats();
 }
 const dressMe = me.dress.bind(me); me.dress = () => { dressMe(); announce(); };
 
-// ---------- the sheet ----------
+// ---------- the page (under the menu, own address #backroom so the phone's back button closes it) ----------
+let roomPushed = false;
 function openRoom(tab, o = {}) {
   if (tab) { BR.tab = tab; BR.thread = o.thread || null; }
   if ('coffee' in o) BR.coffee = o.coffee;
   BR.writing = !!o.write;
-  sheet(`<div id="br"><h2>Back room</h2>
+  closeCoffee(); closePop(); $('sheet').classList.remove('on');
+  if (location.hash !== '#backroom') { history.pushState(null, '', '#backroom'); roomPushed = true; }
+  document.body.classList.add('inroom');
+  $('backroom').innerHTML = `<div id="br">
     <div class="room" id="room"><span id="roomcount"></span></div>
+    <div id="brvote"></div>
     <div class="seg brtabs" id="brtabs">${['chat', 'reviews', 'photos', 'messages'].map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
-    <div id="brbody"></div></div>`);
+    <div id="brbody"></div></div>`;
+  $('backroom').scrollTop = 0;
   document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'backroom'));
   roomCats.forEach(c => { $('room').appendChild(c.el); c.draw(); });
   $('brtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { BR.thread = null; BR.writing = false; roomTab(b.dataset.t); } };
   $('brbody').onclick = roomAct;
-  syncRoomCats(); roomCount(); badge(); roomTab();
+  syncRoomCats(); roomCount(); badge(); drawVote(); roomTab();
 }
+function closeRoom(fromHistory) {
+  if (!roomOn()) return;
+  document.body.classList.remove('inroom'); $('backroom').innerHTML = '';
+  document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'roasters'));
+  if (!fromHistory && location.hash === '#backroom') { if (roomPushed) history.back(); else history.replaceState(null, '', location.pathname + location.search); }
+  roomPushed = false; place();
+}
+addEventListener('popstate', () => { if (location.hash === '#backroom') roomOn() || openRoom(); else closeRoom(true); });
 const openThread = p => openRoom('messages', { thread: { id: p.id, name: p.name } });
-const viewing = id => sheetOn() && $('br') && BR.tab === 'messages' && BR.thread && BR.thread.id === id;
+const viewing = id => roomOn() && $('br') && BR.tab === 'messages' && BR.thread && BR.thread.id === id;
 const nameGate = stick => MYCAT.name !== 'you' ? '' : `<form class="compose${stick ? ' stick' : ''}" id="brname"><input id="brnm" maxlength="12" placeholder="your name first" autocomplete="off" required><button class="pill big">ok</button></form>`;
 const sendBox = (id, ph) => nameGate(true) || `<form class="compose stick" id="${id}"><input maxlength="600" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="send"><button class="pill big">send</button></form>`;
 
@@ -210,7 +256,8 @@ function roomTab(t) {
 }
 function roomCount() {
   const n = BR.peers.size, el = $('roomcount'); if (!el) return;
-  el.textContent = (n ? `${n + 1} here · tap a cat to say hi` : 'just you right now') + (ROOM_LIVE ? '' : ' · demo');
+  const l = [...BR.peers.values()].filter(p => p.mix).length + (tuneState !== 'off' ? 1 : 0);
+  el.textContent = (n ? `${n + 1} here · tap a cat to say hi` : 'just you right now') + (n && l ? ` · ${l} listening` : '') + (ROOM_LIVE ? '' : ' · demo');
 }
 function badge() {
   const n = unread();
@@ -218,8 +265,8 @@ function badge() {
   const i = document.querySelector('#brtabs [data-t=messages] i'); if (i) { i.textContent = n || ''; i.classList.toggle('on', n > 0); }
 }
 function roomRefresh() {
-  badge(); if (!$('br') || !sheetOn()) return;
-  roomCount();
+  badge(); if (!$('br') || !roomOn()) return;
+  roomCount(); drawVote();
   const s = sbox(), near = s.scrollHeight - s.scrollTop - s.clientHeight < 120;
   if ($('brlist')) roomList(); else roomTab();
   if (near && (BR.tab === 'chat' || BR.thread)) toBottom();
@@ -227,7 +274,7 @@ function roomRefresh() {
 const toBottom = () => requestAnimationFrame(() => { const s = sbox(); s.scrollTop = s.scrollHeight; });
 
 // ---------- lists ----------
-const who = p => p.author === BR.me ? 'you' : `<button class="nm" data-act="dm" data-id="${esc(p.author)}" data-name="${esc(p.name)}">${esc(p.name)}</button>`;
+const who = p => p.via === 'telegram' ? `${esc(p.name)} · telegram` : p.author === BR.me ? 'you' : `<button class="nm" data-act="dm" data-id="${esc(p.author)}" data-name="${esc(p.name)}">${esc(p.name)}</button>`;
 const byline = p => `<div class="by">${who(p)} · ${ago(p.created_at)} · ${p.author === BR.me
   ? `<button data-act="del" data-id="${esc(p.id)}">delete</button>` : `<button data-act="report" data-id="${esc(p.id)}">report</button>`}</div>`;
 function roomList() {
@@ -235,7 +282,7 @@ function roomList() {
   const T = BR.tab;
   if (T === 'chat') {
     const list = postsOf('chat').slice(-150);
-    el.innerHTML = list.length ? list.map(p => `<div class="msg${p.author === BR.me ? ' mine' : ''}">${byline(p)}<p>${esc(p.body)}</p></div>`).join('')
+    el.innerHTML = list.length ? list.map(p => `<div class="msg${p.author === BR.me ? ' mine' : ''}">${byline(p)}<p>${esc(p.body)}</p>${reacts(p)}</div>`).join('')
       : `<p class="brnote">nobody's said anything yet. say hi.</p>`;
   } else if (T === 'reviews') {
     let list = postsOf('review').filter(p => coffeeBy(p.coffee) && p.stars >= 1 && p.stars <= 5).reverse();
@@ -243,7 +290,7 @@ function roomList() {
     const avg = list.length ? list.reduce((a, p) => a + p.stars, 0) / list.length : 0;
     el.innerHTML = (c ? `<div class="chips brfilter"><button class="on" data-act="unfilter">${esc(coffeeName(c))} ✕</button>${list.length ? `<span class="cupsm">${cupsText(avg)}</span>` : ''}</div>` : '')
       + (list.length ? list.map(p => { const k = coffeeBy(p.coffee);
-        return `<div class="rev"><div class="rk">${esc(roaster(k.r).name)}</div><div class="rh"><b>${esc(coffeeName(k))}</b><span class="cupsm" title="${RATE[p.stars]}">${cupsText(p.stars)}</span></div>${p.body ? `<p>${esc(p.body)}</p>` : ''}${byline(p)}</div>`; }).join('')
+        return `<div class="rev"><div class="rk">${esc(roaster(k.r).name)}</div><div class="rh"><b>${esc(coffeeName(k))}</b><span class="cupsm" title="${RATE[p.stars]}">${cupsText(p.stars)}</span></div>${p.body ? `<p>${esc(p.body)}</p>` : ''}${byline(p)}${reacts(p)}</div>`; }).join('')
       : `<p class="brnote">no reviews${c ? ' for this one' : ''} yet. tried it? tell people what you thought.</p>`);
   } else if (T === 'photos') {
     const list = postsOf('photo').filter(p => roomApi.url(p.photo)).reverse();
@@ -287,6 +334,7 @@ async function roomAct(e) {
   else if (act === 'del') delPost(id);
   else if (act === 'report') reportPost(id);
   else if (act === 'write') { BR.writing = true; reviewTop(); }
+  else if (act === 'react') react(id, a.dataset.w);
 }
 async function delPost(id) {
   if (!confirm('delete this?')) return;
@@ -306,7 +354,7 @@ async function send(row) {
 function wireForms() {
   const f = $('brname');
   if (f) f.onsubmit = e => { e.preventDefault(); const v = cleanName($('brnm').value); if (!v || v === 'you') return toast('pick another name');
-    MYCAT.name = v; localStorage.setItem('mycat', JSON.stringify(MYCAT)); myName = v; me.dress(); roomTab(); };
+    setName(v); roomTab(); };
   const say = $('brsay');
   if (say) say.onsubmit = async e => { e.preventDefault(); const i = say.querySelector('input'), v = i.value.trim(); if (!v) return;
     i.value = ''; if (await send({ kind: 'chat', body: v })) toBottom(); else i.value = v; };
@@ -373,9 +421,10 @@ function lightbox(id) {
   el.innerHTML = `<button class="x" data-lb="x" aria-label="close"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <img src="${roomApi.url(p.photo)}" alt="${esc(p.body || 'a bag of coffee')}">
     <div class="lbtxt">${p.body ? `<p>${esc(p.body)}</p>` : ''}<div class="by">${k ? esc(roaster(k.r).name + ' · ' + coffeeName(k)) + ' · ' : ''}${mine ? 'you' : esc(p.name)} · ${ago(p.created_at)}</div>
-      <div class="row">${mine ? `<button class="pill" data-lb="del">delete</button>` : `<button class="pill" data-lb="dm">message ${esc(p.name)}</button><button class="pill ghost" data-lb="report">report</button>`}</div></div>`;
+      ${reacts(p)}<div class="row">${mine ? `<button class="pill" data-lb="del">delete</button>` : `<button class="pill" data-lb="dm">message ${esc(p.name)}</button><button class="pill ghost" data-lb="report">report</button>`}</div></div>`;
   el.classList.add('on');
   el.onclick = e => {
+    const r = e.target.closest('[data-act=react]'); if (r) return react(p.id, r.dataset.w).then(() => lightbox(id));
     const a = e.target.closest('[data-lb]'), close = () => el.classList.remove('on');
     if (e.target === el || (a && a.dataset.lb === 'x')) return close();
     if (!a) return;
@@ -390,8 +439,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('lightbox'
 // ---------- on a coffee's own page: its reviews ----------
 function roomCoffeeLine(c) {
   const rs = BR.state === 'ok' ? reviewsOf(ckey(c)) : [], avg = rs.length && rs.reduce((a, p) => a + p.stars, 0) / rs.length;
-  return `<button class="tune" id="revs">${rs.length ? `<span class="cupsm">${cupsText(avg)}</span><span>${rs.length} review${rs.length > 1 ? 's' : ''} in the back room</span>` : '<span>tried it? write a review</span>'}</button>`;
+  return `<div id="drankbox"></div><button class="tune" id="revs">${rs.length ? `<span class="cupsm">${cupsText(avg)}</span><span>${rs.length} review${rs.length > 1 ? 's' : ''} in the back room</span>` : '<span>tried it? write a review</span>'}</button>`;
 }
+function roomCoffeeWire(c) { $('revs').onclick = e => { e.stopPropagation(); roomCoffeeOpen(c); }; drawDrank(); } // + "I had this", community.js
 function roomCoffeeOpen(c) { openRoom('reviews', { coffee: ckey(c), write: !reviewsOf(ckey(c)).length }); }
 
 setTimeout(roomStart, ROOM_LIVE ? 600 : 0);

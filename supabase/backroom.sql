@@ -23,13 +23,15 @@ create table if not exists public.posts (
   check (kind <> 'photo'  or photo is not null)
 );
 create index if not exists posts_created on public.posts (created_at desc);
+-- chat lines that came in from the Telegram group (supabase/functions/telegram). Only the bridge can set it
+alter table public.posts add column if not exists via text check (via = 'telegram');
 alter table public.posts enable row level security;
 
 drop policy if exists "read visible posts" on public.posts;
 create policy "read visible posts" on public.posts for select using (not hidden);
 drop policy if exists "post as yourself" on public.posts;
 create policy "post as yourself" on public.posts for insert to authenticated
-  with check (author = auth.uid() and not hidden and (photo is null or photo like auth.uid()::text || '/%'));
+  with check (author = auth.uid() and not hidden and via is null and (photo is null or photo like auth.uid()::text || '/%'));
 drop policy if exists "delete your own" on public.posts;
 create policy "delete your own" on public.posts for delete to authenticated using (author = auth.uid());
 
@@ -83,6 +85,7 @@ create trigger reports_hide after insert on public.reports for each row execute 
 create or replace function public.slow_down() returns trigger language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
+  if (to_jsonb(new) ->> 'via') is not null then return new; end if; -- the Telegram bridge speaks for the whole group
   execute format('select count(*) from %I where author = $1 and created_at > now() - interval ''1 minute''', tg_table_name) into n using new.author;
   if n >= tg_argv[0]::int then raise exception 'slow down' using errcode = 'P0001'; end if;
   return new;
@@ -109,3 +112,66 @@ create policy "upload into your own folder" on storage.objects for insert to aut
 drop policy if exists "delete your own photos" on storage.objects;
 create policy "delete your own photos" on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and owner_id = auth.uid()::text);
+
+-- =====================================================================================================
+-- Community (community.js). Safe to run again on a project that already has the tables above.
+-- =====================================================================================================
+
+-- ---------- marks: small things people tick. One per person per (kind, ref); tap again = deleted ----------
+--   going  ref = event id (data.js EVENTS), look = their cat, so the events page can draw it
+--   vote   ref = VOTE.id (data.js), value = the option number
+--   drank  ref = 'roaster|coffee|variety' ("I had this")
+--   react  ref = '<post id>|<word>'
+create table if not exists public.marks (
+  id         uuid primary key default gen_random_uuid(),
+  kind       text not null check (kind in ('going', 'vote', 'drank', 'react')),
+  ref        text not null check (char_length(ref) between 1 and 80),
+  value      text check (char_length(value) <= 40),
+  author     uuid not null default auth.uid() references auth.users on delete cascade,
+  name       text not null check (char_length(name) between 1 and 12),
+  look       jsonb check (look is null or pg_column_size(look) <= 1000),
+  created_at timestamptz not null default now(),
+  unique (kind, ref, author)
+);
+alter table public.marks replica identity full; -- so a delete tells everyone which one went
+alter table public.marks enable row level security;
+drop policy if exists "read marks" on public.marks;
+create policy "read marks" on public.marks for select using (true);
+drop policy if exists "mark as yourself" on public.marks;
+create policy "mark as yourself" on public.marks for insert to authenticated with check (author = auth.uid());
+drop policy if exists "change your own mark" on public.marks;
+create policy "change your own mark" on public.marks for update to authenticated using (author = auth.uid()) with check (author = auth.uid());
+drop policy if exists "remove your own mark" on public.marks;
+create policy "remove your own mark" on public.marks for delete to authenticated using (author = auth.uid());
+drop trigger if exists marks_slow on public.marks;
+create trigger marks_slow before insert on public.marks for each row execute function public.slow_down('30');
+
+-- ---------- visits: check in at the counter (QR code -> ...?here=<code>). 5 = regular ----------
+-- Hoa sets the code in Table Editor > counter (one row). Change it if it gets passed around: old QR codes stop working.
+create table if not exists public.counter (code text not null);
+alter table public.counter enable row level security; -- no policies: nobody can read the code from the page
+insert into public.counter (code) select substr(md5(random()::text || clock_timestamp()::text), 1, 12) where not exists (select 1 from public.counter);
+
+create table if not exists public.visits (
+  author uuid not null default auth.uid() references auth.users on delete cascade,
+  day    date not null default (now() at time zone 'Europe/Berlin')::date,
+  primary key (author, day)
+);
+alter table public.visits enable row level security;
+drop policy if exists "your own visits" on public.visits;
+create policy "your own visits" on public.visits for select to authenticated using (author = auth.uid());
+
+create or replace function public.check_in(code text) returns int language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not exists (select 1 from counter c where c.code = check_in.code) then
+    raise exception 'bad code' using errcode = 'P0001';
+  end if;
+  insert into visits (author) values (auth.uid()) on conflict do nothing; -- once a day
+  return (select count(*) from visits where author = auth.uid());
+end $$;
+revoke execute on function public.check_in(text) from public, anon;
+grant execute on function public.check_in(text) to authenticated;
+
+do $$ begin
+  begin alter publication supabase_realtime add table public.marks; exception when duplicate_object then null; end;
+end $$;
