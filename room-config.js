@@ -1,0 +1,8 @@
+// Back room server. Leave both empty = demo mode: everything stays in this browser, each tab is a different visitor.
+// To go live: make a free project at supabase.com, run supabase/backroom.sql in its SQL editor,
+// turn on Authentication > Sign In / Providers > "Allow anonymous sign-ins", then paste the two values from
+// Project Settings > API here. The anon key is meant to be public: the database rules in backroom.sql do the protecting.
+window.ROOM_CONFIG = {
+  url: '',  // e.g. 'https://abcdefgh.supabase.co'
+  key: '',  // the "anon public" key
+};
