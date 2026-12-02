@@ -146,6 +146,7 @@ function place() {
 // ---------- reserve (no online sales: leave an email, pick up + pay at the counter) ----------
 function reserve(c) {
   if (!c) return;
+  hit('reserve_open', { roaster: picked.name, coffee: c.n, price: c.p });
   sheet(`<h2>Reserve</h2><div class="ln"><span>${picked.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}</span><span>${eur(c.p)}</span></div>
     <p class="rnote">we keep a bag for you at Frameworks Berlin. pick it up and pay at the counter. we email you when it's ready.</p>
     <form class="compose" id="rform"><input id="remail" type="email" required placeholder="your email" autocomplete="email" inputmode="email"><button class="pill" style="height:44px;border-radius:22px">reserve</button></form>`);
@@ -154,6 +155,7 @@ function reserve(c) {
     const list = JSON.parse(localStorage.getItem('reservations') || '[]');
     list.push({ email: $('remail').value.trim(), roaster: picked.name, coffee: c.n, g: c.g, p: c.p, at: new Date().toISOString() });
     localStorage.setItem('reservations', JSON.stringify(list)); // demo only: needs a real inbox/server
+    hit('reserve_submit', { roaster: picked.name, coffee: c.n, price: c.p, value: c.p, currency: 'EUR' });
     $('sheet').classList.remove('on');
     toast('reserved · we\'ll email you');
   };
@@ -177,6 +179,7 @@ function coffeeColours(c) {
 }
 function openCoffee(i) {
   const list = coffeesOf(picked.id), c = list[i]; if (!c) return;
+  hit('coffee_page', { roaster: picked.name, coffee: c.n });
   const { bg, fg } = coffeeColours(c), img = c.img || picked.img, el = $('coffee'), mix = el.mix = mixFor(c);
   el.style.background = bg; el.style.color = fg; el.classList.toggle('lightbg', fg === '#111111');
   const fact = (k, v) => v ? `<div>${k}<b>${v}</b></div>` : '';
@@ -196,7 +199,7 @@ function openCoffee(i) {
   el.classList.add('on'); el.scrollTop = 0;
   $('coffeeX').onclick = e => { e.stopPropagation(); closeCoffee(); };
   el.onclick = e => { if (e.target === el) closeCoffee(); }; // tap empty space = close
-  $('coffeeAdd').onclick = () => toast('added to bag · checkout comes later');
+  $('coffeeAdd').onclick = () => { hit('add_to_bag', { roaster: picked.name, coffee: c.n, price: c.p }); toast('added to bag · checkout comes later'); };
   // music on? switch to this coffee's mixtape. Off? the line offers it.
   if (tuneState !== 'off' && tune.url !== mix.url) play(mix); else radioUI();
   $('tune').onclick = e => { e.stopPropagation(); tuneState !== 'off' && tune.url === mix.url ? stopRadio() : play(mix); };
@@ -232,11 +235,13 @@ function mixFor(c) {
   return mt('field recordings', '');
 }
 function play(t) {
+  hit('music_play', { mixtape: t.name, because: t.why || t.roaster || '' });
   tune = t; tuneState = 'wait'; audio.src = t.url;
   audio.play().catch(e => e.name !== 'AbortError' && stopRadio("music isn't reachable right now"));
   radioUI();
 }
 function stopRadio(msg) {
+  if (tuneState !== 'off') hit('music_stop', { mixtape: tune && tune.name, error: msg ? 1 : 0 });
   tuneState = 'off'; audio.pause(); audio.removeAttribute('src'); audio.load(); // drop the stream, so a restart is live again
   radioUI(); if (msg) toast(msg);
 }
@@ -269,8 +274,8 @@ $('radioChip').onclick = () => stopRadio();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCoffee(); });
 
 // ---------- navigation ----------
-function pick(r) { closeCoffee(); mode = 'coffees'; picked = r; saved = r.id; build(); center(0, true); setTimeout(() => Math.random() < .3 && me.hopTo(...frontBag()), 400); }
-function back() { mode = 'roasters'; picked = null; build(); }
+function pick(r) { hit('roaster_open', { roaster: r.name }); closeCoffee(); mode = 'coffees'; picked = r; saved = r.id; build(); center(0, true); setTimeout(() => Math.random() < .3 && me.hopTo(...frontBag()), 400); }
+function back() { hit('back'); mode = 'roasters'; picked = null; build(); }
 // own eased scroll: the browser's 'smooth' is too quick. Snap is off while it runs, else it fights the animation.
 const SLIDE_MS = 750, ease = t => (1 - Math.cos(Math.PI * t)) / 2; // buttons/wheel/taps: sine in-out
 let slide = 0;
@@ -315,7 +320,16 @@ function nearest() { const c = stage.scrollLeft + innerWidth / 2; let b = 0, bd 
 function move(dir) { center(Math.max(0, Math.min(cols.length - 1, nearest() + dir))); }
 
 $('back').onclick = () => { if (mode === 'coffees') back(); };
-stage.addEventListener('scroll', () => requestAnimationFrame(tilt), { passive: true });
+stage.addEventListener('scroll', () => { requestAnimationFrame(tilt); seen(); }, { passive: true });
+// which roaster / coffee people actually stop on (centred for 1.5 s), for the testing group
+function seen() {
+  clearTimeout(seen.t);
+  seen.t = setTimeout(() => {
+    const i = nearest(), k = mode + i + (picked ? picked.id : ''); if (k === seen.k) return; seen.k = k;
+    if (mode === 'roasters') { const r = shown[i]; r && hit('roaster_seen', { roaster: r.name, position: i + 1 }); }
+    else { const c = coffeesOf(picked.id)[i]; c && hit('coffee_seen', { roaster: picked.name, coffee: c.n, position: i + 1 }); }
+  }, 1500);
+}
 let wAcc = 0, wT = 0;
 stage.addEventListener('wheel', e => {
   e.preventDefault(); wAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -335,7 +349,7 @@ const PAGES = {
 document.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
   e.preventDefault();
   a.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
-  const g = a.dataset.go; document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === g)); PAGES[g]();
+  const g = a.dataset.go; hit('menu_' + g); document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === g)); PAGES[g]();
   if (g === 'roasters') document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'roasters'));
 });
 // close sheet resets the menu highlight
@@ -345,7 +359,8 @@ new MutationObserver(() => { if (!$('sheet').classList.contains('on')) document.
 $('filterBtn').onclick = () => {
   const origins = [...new Set(COFFEES.map(c => c.o).filter(o => o && o !== 'Blend'))];
   sheet(`<h2>Filter</h2><h3>origin</h3><div class="chips">${['all', ...origins].map(o => `<button data-o="${o}" class="${(filter || 'all') === o.toLowerCase() ? 'on' : ''}">${o}</button>`).join('')}</div>`);
-  document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { filter = b.dataset.o === 'all' ? null : b.dataset.o.toLowerCase(); mode = 'roasters'; $('sheet').classList.remove('on'); build(); });
+  hit('filter_open');
+  document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { hit('filter', { origin: b.dataset.o }); filter = b.dataset.o === 'all' ? null : b.dataset.o.toLowerCase(); mode = 'roasters'; $('sheet').classList.remove('on'); build(); });
 };
 
 // ---------- cats: every cat = a person with the page open (the others are in the back room, room.js) ----------
@@ -636,6 +651,7 @@ const me = new Cat({ you: true }), roomCats = []; cats.push(me); me.dress();
 // customize your cat (landing page button, or tap your cat). Every tap shows straight away, on the preview and on your cat.
 let preview = null;
 function catSheet() {
+  hit('cat_sheet');
   const sw = (k, list) => `<div class="swatches" data-k="${k}">${Object.entries(list).map(([n, c]) => `<button data-v="${n}" aria-label="${n}" title="${n}" class="${n === 'auto' ? 'auto' : ''}" style="${c ? '--c:' + c : ''}"></button>`).join('')}</div>`;
   const seg = (k, list) => `<div class="seg" data-k="${k}">${list.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>`;
   sheet(`<div id="catsheet"><h2>Your cat</h2>

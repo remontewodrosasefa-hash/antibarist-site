@@ -192,6 +192,7 @@ const nameGate = stick => MYCAT.name !== 'you' ? '' : `<form class="compose${sti
 const sendBox = (id, ph) => nameGate(true) || `<form class="compose stick" id="${id}"><input maxlength="600" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="send"><button class="pill big">send</button></form>`;
 
 function roomTab(t) {
+  if (t && t !== BR.tab) hit('room_tab', { tab: t });
   if (t) BR.tab = t;
   document.querySelectorAll('#brtabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === BR.tab));
   const b = $('brbody'); if (!b) return;
@@ -299,7 +300,7 @@ async function reportPost(id) {
 
 // ---------- writing things ----------
 async function send(row) {
-  try { const r = await roomApi.post({ ...row, name: MYCAT.name }); addPost(r); roomList(); return true; }
+  try { const r = await roomApi.post({ ...row, name: MYCAT.name }); hit('room_post', { kind: row.kind || 'message', coffee: row.coffee || '' }); addPost(r); roomList(); return true; }
   catch (err) { console.warn(err); toast(/slow/i.test(err.message || '') ? 'slow down a little' : "didn't send. try again"); return false; }
 }
 function wireForms() {
@@ -311,7 +312,7 @@ function wireForms() {
     i.value = ''; if (await send({ kind: 'chat', body: v })) toBottom(); else i.value = v; };
   const dm = $('brdm');
   if (dm) dm.onsubmit = async e => { e.preventDefault(); const i = dm.querySelector('input'), v = i.value.trim(), t = BR.thread; if (!v || !t) return; i.value = '';
-    try { const r = await roomApi.dm({ to_id: t.id, to_name: t.name, name: MYCAT.name, body: v }); BR.dms.push(r); roomList(); toBottom(); }
+    try { const r = await roomApi.dm({ to_id: t.id, to_name: t.name, name: MYCAT.name, body: v }); hit('room_message'); BR.dms.push(r); roomList(); toBottom(); }
     catch (err) { i.value = v; toast(/slow/i.test(err.message || '') ? 'slow down a little' : "didn't send. try again"); } };
   const pk = $('brpick');
   if (pk) pk.onchange = async () => { const file = pk.files[0]; pk.value = ''; if (!file) return;
