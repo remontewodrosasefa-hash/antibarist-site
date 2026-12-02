@@ -39,6 +39,7 @@ Hosted: GitHub Pages from `main` of github.com/remontewodrosasefa-hash/antibaris
 - Copy: plain, lowercase is fine, short. Never "specialty coffee", nothing snobby. No em dashes.
 
 ## How it works
+- **Dev: two UI versions.** v1 = the current layout. v2 = a clearer one being tried out (`html.v2`, rules at the end of style.css before desktop, `V2()` in app.js): whole menu on one line with the active word underlined, quiet outline ticker, no ✕ on the landing page, chip shows the roaster's full name, bigger centred card with "open · N coffees →", flatter side cards showing only the name, smaller listen button, "customize your cat" as a text link, your cat doesn't sit on the selection label. Switch with the dashed `ui v1/v2` button bottom-left or `?v1` / `?v2` in the url (saved in `localStorage.ui`). Remove the button before going live.
 - **Menu** (top): logo pill + page names in Anton (placeholder for Hoa's handwritten words). No drawn line. Current page = black box. Mobile: the menu scrolls sideways; the right edge fades out until you reach the end, and on the first visit (per session) it slides over and back once so people see it scrolls.
 - **Search row**: shows where you are. ✕ goes back. The round chip = last picked roaster, tap to jump there. Filter button (mobile) filters roasters by origin.
 - **Ticker**: running text from `TICKER` in data.js. Speed is set in px/second (`tickSpeed()` in app.js, 28 px/s), so it stays the same whatever the text length.

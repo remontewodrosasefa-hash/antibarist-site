@@ -272,6 +272,32 @@ body.coffees{--bg:#000;--ink:#F7F7F5;--paper:#000;--mute:#8A8A86;--pill:#1C1C1C;
 .coffees .sheet,.coffees .pop,.coffees .toast{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#C9C9C5;color:var(--ink)}
 .coffees .ln{border-color:#e4e4e0}
 
+/* ---------- dev: ui v2 (html.v2), the clearer layout. v1 = everything above, unchanged ---------- */
+.devui{position:fixed;left:8px;bottom:calc(8px + var(--sab));z-index:40;font:500 10px var(--mono);color:var(--mute);border:1px dashed var(--line);border-radius:10px;padding:3px 8px;background:var(--bg)}
+.panel.t .go{display:none}
+/* the centred card says what tapping it does */
+.v2 .col.front .panel.t .go{display:block;margin-top:12px;font:500 11px var(--mono);text-transform:lowercase;opacity:.75}
+/* side cards: flatter, just the name, so they read as "more this way" */
+.v2 .col:not(.front) .panel.t ul,.v2 .col:not(.front) .panel.t .n{visibility:hidden}
+/* only the centred card is solid black: the ticker is quiet, the active menu word is underlined */
+.v2 .ticker{background:none;color:var(--mute);border:1px solid var(--line)}
+.v2 .w.on{background:none;color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
+/* landing page: nothing to go back to, so no ✕. The chip says the roaster's name, no heart */
+.v2 body:not(.coffees) #back{display:none}
+.v2 .chip svg{display:none}
+.v2 .chip{padding-right:13px}
+/* music + cat are extras: smaller and lighter than the card */
+.v2 .soft{height:40px;font-size:13px;padding:0 16px;box-shadow:none;background:var(--pill)}
+.v2 .under{background:none;color:var(--mute);font-weight:500;height:30px}
+@media (max-width:899px){
+  /* the whole menu fits on one line, smaller than the roaster names so it reads as navigation */
+  .v2{--top:184px}
+  .v2 .menuline{height:50px;gap:12px;padding:8px 14px 0}
+  .v2 .logo{font-size:min(16px,4.1vw);padding:5px 11px 3px}
+  .v2 .words{gap:12px}
+  .v2 .w{font-size:min(17px,4.35vw);padding:4px 1px 3px}
+}
+
 /* ---------- desktop ---------- */
 @media (min-width:900px){
   :root{--top:236px}
