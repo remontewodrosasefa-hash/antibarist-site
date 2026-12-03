@@ -30,6 +30,7 @@ img/cat.png  Hoa's sticker cat (cut out from a photo of his holographic sticker)
 img/bags/    one image per roaster, one per coffee (<roaster>-<coffee>.jpg), liquiddream-1..5 = Liquid Dream label cards
              (liquiddream-N-art.jpg = just the artwork, used on the page)
 img/bags/cut/ the white-background product shots with the white removed (.webp, 720px), used on the page
+img/bags/shelf/ photos of the real bags at the counter, square crops with background kept (.webp, 720px). Used first where there is one
 ```
 Run: open `index.html` in a browser, or `npx serve .`
 Hosted: GitHub Pages from `main` of github.com/remontewodrosasefa-hash/antibarist-site (public) at https://remontewodrosasefa-hash.github.io/antibarist-site/ . Push to `main` = live in about a minute.
@@ -63,14 +64,14 @@ Hosted: GitHub Pages from `main` of github.com/remontewodrosasefa-hash/antibaris
 - **Community** (`community.js`, Dec 2026). The goal: a small community where people meet each other, online and at the counter.
   - **Regulars**: a QR code on the counter opens `…/?here=<code>` = check-in (once a day). After `REGULAR_AT` (5) visits your cat gets the **regular cap** (`WEAR['regular cap']`, locked in the cat sheet until then; shows "3/5 visits"). The code is in the `counter` table (Table Editor, one row; a random one is made by backroom.sql). Change it if it gets passed around. Others see "regular" when they tap your cat (sent with presence, so it's self-reported: low stakes). Demo: any code works.
   - **Going**: each event in `EVENTS` (data.js) has an `id` (never change it, people's "going" hangs on it). The Events sheet shows "i'm going" + the cats of everyone going; tap a cat = message them.
-  - **Vote**: `VOTE` in data.js (question + options, new question = new id). A card under the cat strip in the back room; results show once you've voted, then it folds to one line. The leader runs at the front of the ticker (`setTicker()` in app.js).
+  - **Vote**: `VOTE` in data.js (question + options, new question = new id). A small black "vote" tab on the right edge of the back room (`drawVote()`; a dot = you haven't voted yet); tap = the vote opens in a sheet (`openVote()`), so chat, reviews and photos keep the space (tester feedback, Dec 2026). Results show once you've voted. The leader runs at the front of the ticker (`setTicker()` in app.js).
   - **I had this**: a line on each coffee page (tap = you had it, again = undo) + who else had it (tap a name = message). Counts of the last 30 days on the roaster cards ("4 had it this month") and bag labels.
   - **Word reactions**: `WORDS` (same · want to try · ha) under chat lines, reviews and in the photo view. Your own posts show what people said, and you get a toast when someone reacts.
   - **Cats meet**: tap a cat in the back room strip = boop · bean · message. Your cat walks over, theirs meows, a word or bean floats up; they get a toast (beans are counted in their browser). Sent live over the channel, not saved.
   - **Listening together**: presence carries the mixtape you're playing. "with 2 others" on the music line + coffee page, "3 listening" in the room count, and cats with headphones bop in time (`bopSync()`: every bop runs off the same clock).
   - All the ticks (going, vote, had this, reactions) are one table, `marks`: one per person per thing, tap again = deleted. Things that show your name ask for a name first (`askName()`).
   - **Telegram bridge** (`supabase/functions/telegram`): one topic of the Telegram group <-> back room chat. Telegram lines show as "name · telegram" (no messaging them, they have no cat). Needs a bot, a deploy and a database webhook: steps at the top of the file.
-- **Tracking (testing group)**: `track.js` + `track-config.js`. Only browsers opened once with `?test=<name>` are tracked (remembered in localStorage, `?test=off` stops it); the name is the Clarity user id + `tester` tag and a GA4 user property. Events via `hit()`: roaster_seen / coffee_seen (centred 1.5 s), roaster_open, coffee_page, reserve_open, reserve_submit, music_play / music_stop, cat_sheet, menu_<page>, filter, back, room_tab, room_post, room_message, checkin, going, vote, drank, react, boop, directions, find_us, outbound, time_on_site, js_error. Clarity gives heatmaps + recordings. Tracking everyone (`onlyTesters: false`) needs a consent banner first (Germany).
+- **Tracking (testing group)**: `track.js` + `track-config.js`. Only browsers opened once with `?test=<name>` are tracked (remembered in localStorage, `?test=off` stops it); the name is the Clarity user id + `tester` tag and a GA4 user property. Events via `hit()`: roaster_seen / coffee_seen (centred 1.5 s), roaster_open, coffee_page, reserve_open, reserve_submit, music_play / music_stop, cat_sheet, menu_<page>, filter, back, room_tab, room_post, room_message, checkin, going, vote_open, vote, drank, react, boop, directions, find_us, outbound, time_on_site, js_error. Clarity gives heatmaps + recordings. Tracking everyone (`onlyTesters: false`) needs a consent banner first (Germany).
 
 ## Real vs placeholder
 **Real:** roaster names, coffee names, varieties, bag sizes, prices (Hoa's sheet), drinks menu, ticker text, the cat drawing (no longer on the page).
@@ -79,12 +80,12 @@ Hosted: GitHub Pages from `main` of github.com/remontewodrosasefa-hash/antibaris
 
 **Placeholder:**
 - Back room runs in demo mode until `room-config.js` has a Supabase project (see the top of `supabase/backroom.sql`).
-- Per-coffee bag images: 13 coffees bought via Kofio use Kofio's product shots (kofio.cz, flattened onto white). Right Paw and Bean Bodega aren't on Kofio, so they still use the roaster image. Liquid Dream: their own label cards from liquiddream (padded to square on white). Mi Finquita, Nestor Lasso, Las Flores are exact. El Girasol Gesha uses Liquid Dream's Gesha card (farm on it: Rogelio Santiz Gómez, not El Girasol). El Girasol Pink Bourbon has no card yet: reuses their subscription photo.
+- Per-coffee bag images: 7 coffees now use photos of the real bags (`img/bags/shelf/`: Vista Paraiso, Kiangoi, Getachew Zekele, Blackberry Dust, Nogales Decaf, Don Oscar Decaf, Paola Trujillo). The other Kofio coffees use Kofio's product shots (kofio.cz, flattened onto white). Right Paw and Bean Bodega aren't on Kofio, so they still use the roaster image. Liquid Dream: their own label cards from liquiddream (padded to square on white). Mi Finquita, Nestor Lasso, Las Flores are exact. El Girasol Gesha uses Liquid Dream's Gesha card (farm on it: Rogelio Santiz Gómez, not El Girasol). El Girasol Pink Bourbon has no card yet: reuses their subscription photo.
 - Roaster images are the roasters' own marketing images (some aren't bags: The Naughty Dog = dachshund photo, Coffeein = barista). To be replaced by **Hoa's own photos taken at his counter** (portrait, same spot, same light, background kept). Hoa should ask roasters before using their images live.
 - Bean Bodega reuses the DAK image.
 - Origins missing for the 5 Liquid Dream coffees and the Christmas Coffee.
 - Flavour notes: 16 of 20 coffees have them (sources listed in data.js: roasters' own pages, cards and retailer listings, so the lot on Hoa's shelf may differ). Still missing, get from Hoa: El Girasol Gesha + Pink Bourbon (Liquid Dream), Right Paw Ethiopia Washed. Mystery Pick has none on purpose.
-- Vista Paraiso: Kofio sells both a Friedhats and a Scenery version. Hoa's sheet says Friedhats, the site uses the Friedhats bag. Check with Hoa which one he has.
+- Curious Coffee · Paola Trujillo (Sydra, 170 g): price unknown, shows "price tbc" (`p: null`). Get it from Hoa.
 - Menu words are a font, not Hoa's handwriting.
 - NTS streams and API are public but not official or documented: ask NTS before going live, and they could change the URLs. The flavour → mixtape table is a first guess, check it with Hoa.
 - Events dates.

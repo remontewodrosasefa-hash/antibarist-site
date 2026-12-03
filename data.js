@@ -11,6 +11,7 @@ window.ROASTERS = [
   { id: 'coffeein',   name: 'Coffeein',        img: 'img/bags/coffeein.jpg' },
   { id: 'rightpaw',   name: 'Right Paw',       img: 'img/bags/rightpaw.jpg' },
   { id: 'beanbodega', name: 'Bean Bodega',     img: 'img/bags/beanbodega.jpg' }, // placeholder: reuses DAK image
+  { id: 'curious',    name: 'Curious Coffee',  img: 'img/bags/shelf/curious-paola-trujillo.webp' },
 ];
 
 // img: per-coffee photo. If missing, the roaster image is used.
@@ -25,7 +26,8 @@ window.ROASTERS = [
 //   Pawffice Filter: garcia.berlin listing · Nogales Decaf: coffeein.sk shop
 //   Christmas Coffee: gourmetkava.cz Christmas edition (matches the props in the bag photo; year not stated)
 //   Still no notes: El Girasol x2 (Liquid Dream), Right Paw, Mystery Pick (random by design).
-// Per-coffee bag shots are Kofio's product images (kofio.cz), flattened onto white.
+// Per-coffee bag shots: img/bags/shelf/ = photos of the real bags at the counter (Dec 2026, square crops, 720px webp).
+// The rest are Kofio's product images (kofio.cz), flattened onto white. Paola Trujillo: notes printed on the bag.
 window.COFFEES = [
   { r: 'liquiddream', n: 'Mi Finquita',   v: 'Bourbon',      o: '', g: 100, p: 17.40, proc: 'natural', notes: ['floral', 'candy', 'complex'], img: 'img/bags/liquiddream-1-art.jpg' },
   { r: 'liquiddream', n: 'Nestor Lasso',  v: 'Sidra',        o: '', g: 100, p: 12.90, proc: 'anaerobic natural', notes: ['bold', 'juicy', 'vibrant'], img: 'img/bags/liquiddream-2-art.jpg' },
@@ -34,17 +36,18 @@ window.COFFEES = [
   { r: 'liquiddream', n: 'El Girasol',    v: 'Pink Bourbon', o: '', g: 100, p: 11.90, img: 'img/bags/liquiddream-5-art.jpg' },
   { r: 'friedhats',   n: 'Gesha Village #151',    o: 'Ethiopia',   g: 100, p: 29.40, proc: 'natural', notes: ['floral', 'sweet tea', 'blood orange'], img: 'img/bags/cut/friedhats-gesha-village.webp' },
   { r: 'friedhats',   n: 'Bogalech Dukallee',     o: 'Ethiopia',   g: 250, p: 21.90, proc: 'natural', notes: ['mango', 'oolong tea', 'cacao nibs'], img: 'img/bags/cut/friedhats-bogalech.webp' },
-  { r: 'friedhats',   n: "Rung'eto Kiangoi #056", o: 'Kenya',      g: 250, p: 20.90, proc: 'washed', notes: ['blood orange', 'rhubarb', 'mandarin peel'], img: 'img/bags/cut/friedhats-kiangoi.webp' },
-  { r: 'friedhats',   n: 'Vista Paraiso',         o: 'Costa Rica', g: 250, p: 23.40, notes: ['guava', 'pickled peach', 'cocoa'], img: 'img/bags/cut/friedhats-vista-paraiso.webp' },
-  { r: 'september',   n: 'Getachew Zekele',       o: 'Ethiopia',   g: 250, p: 28.40, proc: 'washed', notes: ['tropical fruit', 'honey', 'floral'], img: 'img/bags/cut/september-getachew.webp' },
-  { r: 'dak',         n: 'Blackberry Dust',       o: 'Ethiopia',   g: 200, p: 23.40, notes: ['blueberry yoghurt', 'blackberry', 'wild strawberry'], img: 'img/bags/cut/dak-blackberry-dust.webp' },
+  { r: 'friedhats',   n: "Rung'eto Kiangoi #056", o: 'Kenya',      g: 250, p: 20.90, proc: 'washed', notes: ['blood orange', 'rhubarb', 'mandarin peel'], img: 'img/bags/shelf/friedhats-kiangoi.webp' },
+  { r: 'friedhats',   n: 'Vista Paraiso',         o: 'Costa Rica', g: 250, p: 23.40, notes: ['guava', 'pickled peach', 'cocoa'], img: 'img/bags/shelf/friedhats-vista-paraiso.webp' },
+  { r: 'september',   n: 'Getachew Zekele',       o: 'Ethiopia',   g: 250, p: 28.40, proc: 'washed', notes: ['tropical fruit', 'honey', 'floral'], img: 'img/bags/shelf/september-getachew.webp' },
+  { r: 'dak',         n: 'Blackberry Dust',       o: 'Ethiopia',   g: 200, p: 23.40, notes: ['blueberry yoghurt', 'blackberry', 'wild strawberry'], img: 'img/bags/shelf/dak-blackberry-dust.webp' },
   { r: 'naughtydog',  n: 'Castanhas do Brazil',   o: 'Brazil',     g: 200, p: 14.90, proc: 'natural', notes: ['dark chocolate', 'hazelnut nougat', 'brazil nuts'], img: 'img/bags/cut/naughtydog-castanhas.webp' },
   { r: 'naughtydog',  n: 'Christmas Coffee', v: 'limited', o: '',  g: 200, p: 20.90, notes: ['eggnog', 'vanilla ice cream', 'christmas cookies'], img: 'img/bags/cut/naughtydog-christmas.webp' },
   { r: 'naughtydog',  n: 'Unicorn Blend #16',     o: 'Blend',      g: 200, p: 18.90, proc: 'washed & co-fermented', notes: ['watermelon bubble gum', 'spiced tea', 'milk chocolate'], img: 'img/bags/cut/naughtydog-unicorn-16.webp' },
   { r: 'naughtydog',  n: 'Pawffice Espresso #2',  o: 'Blend',      g: 200, p: 10.90, notes: ['bitter chocolate', 'pecan', 'praline', 'biscuit'], img: 'img/bags/cut/naughtydog-pawffice-espresso.webp' },
   { r: 'naughtydog',  n: 'Pawffice Filter',       o: 'Blend',      g: 200, p: 12.40, proc: 'washed', notes: ['nougat', 'wild berries', 'praline'], img: 'img/bags/cut/naughtydog-pawffice-filter.webp' },
-  { r: 'coffeein',    n: 'Nogales Decaf',         o: 'Colombia',   g: 200, p: 17.90, notes: ['berries', 'caramel', 'fresh fruit'], img: 'img/bags/cut/coffeein-nogales-decaf.webp' },
-  { r: 'doubleshot',  n: 'Don Oscar Decaf',       o: 'Costa Rica', g: 300, p: 17.90, notes: ['caramel', 'dried apple'], img: 'img/bags/cut/doubleshot-don-oscar-decaf.webp' },
+  { r: 'coffeein',    n: 'Nogales Decaf',         o: 'Colombia',   g: 200, p: 17.90, notes: ['berries', 'caramel', 'fresh fruit'], img: 'img/bags/shelf/coffeein-nogales-decaf.webp' },
+  { r: 'doubleshot',  n: 'Don Oscar Decaf',       o: 'Costa Rica', g: 300, p: 17.90, notes: ['caramel', 'dried apple'], img: 'img/bags/shelf/doubleshot-don-oscar-decaf.webp' },
+  { r: 'curious',     n: 'Paola Trujillo',  v: 'Sydra', o: 'Colombia', g: 170, p: null, proc: 'washed', notes: ['lavender', 'red fruits', 'lime'], img: 'img/bags/shelf/curious-paola-trujillo.webp' }, // price: ask Hoa
   { r: 'rightpaw',    n: 'Ethiopia Washed', v: '74158', o: 'Ethiopia', g: null, p: 11.40 },
   { r: 'beanbodega',  n: 'Mystery Pick', v: 'random', o: '', g: null, p: 5.90 },
 ];

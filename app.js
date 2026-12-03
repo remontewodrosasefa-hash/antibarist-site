@@ -1,7 +1,7 @@
 // Antibarist roasters page. Reads data.js. No build step needed.
 const $ = id => document.getElementById(id);
 const stage = $('stage'), track = $('track');
-const eur = n => n.toFixed(2).replace('.', ',') + ' €';
+const eur = n => n == null ? 'price tbc' : n.toFixed(2).replace('.', ',') + ' €';
 const pad = n => String(n).padStart(2, '0');
 const isDesk = () => innerWidth >= 900;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); // anything people typed
