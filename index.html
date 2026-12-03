@@ -21,10 +21,12 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)locat
 <!-- menu (words are placeholders for Hoa's handwriting) -->
 <header class="top">
   <nav class="menuline" id="menuline">
-    <div class="words">
+    <!-- the menu scrolls sideways: equal gaps, Gallery peeks in cut off at the right edge (menuGap() in app.js) -->
+    <div class="words" id="words">
       <a href="#" class="w on" data-go="roasters">Roasters</a>
       <a href="#" class="w" data-go="events">Events</a>
       <a href="#" class="w" data-go="backroom">Back room</a>
+      <a href="#" class="w" data-go="gallery">Gallery</a>
     </div>
   </nav>
   <div class="row2">
@@ -39,6 +41,7 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)locat
 </header>
 
 <main class="stage" id="stage"><div class="track" id="track"></div></main>
+<main class="table" id="table" aria-label="all roasters"></main>
 <div class="selhead" id="selhead"></div>
 <div class="street" id="street"></div>
 <div class="controls" id="controls"></div>
@@ -47,6 +50,8 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)locat
 
 <!-- the back room: its own page under the menu (room.js) -->
 <section class="page" id="backroom" aria-label="back room"></section>
+<!-- the gallery: every bag photo on one page (gallery.js) -->
+<section class="page" id="gallery" aria-label="gallery"></section>
 
 <!-- one coffee, full screen. colour comes from its flavour notes -->
 <div class="coffee" id="coffee" role="dialog" aria-modal="true" aria-label="coffee"></div>
@@ -63,5 +68,6 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)locat
 <script src="room-config.js"></script>
 <script src="room.js"></script>
 <script src="community.js"></script>
+<script src="gallery.js"></script>
 </body>
 </html>

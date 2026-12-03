@@ -21,6 +21,7 @@ function roasterSub(r) {
 
 // ---------- state ----------
 let mode = 'roasters', picked = null, cols = [], current = 0, filter = null, shown = []; // shown = roasters in the row
+let table = false; // 'all' chip: every roaster laid out as cards on a table (Hoa's idea, Dec 2026). landing = coverflow, no chip lit
 let saved = 'liquiddream';
 
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
@@ -29,6 +30,8 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on
 function build() {
   const desk = isDesk(), vw = innerWidth;
   document.body.classList.toggle('coffees', mode === 'coffees');
+  document.body.classList.toggle('ontable', mode === 'roasters' && table);
+  drawTable();
   let items;
   if (mode === 'roasters') {
     const list = shown = ROASTERS.filter(r => !filter || coffeesOf(r.id).some(c => (c.o || '').toLowerCase() === filter));
@@ -41,7 +44,8 @@ function build() {
     const list = coffeesOf(picked.id);
     items = list.map((c, i) => ({ k: pad(i + 1) + '/' + pad(list.length), title: c.n + (c.v && c.r === 'liquiddream' ? ` (${c.v})` : ''), sub: [c.g ? c.g + ' g' : '', c.o ? c.o.toLowerCase() : 'origin tbc'].filter(Boolean).join(' · '), img: c.img || picked.img, key: [c.r, c.n, c.v || ''].join('|'), open: () => i === current ? openCoffee(i) : center(i) }));
   }
-  const step = mode === 'roasters' ? (desk ? 225 : 148) : (desk ? 320 : 230);
+  // roasters sit flat, so they need their full width (card 276/360 + a gap) instead of the overlapping coverflow step
+  const step = mode === 'roasters' ? (desk ? 384 : 292) : (desk ? 320 : 230);
   const pw = mode === 'roasters' ? (desk ? 262 : 198) : (desk ? 300 : 220);
   const side = vw / 2 - step / 2;
   track.style.width = (side * 2 + step * items.length) + 'px';
@@ -59,11 +63,54 @@ function build() {
 }
 
 // shrink a roaster name until its longest word fits the card (no mid-word breaks)
-function fitNames() {
-  document.querySelectorAll('.panel.t b').forEach(b => {
-    const p = b.parentNode; let f = isDesk() ? 62 : 50; b.style.fontSize = f + 'px';
+function fitNames(sel = '.panel.t b', max = isDesk() ? 62 : 50) {
+  document.querySelectorAll(sel).forEach(b => {
+    const p = b.parentNode; let f = max; b.style.fontSize = f + 'px';
     while (f > 14 && (b.scrollWidth > b.clientWidth || p.scrollHeight > p.clientHeight)) b.style.fontSize = --f + 'px';
   });
+}
+
+// 'all' = the shelves: one glass shelf per roaster, its bags standing in a row behind it (swipe the row or use ‹ ›).
+// tap a bag = that coffee's page (close = back on the shelves); tap the name = the roaster. Liquid Dream goes first (Remon).
+// cut-outs use img/bags/cut/trim/ (empty space cropped off) so every bag on a shelf stands the same height
+// each glass is tinted with the colour most of that roaster's coffees taste like (FLAVOUR_COLOURS), grey when none
+const SHELF_FIRST = 'liquiddream';
+function shelfColour(r) {
+  // most common flavour colour, brighter ones count a bit more (so fruit beats cocoa on a tie)
+  const sat = h => { const [R, G, B] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 2; return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)); };
+  const n = {}; coffeesOf(r.id).forEach(c => (c.notes || []).forEach(note => { const x = flavourColour(note); if (x) n[x] = (n[x] || 0) + .5 + sat(x); }));
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || '#9A9A96';
+}
+function drawTable() {
+  const el = $('table');
+  if (!document.body.classList.contains('ontable')) { el.innerHTML = ''; return; }
+  const list = [...ROASTERS].sort((a, b) => (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST));
+  const n = list.reduce((a, r) => a + coffeesOf(r.id).length, 0);
+  const ARR = d => `<svg width="9" height="14" viewBox="0 0 9 14" fill="none"><path d="${d ? 'M2 1l6 6-6 6' : 'M7 1L1 7l6 6'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  el.innerHTML = `<p class="thead">on the shelves · ${list.length} roasters · ${n} coffees</p>${list.map((r, i) => {
+    const cs = coffeesOf(r.id);
+    return `<section class="shelf" style="--i:${i};--glass:${shelfColour(r)}">
+      <header><button class="sname" data-r="${r.id}">${r.name}<span>${ARR(1)}</span></button><i class="drk" data-drk="r:${r.id}"></i>
+        <span class="scount">${cs.length} ${cs.length === 1 ? 'coffee' : 'coffees'}</span>
+        <button class="sarr" data-d="-1" aria-label="scroll left">${ARR(0)}</button><button class="sarr" data-d="1" aria-label="scroll right">${ARR(1)}</button></header>
+      <div class="swrap"><div class="srow">${cs.map((c, j) => `<button class="sitem" data-r="${r.id}" data-j="${j}" aria-label="${c.n}" title="${c.n}">${(img => img.includes('/cut/') ? `<span class="sbag cut" style="background-image:url('${img.replace('/cut/', '/cut/trim/')}')"></span>` : `<span class="sbag" style="background-image:url('${img}')"></span>`)(c.img || r.img)}</button>`).join('')}</div>
+      <div class="glass" aria-hidden="true"><i></i><i></i></div></div>
+    </section>`;
+  }).join('')}`;
+  el.querySelectorAll('.sname').forEach(b => b.onclick = () => pick(roaster(b.dataset.r)));
+  el.querySelectorAll('.sitem').forEach(b => b.onclick = () => openCoffee(+b.dataset.j, roaster(b.dataset.r)));
+  el.querySelectorAll('.sarr').forEach(b => b.onclick = () => { const row = b.closest('.shelf').querySelector('.srow'); row.classList.add('touched'); row.scrollBy({ left: +b.dataset.d * row.clientWidth * .7, behavior: 'smooth' }); });
+  // arrows fade out at the ends of a row; no arrows when everything fits
+  el.querySelectorAll('.srow').forEach(row => {
+    const [l, rr] = row.closest('.shelf').querySelectorAll('.sarr');
+    const upd = () => { const max = row.scrollWidth - row.clientWidth - 2; l.disabled = row.scrollLeft < 2; rr.disabled = row.scrollLeft > max; l.hidden = rr.hidden = max < 0; };
+    row.addEventListener('scroll', upd, { passive: true }); requestAnimationFrame(upd);
+    row.addEventListener('pointerdown', () => row.classList.add('touched'), { once: true });
+  });
+  if (drawTable.deal) { el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal'); el.scrollTop = 0; drawTable.deal = false; }
+  // every row starts at its first bag (also once the slide-in is over, in case the browser moved it)
+  const home = () => el.querySelectorAll('.srow:not(.touched)').forEach(r => r.scrollLeft = 0);
+  home(); setTimeout(home, 1100);
 }
 
 // every panel is square: as big as fits between the top and the cats/buttons
@@ -86,22 +133,32 @@ function sizePanels() {
 // coverflow: the centred bag faces you, neighbours turn away. Runs every scroll frame, no CSS transition.
 function tilt() {
   const vw = innerWidth, c = stage.scrollLeft + vw / 2, R = mode === 'roasters'; let near = 0, nd = 1e9;
+  const geo = cols.map(col => [col.offsetLeft, col.offsetWidth]); // read all layout first, then write (no layout thrash)
   cols.forEach((col, i) => {
-    const cx = col.offsetLeft + col.offsetWidth / 2, d = (cx - c) / col.offsetWidth, ad = Math.abs(d), k = Math.max(-1, Math.min(1, d));
+    const [ol, ow] = geo[i], cx = ol + ow / 2, d = (cx - c) / ow, ad = Math.abs(d), k = Math.max(-1, Math.min(1, d));
     const e = Math.sign(k) * (1 - Math.pow(1 - Math.abs(k), 2)); // ease out so it settles softly
     if (Math.abs(cx - c) < nd) { nd = Math.abs(cx - c); near = i; }
-    const p = col.querySelector('.panel'), persp = col.querySelector('.persp');
-    persp.style.perspectiveOrigin = `${c - col.offsetLeft}px 50%`;
-    const ang = -e * (R ? 62 : 45), z = -Math.abs(e) * (R ? 90 : 120) - Math.max(0, ad - 1) * 40;
-    p.style.transform = `translateZ(${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)`;
+    const p = col._p || (col._p = col.querySelector('.panel'));
+    if (R) {
+      // landing page (roasters) sits flat: only the fade
+      p.style.transform = '';
+    } else {
+      // inside a roaster the bags still turn
+      (col._persp || (col._persp = col.querySelector('.persp'))).style.perspectiveOrigin = `${c - ol}px 50%`;
+      const ang = -e * 45, z = -Math.abs(e) * 120 - Math.max(0, ad - 1) * 40;
+      p.style.transform = `translateZ(${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)`;
+    }
     p.style.setProperty('--shade', Math.min(.35, ad * .25).toFixed(3));
     p.style.opacity = (R ? Math.max(.12, 1 - ad * .75) : Math.max(.35, 1 - ad * .5)).toFixed(3);
-    col.style.zIndex = 100 - Math.round(ad * 10);
-    col.classList.toggle('front', ad < .5);
+    const zi = 100 - Math.round(ad * 10); if (col._z !== zi) col.style.zIndex = col._z = zi;
+    const fr = ad < .5; if (col._fr !== fr) col.classList.toggle('front', col._fr = fr);
   });
   if (mode === 'coffees' && near !== current) { current = near; card(); }
   if (R && near !== tilt.near) { tilt.near = near; followRoaster(); }
 }
+// at most one tilt per frame, however many scroll events come in
+let tiltQ = 0;
+const tiltSoon = () => { if (!tiltQ) tiltQ = requestAnimationFrame(() => { tiltQ = 0; tilt(); }); };
 
 // ---------- search row, controls, card ----------
 function ui() {
@@ -109,10 +166,13 @@ function ui() {
   $('qtxt').textContent = inR ? picked.name : '';
   origins(inR);
   $('back').hidden = !inR; // back only inside a roaster
-  $('controls').innerHTML = inR
+  const DRESS = `<button class="under" id="dress"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M2 1.5l3 3h6l3-3v7.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 2 9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6" cy="8" r="1" fill="currentColor"/><circle cx="10" cy="8" r="1" fill="currentColor"/></svg>customize your cat</button>`;
+  $('controls').innerHTML = !inR && table
+    ? DRESS // the names over the bags say what to tap
+    : inR
     ? `<div class="crow"><button class="cb" id="pv" aria-label="previous coffee">${PREV}</button><button class="add" id="add">Reserve</button><button class="cb" id="nx" aria-label="next coffee">${NEXT}</button></div>`
-    : `<div class="hint" id="hint"></div><div class="crow"><button class="cb" id="pv" aria-label="previous roaster">${PREV}</button><button class="soft" id="radioBtn"></button><button class="cb" id="nx" aria-label="next roaster">${NEXT}</button></div><button class="under" id="dress"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M2 1.5l3 3h6l3-3v7.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 2 9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6" cy="8" r="1" fill="currentColor"/><circle cx="10" cy="8" r="1" fill="currentColor"/></svg>customize your cat</button>`;
-  $('pv').onclick = () => move(-1); $('nx').onclick = () => move(1);
+    : `<div class="hint" id="hint"></div><div class="crow"><button class="cb" id="pv" aria-label="previous roaster">${PREV}</button><button class="soft" id="radioBtn"></button><button class="cb" id="nx" aria-label="next roaster">${NEXT}</button></div>${DRESS}`;
+  if ($('pv')) { $('pv').onclick = () => move(-1); $('nx').onclick = () => move(1); }
   if ($('dress')) $('dress').onclick = catSheet;
   if ($('radioBtn')) $('radioBtn').onclick = () => tuneState !== 'off' ? stopRadio() : play(roasterMix(shown[nearest()]));
   radioUI();
@@ -178,15 +238,15 @@ function coffeeColours(c) {
   const bg = cs.length === 1 ? cs[0] : `linear-gradient(165deg, ${cs.map((x, i) => `${x} ${Math.round(i / (cs.length - 1) * 100)}%`).join(', ')})`;
   return { bg, fg, cs };
 }
-function openCoffee(i) {
-  const list = coffeesOf(picked.id), c = list[i]; if (!c) return;
-  hit('coffee_page', { roaster: picked.name, coffee: c.n });
-  const { bg, fg } = coffeeColours(c), img = c.img || picked.img, el = $('coffee'), mix = el.mix = mixFor(c);
+function openCoffee(i, r = picked) { // r: the roaster (from the shelves no roaster is open)
+  const list = coffeesOf(r.id), c = list[i]; if (!c) return;
+  hit('coffee_page', { roaster: r.name, coffee: c.n });
+  const { bg, fg } = coffeeColours(c), img = c.img || r.img, el = $('coffee'), mix = el.mix = mixFor(c);
   el.style.background = bg; el.style.color = fg; el.classList.toggle('lightbg', fg === '#111111');
   const fact = (k, v) => v ? `<div>${k}<b>${v}</b></div>` : '';
   el.innerHTML = `<button class="x" id="coffeeX" aria-label="close"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <div class="cin">
-      <div class="k">${picked.name} · ${pad(i + 1)}/${pad(list.length)}</div>
+      <div class="k">${r.name} · ${pad(i + 1)}/${pad(list.length)}</div>
       <h2>${c.n}</h2>
       <div class="pic${img.includes('/cut/') ? ' cut' : ''}" style="background-image:url('${img}')"></div>
       <h3>tastes like</h3>
@@ -258,7 +318,7 @@ function radioUI() {
   if (b) { b.classList.toggle('wait', wait); b.innerHTML = on ? `${BARS}<span>${tune.name}</span>` : `${PLAY}<span>listen</span>`; b.setAttribute('aria-label', on ? 'stop the music' : 'play music that matches the coffee'); }
   if (hint) hint.textContent = !on ? 'listen to music that matches the coffee while you browse'
     : (tune.roaster ? `matches ${owns(tune.roaster)} current coffees` : tune.why ? `because ${tune.why}` : 'from nts radio') + withOthers();
-  chip.hidden = !on || mode !== 'coffees'; chip.classList.toggle('wait', wait);
+  chip.hidden = !on || !(mode === 'coffees' || document.body.classList.contains('ontable')); chip.classList.toggle('wait', wait);
   if (on) chip.innerHTML = `${BARS}<span>${tune.name}</span>`;
   const mix = $('coffee').mix;
   if (line && mix) {
@@ -285,7 +345,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCoffee(
 function pick(r) { hit('roaster_open', { roaster: r.name }); closeCoffee(); mode = 'coffees'; picked = r; saved = r.id; build(); center(0, true); setTimeout(() => Math.random() < .3 && me.hopTo(...frontBag()), 400); }
 function back() { hit('back'); mode = 'roasters'; picked = null; build(); }
 // own eased scroll: the browser's 'smooth' is too quick. Snap is off while it runs, else it fights the animation.
-const SLIDE_MS = 750, ease = t => (1 - Math.cos(Math.PI * t)) / 2; // buttons/wheel/taps: sine in-out
+const SLIDE_MS = 480, ease = t => (1 - Math.cos(Math.PI * t)) / 2; // buttons/wheel/taps: sine in-out
 let slide = 0;
 function center(i, instant, v) { // v = finger speed in px/ms when a swipe hands over
   const col = cols[i]; if (!col) return;
@@ -297,7 +357,7 @@ function center(i, instant, v) { // v = finger speed in px/ms when a swipe hands
   if (v !== undefined) {
     // after a swipe: start at the finger's speed and slow down to a stop, so there's no jolt when you let go
     const sp = Math.abs(dist) < 1 ? 0 : Math.max(0, v * Math.sign(dist));
-    dur = Math.max(320, Math.min(650, sp ? 2.4 * Math.abs(dist) / sp : 480));
+    dur = Math.max(260, Math.min(480, sp ? 2.2 * Math.abs(dist) / sp : 380));
     const s0 = Math.min(2.6, sp * dur / Math.max(1, Math.abs(dist))); // start slope, capped so it never overshoots
     f = t => s0 * (t - 2 * t * t + t * t * t) + 3 * t * t - 2 * t * t * t;
   }
@@ -328,7 +388,7 @@ function nearest() { const c = stage.scrollLeft + innerWidth / 2; let b = 0, bd 
 function move(dir) { center(Math.max(0, Math.min(cols.length - 1, nearest() + dir))); }
 
 $('back').onclick = () => { if (mode === 'coffees') back(); };
-stage.addEventListener('scroll', () => { requestAnimationFrame(tilt); seen(); }, { passive: true });
+stage.addEventListener('scroll', () => { tiltSoon(); seen(); }, { passive: true });
 // which roaster / coffee people actually stop on (centred for 1.5 s), for the testing group
 function seen() {
   clearTimeout(seen.t);
@@ -346,14 +406,16 @@ stage.addEventListener('wheel', e => {
 
 // ---------- menu line pages (sheets; the back room is its own page, room.js) ----------
 function roomOn() { return document.body.classList.contains('inroom'); }
+function galOn() { return document.body.classList.contains('ingallery'); }
 function sheet(html) { $('sheetBody').innerHTML = html; $('sheet').classList.add('on'); }
 $('sheetX').onclick = () => $('sheet').classList.remove('on');
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); };
 const PAGES = {
-  roasters: () => { $('sheet').classList.remove('on'); closeRoom(); if (mode === 'coffees') back(); },
+  roasters: () => { $('sheet').classList.remove('on'); closeGallery(); closeRoom(); if (mode === 'coffees') back(); },
   menu: () => sheet(`<h2>Menu</h2>${DRINKS.map(([h, rows]) => `<h3>${h}</h3>${rows.map(r => `<div class="ln"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}`).join('')}<p style="margin-top:14px;color:var(--mute);font-size:12px">Please feel free to ask the barista anything.</p>`),
-  events: () => (closeRoom(), openEvents()), // community.js: who's going
+  events: () => (closeGallery(), closeRoom(), openEvents()), // community.js: who's going
   backroom: () => openRoom(), // room.js
+  gallery: () => openGallery(), // gallery.js
 };
 document.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
   e.preventDefault();
@@ -361,8 +423,19 @@ document.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
   const g = a.dataset.go; hit('menu_' + g); document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === g)); PAGES[g]();
   if (g === 'roasters') document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'roasters'));
 });
+// menu scrolls sideways: one gap between every word, sized so the last word (Gallery) peeks in about a third, cut off at the edge.
+// faded edge = more words that way
+function menuGap() {
+  const el = $('words'), ws = [...el.querySelectorAll('.w')]; if (!ws.length) return;
+  const vis = ws.slice(0, -1).reduce((a, w) => a + w.offsetWidth, 0), last = ws[ws.length - 1].offsetWidth;
+  const gap = Math.max(14, (el.clientWidth - vis - last * .35) / (ws.length - 1));
+  el.style.setProperty('--wgap', gap + 'px'); menuFade();
+}
+function menuFade() { const el = $('words'), max = el.scrollWidth - el.clientWidth - 2; el.classList.toggle('more-l', el.scrollLeft > 2); el.classList.toggle('more-r', el.scrollLeft < max); }
+$('words').addEventListener('scroll', menuFade, { passive: true });
+addEventListener('resize', menuGap); document.fonts && document.fonts.ready.then(menuGap); menuGap();
 // close sheet resets the menu highlight (to Back room if that page is open under it)
-new MutationObserver(() => { if (!$('sheet').classList.contains('on')) document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === (roomOn() ? 'backroom' : 'roasters'))); }).observe($('sheet'), { attributes: true });
+new MutationObserver(() => { if (!$('sheet').classList.contains('on')) document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === (roomOn() ? 'backroom' : galOn() ? 'gallery' : 'roasters'))); }).observe($('sheet'), { attributes: true });
 
 // filter: origin chips in the search row (roasters view only)
 function origins(hide) {
@@ -370,11 +443,13 @@ function origins(hide) {
   el.hidden = hide;
   if (hide) return;
   const list = [...new Set(COFFEES.map(c => c.o).filter(o => o && o !== 'Blend'))];
-  el.innerHTML = ['all', ...list].map(o => `<button data-o="${o}" class="${(filter || 'all') === o.toLowerCase() ? 'on' : ''}">${o.toLowerCase()}</button>`).join('');
+  // 'all' = the table (every roaster at once); an origin = the coverflow, filtered. nothing lit = the landing coverflow
+  el.innerHTML = ['all', ...list].map(o => `<button data-o="${o}" class="${(o === 'all' ? table : filter === o.toLowerCase()) ? 'on' : ''}">${o.toLowerCase()}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const f = b.dataset.o === 'all' ? null : b.dataset.o.toLowerCase();
-    if (f === filter) return;
-    hit('filter', { origin: b.dataset.o }); filter = f; build();
+    const all = b.dataset.o === 'all', f = all ? null : b.dataset.o.toLowerCase();
+    if (all ? table : f === filter) return;
+    hit('filter', { origin: b.dataset.o }); drawTable.deal = all; table = all; filter = f; build();
+    if (all) setTimeout(() => me.hopTo(...shelfSpot()), 900); // your cat jumps up onto a shelf
   });
   const on = el.querySelector('.on');
   if (on) el.scrollLeft = on.offsetLeft - el.offsetLeft - 8;
@@ -475,7 +550,7 @@ function strip(L) {
   })());
 }
 let INK = '#111';
-const inkNow = () => INK = document.body.classList.contains('coffees') && !roomOn() ? '#F7F7F5' : '#111';
+const inkNow = () => INK = document.body.classList.contains('coffees') && !roomOn() && !galOn() ? '#F7F7F5' : '#111';
 
 // draws one cat on a canvas and plays its animations
 class Sprite {
@@ -538,11 +613,12 @@ const SURF = {
 const HOP_STROLL = .7;
 const WEIGHTS = [['floor', 4], ['card', 3], ['bag', 3], ['search', 1], ['ticker', 1], ['menu', 1]];
 // keep the cat off anything tappable: x-ranges on surface s where a cat (w x h) would cover a button/link
-const TAP = 'button:not(.cat), a, input, .lab, .panel, #card';
+const TAP = 'button:not(.cat), a, input, .lab, .panel, #card, .sitem';
 function freeSpots(s, w, h) {
   const top = s.y - h - 8, bot = s.y - 1, cuts = [];
   document.querySelectorAll(TAP).forEach(el => {
     if (el.closest('.sheet:not(.on), .pop:not(.on), .coffee:not(.on)')) return;
+    if (s.shelf && el.classList.contains('sitem')) return; // on a shelf the cat stands in front of the bags
     const r = el.getBoundingClientRect();
     if (r.width && r.height && r.bottom > top && r.top < bot && r.right > s.l && r.left < s.r) cuts.push([r.left - 4, r.right + 4]);
   });
@@ -560,10 +636,23 @@ function safeFx(s, w, h, want) {
   for (const [a, b] of free) { const c = Math.min(b, Math.max(a, x)), d = Math.abs(c - x); if (d < bd) { bd = d; best = c; } }
   return fxOf(s, w, best);
 }
+// the glass shelves (all): your cat can stand on the top edge of one. It moves with the shelf as you scroll and
+// jumps down once that shelf scrolls out of the shelves area. It stands in front of the bags (they don't count as "under" it)
+function shelfSurf(g) {
+  return () => {
+    if (!g.isConnected || !document.body.classList.contains('ontable')) return null;
+    const r = g.getBoundingClientRect(), t = $('table').getBoundingClientRect();
+    return r.width && r.top > t.top + 24 && r.bottom < t.bottom - 8 ? { l: r.left + 22, r: r.right - 22, y: r.top - 4, shelf: true } : null;
+  };
+}
+function shelfSpot() {
+  const gs = [...document.querySelectorAll('#table .glass')].filter(g => shelfSurf(g)());
+  return gs.length ? [shelfSurf(gs[Math.floor(Math.random() * gs.length)]), Math.random()] : [SURF.floor, Math.random()];
+}
 function frontBag() { const p = cols[nearest()] && cols[nearest()].querySelector('.panel'); return [() => box(p), .2 + Math.random() * .6]; }
 function randomSurface() {
   let n = Math.random() * WEIGHTS.reduce((a, w) => a + w[1], 0);
-  for (const [k, w] of WEIGHTS) if ((n -= w) <= 0) return k === 'bag' ? frontBag() : [SURF[k], Math.random()];
+  for (const [k, w] of WEIGHTS) if ((n -= w) <= 0) return k === 'bag' ? (document.body.classList.contains('ontable') ? shelfSpot() : frontBag()) : [SURF[k], Math.random()];
   return [SURF.floor, Math.random()];
 }
 const sheetOn = () => $('sheet').classList.contains('on');
@@ -678,7 +767,7 @@ const HINT_MAX = 5, HINT_GAP = 22000;
   let n = 0, next = Date.now() + 5500; // first one shortly after the loading screen
   const tick = setInterval(() => {
     if (localStorage.getItem('catseen') || n >= HINT_MAX) return clearInterval(tick);
-    if (Date.now() < next || me.mode !== 'rest' || me.paused || roomOn() || $('sheet').classList.contains('on') || document.hidden) return;
+    if (Date.now() < next || me.mode !== 'rest' || me.paused || roomOn() || galOn() || $('sheet').classList.contains('on') || document.hidden) return;
     n++; next = Date.now() + HINT_GAP;
     const b = document.createElement('span'); b.className = 'hintb'; b.textContent = 'tap me to dress me up';
     me.el.appendChild(b); me.meow();
@@ -742,13 +831,13 @@ function catSheet() {
   show();
 }
 let last = performance.now(); (function loop(t) {
-  const dt = Math.min(60, t - last); last = t; inkNow(); if (!roomOn()) me.tick(dt);
+  const dt = Math.min(60, t - last); last = t; inkNow(); if (!roomOn() && !galOn()) me.tick(dt);
   if (roomFloor()) roomCats.forEach(c => c.tick(dt));
   if (preview && stageFloor() && preview.el.isConnected) preview.tick(dt);
   requestAnimationFrame(loop);
 })(last);
 
-document.fonts.ready.then(fitNames);
+document.fonts.ready.then(() => { fitNames(); });
 
 // ---------- start ----------
 // ticker speed: ~28 px per second, whatever the text length

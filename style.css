@@ -12,9 +12,14 @@ a{color:inherit;text-decoration:none}
 
 /* ---------- header ---------- */
 .top{position:fixed;left:0;right:0;top:0;z-index:20;background:var(--bg);padding-top:var(--sat)}
-.menuline{position:relative;height:70px;display:flex;align-items:center;padding:8px 14px 0}
-.words{flex:1;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
-.w{flex:none;font:400 min(40px,7.4vw)/1 var(--menu);text-transform:uppercase;white-space:nowrap;padding:4px 6px 2px;position:relative}
+.menuline{position:relative;height:70px;display:flex;align-items:center;padding:8px 0 0 14px}
+.words{flex:1;min-width:0;display:flex;align-items:center;gap:var(--wgap,18px);position:relative;z-index:1;overflow-x:auto;scrollbar-width:none;padding:6px 14px 6px 0;overscroll-behavior-x:contain}
+.words::-webkit-scrollbar{display:none}
+/* fade on the side that has more words, so it reads as "keep swiping" */
+.words.more-r{-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
+.words.more-l{-webkit-mask:linear-gradient(270deg,#000 88%,transparent);mask:linear-gradient(270deg,#000 88%,transparent)}
+.words.more-l.more-r{-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 88%,transparent)}
+.w{flex:none;font:400 min(40px,6.8vw)/1 var(--menu);text-transform:uppercase;white-space:nowrap;padding:4px 6px 2px;position:relative}
 .w.on{background:var(--ink);color:var(--paper)}
 .desk{display:none}
 .row2{display:flex;flex-direction:column;gap:10px;padding:10px 16px 6px}
@@ -67,8 +72,54 @@ body:not(.coffees) .persp{top:6px}
 .panel.t ul{list-style:none;margin-top:auto;font-size:13px;line-height:1.35}
 .panel.t li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .col.front .panel.t{background:var(--ink);color:var(--paper)}
+.panel.t{transition:background-color .2s ease,color .2s ease} /* the centred card fades to black instead of flipping (no transition on transform: tilt() sets it every frame) */
 .panel.t::after{opacity:calc(var(--shade,0) * .25)}
 .panel::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--shade,0);pointer-events:none}
+
+/* 'all' = the shelves (drawTable in app.js). the coverflow hides */
+/* spacing on the shelves: 8 px steps (8 · 16 · 24 · 32) */
+.table{display:none;position:fixed;left:0;right:0;top:calc(var(--top) + var(--sat) - 40px);bottom:calc(var(--sb,130px) + 56px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:16px 20px 32px;-webkit-mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 32px),transparent);mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 32px),transparent)}
+.table::-webkit-scrollbar{display:none}
+body.ontable .table{display:block}
+body.ontable .stage,body.ontable .selhead{display:none}
+.thead{font:500 10px/1 var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* each roaster = a shelf: name + count + ‹ ›, then the bags (name over each), a tinted acrylic ledge over their lower part */
+.shelf{position:relative;margin:0 0 24px}
+.shelf header{display:flex;align-items:center;gap:8px;height:28px;margin-bottom:16px}
+.sname{font:400 24px/1 var(--menu);text-transform:uppercase;color:var(--ink);text-align:left;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.sname span{display:grid;opacity:.45}
+.shelf .drk{font:400 9px var(--mono);font-style:normal;color:var(--mute);white-space:nowrap}
+.scount{margin-left:auto;font:400 11px/1 var(--mono);color:var(--mute);white-space:nowrap}
+.sarr{width:28px;height:28px;display:grid;place-items:center;color:var(--ink);transition:opacity .2s}
+.sarr:last-child{margin-right:-8px}
+.sarr:disabled{opacity:.2}
+.srow{display:flex;gap:16px;overflow-x:auto;margin:0 -20px;padding:0 20px 24px;scrollbar-width:none;overscroll-behavior-x:contain}
+.srow::-webkit-scrollbar{display:none}
+.srow::after{content:'';flex:0 0 4px}
+.sitem{flex:0 0 96px;width:96px;min-width:0;display:flex;flex-direction:column;text-align:left;color:var(--ink);transition:transform .2s}
+.sitem:active{transform:scale(.96)}
+.sbag{display:block;height:96px;background:#fff center/cover no-repeat;box-shadow:0 6px 14px -8px rgba(0,0,0,.35)}
+.sbag.cut{background-color:transparent;background-size:auto 100%;background-position:center bottom;box-shadow:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.2))} /* cut-outs stand on the shelf, all the same height, no white box */
+.swrap{position:relative}
+/* the glass: a front face over the bottom third of the bags (bag = 0..96 in the row) and a lighter 6 px top edge,
+   so it reads as a thick sheet of acrylic. your cat walks on that top edge (shelfSurf in app.js) */
+.glass{position:absolute;left:-8px;right:-8px;top:66px;height:40px;pointer-events:none;border-radius:0 0 6px 6px;
+  background:linear-gradient(color-mix(in srgb,var(--glass) 70%,transparent),color-mix(in srgb,var(--glass) 52%,transparent));
+  -webkit-backdrop-filter:blur(2px) saturate(1.2);backdrop-filter:blur(2px) saturate(1.2);
+  border:1px solid color-mix(in srgb,var(--glass) 85%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 16px -10px rgba(0,0,0,.4)}
+.glass::before{content:'';position:absolute;left:-1px;right:-1px;top:-9px;height:8px;border-radius:6px 6px 0 0;
+  background:linear-gradient(color-mix(in srgb,var(--glass) 22%,#fff),color-mix(in srgb,var(--glass) 45%,#fff));
+  border:1px solid color-mix(in srgb,var(--glass) 85%,#000);border-bottom:0;box-shadow:inset 0 1px 0 #fff}
+.glass i{position:absolute;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff,#bdbdb8 45%,#7d7d78);box-shadow:0 1px 1px rgba(0,0,0,.25)}
+.glass i:first-child{left:12px}.glass i:last-child{right:12px}
+/* shelves slide in one after another when you tap 'all' */
+.table.deal .shelf{animation:deal .5s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i) * 50ms)}
+@keyframes deal{from{opacity:0;transform:translateY(24px)}}
+@media (prefers-reduced-motion:reduce){.table.deal .shelf{animation:none}}
+.srow .sitem:last-child{margin-right:0}
+@media (min-width:900px){.table{top:calc(var(--top) + var(--sat))}.sitem{flex-basis:144px;width:144px}.sbag{height:144px}.glass{top:104px;height:56px}.sname{font-size:32px}}
+.inroom .table{display:none!important}
 
 /* ---------- cats ---------- */
 .street{position:fixed;inset:0;z-index:25;pointer-events:none}
@@ -214,8 +265,9 @@ body:not(.coffees) .persp{top:6px}
 .catdone .add{width:100%}
 /* ---------- back room (room.js): its own page under the menu line ---------- */
 .page{position:fixed;inset:0;z-index:18;display:none;overflow-y:auto;background:var(--bg);padding:calc(78px + var(--sat)) 20px calc(24px + var(--sab))}
-.inroom .page{display:block}
+.inroom #backroom,.ingallery #gallery{display:block}
 .inroom .row2,.inroom .stage,.inroom .selhead,.inroom .street,.inroom .controls,.inroom .card,.inroom .ticker{display:none}
+.ingallery .row2,.ingallery .stage,.ingallery .selhead,.ingallery .street,.ingallery .controls,.ingallery .card,.ingallery .ticker,.ingallery .table{display:none!important}
 #br{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 #br #brbody{flex:1;display:flex;flex-direction:column}
 #br .chat{flex:1;justify-content:flex-end}
@@ -286,7 +338,7 @@ select.field{flex:none;height:44px;min-height:44px;font:14px var(--ui);appearanc
 
 /* ---------- inside a roaster: the page turns black ---------- */
 body.coffees{--bg:#000;--ink:#F7F7F5;--paper:#000;--mute:#8A8A86;--pill:#1C1C1C;--line:#3A3A38}
-body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#C9C9C5}
+body.coffees.ingallery,body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#C9C9C5}
 .coffees .cb{background:rgba(255,255,255,.12);box-shadow:none}
 .coffees .card{background:rgba(20,20,20,.75);border-color:rgba(255,255,255,.1);box-shadow:none}
 /* bags blend into the black: cut-outs (img/bags/cut/, white removed) sit straight on it, full photos fade out at the edges */
@@ -303,7 +355,6 @@ body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#
   .menuline{height:86px;padding:0 40px 14px;overflow:visible;-webkit-mask-image:none;mask-image:none}
   body:not(.coffees) .persp{top:10px}
   .panel.t{padding:20px}.panel.t b{font-size:62px}.panel.t ul{font-size:15px}
-  .words{flex:1;justify-content:space-around}
   .w{font-size:60px}
   .row2{flex-direction:row-reverse;align-items:center;padding:16px 40px 0;gap:20px}
   .searchwrap{flex:1}
@@ -333,14 +384,18 @@ body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#
 .evcats canvas{width:40px;height:auto;image-rendering:pixelated}
 .evcats span{font:500 9px var(--mono);color:var(--mute);max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* the vote: bars only show once you've voted */
-.vote{border:1.5px solid var(--ink);border-radius:18px;padding:12px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:6px}
-.vote b{font-weight:600;font-size:15px;margin-bottom:2px}
+.vote{display:flex;flex-direction:column;gap:8px}
+.vote b{font-weight:600;font-size:17px;margin-bottom:4px}
 .vk{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
-.vote button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:38px;border-radius:19px;padding:0 14px;text-align:left;box-shadow:inset 0 0 0 1.5px var(--line);background:linear-gradient(90deg,var(--pill) var(--p),transparent var(--p))}
+.vote button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;border-radius:23px;padding:0 16px;text-align:left;box-shadow:inset 0 0 0 1.5px var(--line);background:linear-gradient(90deg,var(--pill) var(--p),transparent var(--p))}
 .vote button.on{box-shadow:inset 0 0 0 1.5px var(--ink);font-weight:600}
 .vote button small{font:500 11px var(--mono)}
-.vote.shut{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;width:100%;border-radius:22px;padding:10px 14px;font-weight:600;text-align:left}
-.vote.shut span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vote .vk{margin-top:4px}
+/* the vote tab: pokes in from the right edge of the back room */
+.votetab{position:fixed;right:0;top:46%;z-index:19;width:30px;height:84px;border-radius:15px 0 0 15px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;animation:peek .5s ease-out both}
+.votetab span{writing-mode:vertical-rl;transform:rotate(180deg);font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.votetab.new::after{content:'';position:absolute;top:8px;left:8px;width:7px;height:7px;border-radius:50%;background:var(--paper)}
+@keyframes peek{from{transform:translateX(100%)}to{transform:none}}
 .vk button{font:inherit;color:var(--ink);text-decoration:underline}
 /* coffee page: "I had this" + who else */
 #drankbox{display:flex;flex-direction:column;align-items:center}
@@ -365,3 +420,42 @@ body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#
 @keyframes say{from{opacity:0;transform:translate(-50%,6px)}20%{opacity:1}to{opacity:0;transform:translate(-50%,-22px)}}
 /* regulars only: locked until 5 check-ins */
 .tiles button.locked{opacity:.45}
+
+/* ---------- gallery (gallery.js): a magazine you scroll. white space, photos at different sizes, some running off the edge ---------- */
+#gallery{padding-left:0;padding-right:0;padding-top:0;padding-bottom:calc(60px + var(--sab))}
+#gal{max-width:620px;margin:0 auto;--gx:20px;padding-top:calc(70px + var(--sat))}
+.gintro{font:500 21px/1.22 var(--ui);letter-spacing:-.01em;padding:18px var(--gx) 26px;max-width:30ch}
+/* category chips stay put under the menu while you scroll */
+.gfil{position:sticky;top:calc(70px + var(--sat));z-index:2;background:var(--bg);padding:8px var(--gx) 10px;margin-bottom:8px}
+.gfil .origins{-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
+/* chapter opener: one per shoot */
+.gch{display:flex;flex-direction:column;align-items:flex-start;padding:90px var(--gx) 10px}
+.gch b{font:400 min(29vw,170px)/.86 var(--menu);text-transform:uppercase;letter-spacing:-.01em;margin:6px 0 10px;white-space:nowrap}
+.gch span{font:500 10px var(--mono);color:var(--mute);text-transform:lowercase}
+/* the blocks */
+.gb{display:flex;margin-top:var(--gap,64px)}
+.gb:nth-of-type(3n){--gap:110px}.gb:nth-of-type(4n+1){--gap:46px}
+.gf{display:block;min-width:0}
+.gf button{display:block;width:100%;cursor:zoom-in}
+.gf img{display:block;width:100%;height:auto;background:var(--pill)}
+.gf figcaption{font:500 10px/1.3 var(--mono);color:var(--mute);margin-top:7px;padding-right:var(--gx)}
+.bleed .gf{width:100%}
+.bleed figcaption,.left figcaption{padding-left:var(--gx)}
+.right{justify-content:flex-end}.right .gf{width:84%}
+.left .gf{width:78%}
+.mid{justify-content:center}.mid .gf{width:58%}
+.side{justify-content:flex-end;padding-right:var(--gx)}.side .gf{width:46%}
+.pair{gap:10px;padding:0 var(--gx);align-items:flex-start}.pair .gf:first-child{width:52%}.pair .gf:last-child{width:44%;margin-top:70px}
+.mid figcaption,.side figcaption,.pair figcaption{padding-right:0}
+.gend{font:500 10px var(--mono);color:var(--mute);text-align:center;padding:110px var(--gx) 20px}
+/* rise in on scroll */
+.gf,.gch{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.gf.in,.gch.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.gf,.gch{opacity:1;transform:none;transition:none}}
+/* big view */
+.lightbox .gbig{max-height:78dvh}
+.gnav{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:520px;margin-top:16px;font:500 11px var(--mono);color:#B8B8B4}
+.gnav span{text-align:center;flex:1}
+.gnav button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#F7F7F5;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.gnav button:disabled{opacity:.25}
+@media (min-width:900px){#gal{--gx:40px}.gintro{font-size:28px}}

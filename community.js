@@ -93,21 +93,31 @@ function voteCount() {
   const vs = marksOf('vote', V.id).filter(m => V.options[+m.value] != null);
   return { V, vs, n: vs.length, per: V.options.map((o, i) => vs.filter(m => +m.value === i).length) };
 }
+// a small tab on the right edge of the back room (black dot = you haven't voted yet); tap = the vote opens in a sheet
 function drawVote() {
   const el = $('brvote'); if (!el) return;
   const r = BR.state === 'ok' && voteCount(); if (!r) { el.innerHTML = ''; return; }
+  const mine = myMark('vote', r.V.id);
+  const cls = `votetab${mine ? '' : ' new'}`;
+  if (el.firstChild) el.firstChild.className = cls; // refresh: keep the button, so it doesn't slide in again
+  else el.innerHTML = `<button class="${cls}" aria-label="vote: ${esc(r.V.q)}"><span>vote</span></button>`;
+  el.onclick = () => { hit('vote_open'); openVote(); };
+  drawVoteBox();
+}
+function openVote() { sheet('<h2>Vote</h2><div id="votebox"></div>'); drawVoteBox(); }
+function drawVoteBox() {
+  const el = $('votebox'); if (!el || !sheetOn()) return;
+  const r = BR.state === 'ok' && voteCount(); if (!r) { $('sheet').classList.remove('on'); return; }
   const { V, n, per } = r, mine = myMark('vote', V.id);
-  if (mine && !drawVote.open) { // voted: one line, tap to see it all again
-    const top = per.indexOf(Math.max(...per));
-    el.innerHTML = `<button class="vote shut"><span class="vk">vote · ${n} ${n === 1 ? 'vote' : 'votes'}</span><span>${esc(V.options[top])} leads</span><span class="vk">see</span></button>`;
-    el.onclick = () => { drawVote.open = true; drawVote(); }; return;
-  }
-  el.innerHTML = `<div class="vote"><div class="vk">vote · ${n} ${n === 1 ? 'vote' : 'votes'}</div><b>${esc(V.q)}</b>
+  el.innerHTML = `<div class="vote"><b>${esc(V.q)}</b>
     ${V.options.map((o, i) => { const pc = n ? Math.round(per[i] / n * 100) : 0;
       return `<button data-v="${i}" class="${mine && +mine.value === i ? 'on' : ''}" style="--p:${mine ? pc : 0}%"><span>${esc(o)}</span>${mine ? `<small>${pc}%</small>` : ''}</button>`; }).join('')}
-    <div class="vk">${mine ? 'tap another to change your mind · <button data-shut>close</button>' : 'results show once you vote'}</div></div>`;
-  el.onclick = async e => { if (e.target.closest('[data-shut]')) { drawVote.open = false; return drawVote(); }
-    const b = e.target.closest('[data-v]'); if (!b || !roomUp() || !await askName()) return; drawVote.open = true; toggleMark('vote', V.id, b.dataset.v); };
+    <div class="vk">${n} ${n === 1 ? 'vote' : 'votes'} · ${mine ? 'tap another to change your mind' : 'results show once you vote'}</div></div>`;
+  el.onclick = async e => {
+    const b = e.target.closest('[data-v]'); if (!b || !roomUp()) return;
+    if (MYCAT.name === 'you') { if (!await askName()) return; openVote(); } // the name sheet replaced the vote: bring it back
+    toggleMark('vote', V.id, b.dataset.v);
+  };
 }
 function voteTicker() {
   const r = BR.state === 'ok' && voteCount(); if (!r || !r.n) return setTicker();
