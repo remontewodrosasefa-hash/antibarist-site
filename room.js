@@ -422,7 +422,7 @@ function lightbox(id) {
     <img src="${roomApi.url(p.photo)}" alt="${esc(p.body || 'a bag of coffee')}">
     <div class="lbtxt">${p.body ? `<p>${esc(p.body)}</p>` : ''}<div class="by">${k ? esc(roaster(k.r).name + ' · ' + coffeeName(k)) + ' · ' : ''}${mine ? 'you' : esc(p.name)} · ${ago(p.created_at)}</div>
       ${reacts(p)}<div class="row">${mine ? `<button class="pill" data-lb="del">delete</button>` : `<button class="pill" data-lb="dm">message ${esc(p.name)}</button><button class="pill ghost" data-lb="report">report</button>`}</div></div>`;
-  el.classList.add('on');
+  el.classList.remove('gl'); el.ontouchstart = el.ontouchend = null; el.classList.add('on');
   el.onclick = e => {
     const r = e.target.closest('[data-act=react]'); if (r) return react(p.id, r.dataset.w).then(() => lightbox(id));
     const a = e.target.closest('[data-lb]'), close = () => el.classList.remove('on');

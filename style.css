@@ -76,16 +76,18 @@ body:not(.coffees) .persp{top:6px}
 .panel.t::after{opacity:calc(var(--shade,0) * .25)}
 .panel::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--shade,0);pointer-events:none}
 
-/* 'all' = the shelves (drawTable in app.js). the coverflow hides */
+/* 'all' = the shelves (drawTable in app.js). the coverflow hides
+   --bh = bag size: 3 bags fill the width of a shelf (screen minus 20 px each side, minus two 16 px gaps) */
+:root{--bh:calc((100vw - 72px) / 3)}
 /* spacing on the shelves: 8 px steps (8 · 16 · 24 · 32) */
 .table{display:none;position:fixed;left:0;right:0;top:calc(var(--top) + var(--sat) - 40px);bottom:calc(var(--sb,130px) + 56px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:16px 20px 32px;-webkit-mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 32px),transparent);mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 32px),transparent)}
 .table::-webkit-scrollbar{display:none}
 body.ontable .table{display:block}
 body.ontable .stage,body.ontable .selhead{display:none}
-.thead{font:500 10px/1 var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shead{font:500 10px/32px var(--mono);height:32px;margin:0 168px 24px 0;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* each roaster = a shelf: name + count + ‹ ›, then the bags (name over each), a tinted acrylic ledge over their lower part */
 .shelf{position:relative;margin:0 0 24px}
-.shelf header{display:flex;align-items:center;gap:8px;height:28px;margin-bottom:16px}
+.shelf header{display:flex;align-items:center;gap:8px;height:28px;margin-bottom:32px} /* room above the bags (Remon) */
 .sname{font:400 24px/1 var(--menu);text-transform:uppercase;color:var(--ink);text-align:left;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
 .sname span{display:grid;opacity:.45}
 .shelf .drk{font:400 9px var(--mono);font-style:normal;color:var(--mute);white-space:nowrap}
@@ -96,20 +98,17 @@ body.ontable .stage,body.ontable .selhead{display:none}
 .srow{display:flex;gap:16px;overflow-x:auto;margin:0 -20px;padding:0 20px 24px;scrollbar-width:none;overscroll-behavior-x:contain}
 .srow::-webkit-scrollbar{display:none}
 .srow::after{content:'';flex:0 0 4px}
-.sitem{flex:0 0 96px;width:96px;min-width:0;display:flex;flex-direction:column;text-align:left;color:var(--ink);transition:transform .2s}
+.sitem{flex:0 0 var(--bh);width:var(--bh);min-width:0;display:flex;flex-direction:column;text-align:left;color:var(--ink);transition:transform .2s}
 .sitem:active{transform:scale(.96)}
-.sbag{display:block;height:96px;background:#fff center/cover no-repeat;box-shadow:0 6px 14px -8px rgba(0,0,0,.35)}
+.sbag{display:block;height:var(--bh);background:#fff center/cover no-repeat;box-shadow:0 6px 14px -8px rgba(0,0,0,.35)}
 .sbag.cut{background-color:transparent;background-size:auto 100%;background-position:center bottom;box-shadow:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.2))} /* cut-outs stand on the shelf, all the same height, no white box */
 .swrap{position:relative}
-/* the glass: a front face over the bottom third of the bags (bag = 0..96 in the row) and a lighter 6 px top edge,
+/* the glass: a front face over the bottom third of the bags (bag = 0..--bh in the row) and a lighter 6 px top edge,
    so it reads as a thick sheet of acrylic. your cat walks on that top edge (shelfSurf in app.js) */
-.glass{position:absolute;left:-8px;right:-8px;top:66px;height:40px;pointer-events:none;border-radius:0 0 6px 6px;
+.glass{position:absolute;left:-8px;right:-8px;top:calc(var(--bh) * .69);height:calc(var(--bh) * .42);pointer-events:none;border-radius:6px;
   background:linear-gradient(color-mix(in srgb,var(--glass) 70%,transparent),color-mix(in srgb,var(--glass) 52%,transparent));
   -webkit-backdrop-filter:blur(2px) saturate(1.2);backdrop-filter:blur(2px) saturate(1.2);
   border:1px solid color-mix(in srgb,var(--glass) 85%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 16px -10px rgba(0,0,0,.4)}
-.glass::before{content:'';position:absolute;left:-1px;right:-1px;top:-9px;height:8px;border-radius:6px 6px 0 0;
-  background:linear-gradient(color-mix(in srgb,var(--glass) 22%,#fff),color-mix(in srgb,var(--glass) 45%,#fff));
-  border:1px solid color-mix(in srgb,var(--glass) 85%,#000);border-bottom:0;box-shadow:inset 0 1px 0 #fff}
 .glass i{position:absolute;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#fff,#bdbdb8 45%,#7d7d78);box-shadow:0 1px 1px rgba(0,0,0,.25)}
 .glass i:first-child{left:12px}.glass i:last-child{right:12px}
@@ -118,7 +117,7 @@ body.ontable .stage,body.ontable .selhead{display:none}
 @keyframes deal{from{opacity:0;transform:translateY(24px)}}
 @media (prefers-reduced-motion:reduce){.table.deal .shelf{animation:none}}
 .srow .sitem:last-child{margin-right:0}
-@media (min-width:900px){.table{top:calc(var(--top) + var(--sat))}.sitem{flex-basis:144px;width:144px}.sbag{height:144px}.glass{top:104px;height:56px}.sname{font-size:32px}}
+@media (min-width:900px){.table{top:calc(var(--top) + var(--sat))}:root{--bh:144px}.sname{font-size:32px}}
 .inroom .table{display:none!important}
 
 /* ---------- cats ---------- */
@@ -144,6 +143,12 @@ body.ontable .stage,body.ontable .selhead{display:none}
 /* roasters view: label just above the cards (placed by sizePanels) */
 .selhead{position:fixed;left:0;right:0;z-index:5;text-align:center;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);pointer-events:none}
 .selhead[hidden]{display:none}
+/* 'all' on: shelves / swipe switch, top right just under the chips (in line with the "on the shelves" label) */
+.viewsw{position:fixed;right:20px;top:calc(var(--top) + var(--sat) - 24px);z-index:6;display:flex;gap:2px;padding:2px;border-radius:16px;background:var(--pill)}
+.viewsw[hidden]{display:none}
+.viewsw button{height:28px;padding:0 10px;border-radius:14px;display:flex;align-items:center;gap:6px;font:500 11px var(--ui);color:var(--mute)}
+.viewsw button.on{background:var(--ink);color:var(--paper)}
+.inroom .viewsw,.ingallery .viewsw,.coffees .viewsw{display:none!important}
 /* loading screen: black, Hoa's sticker cat (img/cat.png, used as a mask so it's white) draws itself left to right, then one line about what this is */
 .loader{position:fixed;inset:0;z-index:1000;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:0 32px;text-align:center;transition:opacity .4s}
 .loader.out{opacity:0;pointer-events:none}
@@ -452,10 +457,14 @@ body.coffees.ingallery,body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;
 .gf,.gch{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
 .gf.in,.gch.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.gf,.gch{opacity:1;transform:none;transition:none}}
-/* big view */
-.lightbox .gbig{max-height:78dvh}
-.gnav{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:520px;margin-top:16px;font:500 11px var(--mono);color:#B8B8B4}
-.gnav span{text-align:center;flex:1}
-.gnav button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#F7F7F5;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
-.gnav button:disabled{opacity:.25}
+/* big view: fixed photo area + controls pinned to the bottom, so the arrows never move between photos */
+.lightbox.gl{justify-content:flex-start;padding:calc(70px + var(--sat)) 0 calc(18px + var(--sab))}
+.gstage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:0 16px}
+.lightbox .gbig{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.gnav{flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:12px;width:100%;max-width:560px;padding:16px 16px 0}
+.gcap{min-width:0;text-align:center;font:500 11px/1.4 var(--mono);color:#B8B8B4;font-variant-numeric:tabular-nums}
+.gcap b{display:block;font-weight:500;color:#F7F7F5}
+.gcap i{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.4em}
+.gnav button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#F7F7F5;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35);transition:opacity .2s}
+.gnav button:disabled{opacity:.2;cursor:default}
 @media (min-width:900px){#gal{--gx:40px}.gintro{font-size:28px}}

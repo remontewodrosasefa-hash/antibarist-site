@@ -55,18 +55,18 @@ function drawGallery() {
   GAL.list = list;
   // "all" reads like an issue: one chapter per shoot (big date), then people's photos. a category = one long run
   const parts = GAL.f === 'all'
-    ? [...Object.entries(GALLERY_SHOOTS).map(([s, d], i) => ({ no: i + 1, title: d, sub: 'at the counter', items: list.filter(g => g.s === s) })),
-       { no: Object.keys(GALLERY_SHOOTS).length + 1, title: 'yours', sub: 'shared in the back room', items: list.filter(g => g.k === 'shared') }].filter(c => c.items.length)
+    ? [...Object.entries(GALLERY_SHOOTS).map(([s, d], i) => ({ no: i + 1, title: d, sub: '', items: list.filter(g => g.s === s) })),
+       { no: Object.keys(GALLERY_SHOOTS).length + 1, title: 'yours', sub: 'from the back room', items: list.filter(g => g.k === 'shared') }].filter(c => c.items.length)
     : [{ items: list }];
   let n = 0;
-  const body = parts.map(c => `${c.title ? `<header class="gch"><span>no. ${c.no}</span><b>${esc(c.title)}</b><span>${esc(c.sub)} · ${c.items.length} photos</span></header>` : ''}
+  const body = parts.map(c => `${c.title ? `<header class="gch"><span>no. ${c.no}</span><b>${esc(c.title)}</b><span>${[c.sub, c.items.length + ' photos'].filter(Boolean).map(esc).join(' · ')}</span></header>` : ''}
     ${galLayout(c.items).map(b => `<div class="gb ${b.t}">${b.g.map(g => galFig(g, ++n, b.t)).join('')}</div>`).join('')}`).join('');
   const label = k => k === 'all' ? 'all' : k === 'shared' ? 'shared by you all' : GALLERY_KINDS[k];
   $('gallery').innerHTML = `<div id="gal">
-    <p class="gintro">bags from the shelf, held up to the frames on the walls. three afternoons at frameworks, kreuzberg.</p>
+    <p class="gintro">the bags got jealous of the frames.</p>
     <div class="gfil"><div class="origins">${['all', ...kinds].map(k => `<button data-f="${k}" class="${GAL.f === k ? 'on' : ''}">${label(k)}</button>`).join('')}</div></div>
     ${body}
-    <p class="gend">${list.length} photos · more after the next shoot</p></div>`;
+    <p class="gend">no bags were framed. yet.</p></div>`;
   $('gallery').onclick = e => {
     const f = e.target.closest('[data-f]');
     if (f) { if (f.dataset.f === GAL.f) return; GAL.f = f.dataset.f; hit('gallery_filter', { f: GAL.f }); drawGallery(); const top = $('gal').querySelector('.gfil'); $('gallery').scrollTop = Math.min($('gallery').scrollTop, top.offsetTop - 70); return; }
@@ -78,36 +78,50 @@ function drawGallery() {
   $('gal').querySelectorAll('.gf,.gch').forEach(el => galSeen ? galSeen.observe(el) : el.classList.add('in'));
 }
 
-// big view: black, one photo, swipe or ‹ › through the current list
+// big view: black, one photo, swipe or ‹ › through the current list.
+// the photo gets a fixed area (fills the space between ✕ and the controls), the controls are pinned to the bottom:
+// nothing moves when you go to the next photo, whatever its shape. built once, then only the photo + text change
 function galView(i) {
-  const list = GAL.list, g = list[i]; if (!g) return;
-  if (g.post) { $('lightbox').ontouchstart = $('lightbox').ontouchend = null; return lightbox(g.post); } // people's photos: the back room's own view (reactions, message, report)
-  GAL.at = i; hit('gallery_photo', { photo: g.f });
-  const el = $('lightbox'), A = d => `<svg width="10" height="16" viewBox="0 0 9 14" fill="none"><path d="${d > 0 ? 'M2 1l6 6-6 6' : 'M7 1L1 7l6 6'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  el.innerHTML = `<button class="x" data-lb="x" aria-label="close"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-    <img class="gbig" src="${esc(g.src)}" alt="${esc(g.c || 'at the counter')}">
-    <div class="gnav"><button data-lb="-1" aria-label="previous" ${i ? '' : 'disabled'}>${A(-1)}</button><span>${pad2(i + 1)} / ${pad2(list.length)}${g.c ? ' · ' + esc(g.c) : ''}${g.s ? ' · ' + GALLERY_SHOOTS[g.s] : ''}</span><button data-lb="1" aria-label="next" ${i < list.length - 1 ? '' : 'disabled'}>${A(1)}</button></div>`;
-  el.classList.add('on');
-  [list[i - 1], list[i + 1]].forEach(n => n && n.src && !n.post && (new Image().src = n.src)); // next one is ready before the swipe
-  el.onclick = e => {
-    const a = e.target.closest('[data-lb]');
-    if (e.target === el || (a && a.dataset.lb === 'x')) return el.classList.remove('on');
-    if (a && !a.disabled) galView(GAL.at + +a.dataset.lb);
-  };
-  let x0 = null;
-  el.ontouchstart = e => { x0 = e.touches[0].clientX; };
-  el.ontouchend = e => { if (x0 == null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 50) { const j = GAL.at + (d < 0 ? 1 : -1); if (list[j] && !list[j].post) galView(j); } };
+  const list = GAL.list, g = list[i], el = $('lightbox'); if (!g) return;
+  if (g.post) { el.classList.remove('gl'); el.ontouchstart = el.ontouchend = null; return lightbox(g.post); } // people's photos: the back room's own view (reactions, message, report)
+  GAL.at = i; hit('gallery_photo', { photo: g.f || 'shared' });
+  if (!el.classList.contains('gl') || !el.classList.contains('on') || !el.querySelector('.gbig')) {
+    const A = d => `<svg width="10" height="16" viewBox="0 0 9 14" fill="none"><path d="${d > 0 ? 'M2 1l6 6-6 6' : 'M7 1L1 7l6 6'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    el.innerHTML = `<button class="x" data-lb="x" aria-label="close"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <div class="gstage"><img class="gbig" alt=""></div>
+      <div class="gnav"><button data-lb="-1" aria-label="previous">${A(-1)}</button><span class="gcap"><b></b><i></i></span><button data-lb="1" aria-label="next">${A(1)}</button></div>`;
+    el.classList.add('gl', 'on');
+    el.onclick = e => {
+      const a = e.target.closest('[data-lb]');
+      if (e.target === el || e.target.classList.contains('gstage') || (a && a.dataset.lb === 'x')) return galShut();
+      if (a && !a.disabled) galStep(+a.dataset.lb);
+    };
+    let x0 = null;
+    el.ontouchstart = e => { x0 = e.touches[0].clientX; };
+    el.ontouchend = e => { if (x0 == null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 50) galStep(d < 0 ? 1 : -1); };
+  }
+  const img = el.querySelector('.gbig');
+  img.src = g.src; img.alt = g.c || 'at the counter';
+  el.querySelector('.gcap b').textContent = `${pad2(i + 1)} / ${pad2(list.length)}`;
+  el.querySelector('.gcap i').textContent = [g.c, g.s && GALLERY_SHOOTS[g.s], g.by && 'by ' + g.by].filter(Boolean).join(' · ');
+  el.querySelector('[data-lb="-1"]').disabled = i === 0;
+  el.querySelector('[data-lb="1"]').disabled = i === list.length - 1;
+  [list[i - 1], list[i + 1]].forEach(n => n && n.src && !n.post && (new Image().src = n.src)); // the next one is ready before the swipe
 }
+// next / previous skip people's photos (they open in the back room's own view, not here)
+function galStep(d) { for (let j = GAL.at + d; GAL.list[j]; j += d) if (!GAL.list[j].post) return galView(j); }
+function galShut() { const el = $('lightbox'); el.classList.remove('on', 'gl'); el.ontouchstart = el.ontouchend = null; }
 document.addEventListener('keydown', e => {
-  if (!galOn() || !$('lightbox').classList.contains('on') || !$('lightbox').querySelector('.gbig')) return;
-  if (e.key === 'ArrowRight' && GAL.list[GAL.at + 1]) galView(GAL.at + 1);
-  if (e.key === 'ArrowLeft' && GAL.at > 0) galView(GAL.at - 1);
+  if (!galOn() || !$('lightbox').classList.contains('gl') || !$('lightbox').classList.contains('on')) return;
+  if (e.key === 'ArrowRight') galStep(1);
+  if (e.key === 'ArrowLeft') galStep(-1);
+  if (e.key === 'Escape') galShut();
 });
 
 function closeGallery(fromHistory) {
   if (!galOn()) return;
   galSeen && galSeen.disconnect();
-  document.body.classList.remove('ingallery'); $('gallery').innerHTML = ''; $('lightbox').classList.remove('on'); $('lightbox').ontouchstart = $('lightbox').ontouchend = null;
+  document.body.classList.remove('ingallery'); $('gallery').innerHTML = ''; galShut();
   document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'roasters'));
   if (!fromHistory && location.hash === '#gallery') { if (galPushed) history.back(); else history.replaceState(null, '', location.pathname + location.search); }
   galPushed = false; place();

@@ -43,6 +43,10 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)locat
 <main class="stage" id="stage"><div class="track" id="track"></div></main>
 <main class="table" id="table" aria-label="all roasters"></main>
 <div class="selhead" id="selhead"></div>
+<div class="viewsw" id="viewsw" role="group" aria-label="how to show all roasters" hidden>
+  <button data-v="shelves" aria-label="shelves"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><rect x="1" y="1" width="3.5" height="5" fill="currentColor"/><rect x="6.25" y="1" width="3.5" height="5" fill="currentColor"/><rect x="11.5" y="1" width="3.5" height="5" fill="currentColor"/><path d="M0 7.5h16" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="3.5" height="4" fill="currentColor" opacity=".5"/><rect x="6.25" y="9" width="3.5" height="4" fill="currentColor" opacity=".5"/><rect x="11.5" y="9" width="3.5" height="4" fill="currentColor" opacity=".5"/></svg>shelves</button>
+  <button data-v="flow" aria-label="swipe"><svg width="18" height="14" viewBox="0 0 18 14" fill="none"><rect x="5.5" y="1" width="7" height="12" fill="currentColor"/><path d="M3.5 3v8M1 4.5v5M14.5 3v8M17 4.5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>swipe</button>
+</div>
 <div class="street" id="street"></div>
 <div class="controls" id="controls"></div>
 <div class="ticker"><span id="tick"></span></div>

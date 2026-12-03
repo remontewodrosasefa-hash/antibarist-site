@@ -21,7 +21,10 @@ function roasterSub(r) {
 
 // ---------- state ----------
 let mode = 'roasters', picked = null, cols = [], current = 0, filter = null, shown = []; // shown = roasters in the row
-let table = false; // 'all' chip: every roaster laid out as cards on a table (Hoa's idea, Dec 2026). landing = coverflow, no chip lit
+// 'all' chip: every roaster, in one of two views (Hoa, Dec 2026): the shelves or the swipe cards (coverflow). The switch under
+// the chips picks one (remembered). Tap a lit chip again = back to the landing coverflow, no chip lit.
+let allOn = false, allView = localStorage.getItem('allview') === 'flow' ? 'flow' : 'shelves';
+let table = false; // = allOn and the shelves view
 let saved = 'liquiddream';
 
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
@@ -31,10 +34,12 @@ function build() {
   const desk = isDesk(), vw = innerWidth;
   document.body.classList.toggle('coffees', mode === 'coffees');
   document.body.classList.toggle('ontable', mode === 'roasters' && table);
+  viewSwitch();
   drawTable();
   let items;
   if (mode === 'roasters') {
-    const list = shown = ROASTERS.filter(r => !filter || coffeesOf(r.id).some(c => (c.o || '').toLowerCase() === filter));
+    const list = shown = ROASTERS.filter(r => !filter || coffeesOf(r.id).some(c => (c.o || '').toLowerCase() === filter))
+      .sort((a, b) => allOn ? (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST) : 0); // 'all': same order in both views
     items = list.map(r => {
       const cs = coffeesOf(r.id);
       const type = `<span class="n">${pad(ROASTERS.indexOf(r) + 1)}<i class="drk" data-drk="r:${r.id}"></i></span><b>${r.name}</b><ul>${cs.slice(0, 3).map(c => `<li>${c.n}</li>`).join('')}${cs.length > 3 ? `<li>+${cs.length - 3} more</li>` : ''}</ul>`;
@@ -87,7 +92,7 @@ function drawTable() {
   const list = [...ROASTERS].sort((a, b) => (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST));
   const n = list.reduce((a, r) => a + coffeesOf(r.id).length, 0);
   const ARR = d => `<svg width="9" height="14" viewBox="0 0 9 14" fill="none"><path d="${d ? 'M2 1l6 6-6 6' : 'M7 1L1 7l6 6'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  el.innerHTML = `<p class="thead">on the shelves · ${list.length} roasters · ${n} coffees</p>${list.map((r, i) => {
+  el.innerHTML = `<p class="shead">${list.length} roasters · ${n} coffees</p>${list.map((r, i) => {
     const cs = coffeesOf(r.id);
     return `<section class="shelf" style="--i:${i};--glass:${shelfColour(r)}">
       <header><button class="sname" data-r="${r.id}">${r.name}<span>${ARR(1)}</span></button><i class="drk" data-drk="r:${r.id}"></i>
@@ -444,15 +449,30 @@ function origins(hide) {
   if (hide) return;
   const list = [...new Set(COFFEES.map(c => c.o).filter(o => o && o !== 'Blend'))];
   // 'all' = the table (every roaster at once); an origin = the coverflow, filtered. nothing lit = the landing coverflow
-  el.innerHTML = ['all', ...list].map(o => `<button data-o="${o}" class="${(o === 'all' ? table : filter === o.toLowerCase()) ? 'on' : ''}">${o.toLowerCase()}</button>`).join('');
+  el.innerHTML = ['all', ...list].map(o => `<button data-o="${o}" class="${(o === 'all' ? allOn : filter === o.toLowerCase()) ? 'on' : ''}">${o.toLowerCase()}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
     const all = b.dataset.o === 'all', f = all ? null : b.dataset.o.toLowerCase();
-    if (all ? table : f === filter) return;
-    hit('filter', { origin: b.dataset.o }); drawTable.deal = all; table = all; filter = f; build();
-    if (all) setTimeout(() => me.hopTo(...shelfSpot()), 900); // your cat jumps up onto a shelf
+    const undo = all ? allOn : f === filter; // tapping the lit chip again = back to the landing view
+    hit('filter', { origin: undo ? 'none' : b.dataset.o });
+    allOn = all && !undo; filter = undo ? null : f; table = allOn && allView === 'shelves'; drawTable.deal = table; build();
+    if (table) setTimeout(() => me.hopTo(...shelfSpot()), 900); // your cat jumps up onto a shelf
   });
   const on = el.querySelector('.on');
   if (on) el.scrollLeft = on.offsetLeft - el.offsetLeft - 8;
+}
+
+// the shelves / swipe switch, shown while 'all' is on
+function viewSwitch() {
+  const el = $('viewsw'); el.hidden = !(allOn && mode === 'roasters');
+  el.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === allView);
+    b.onclick = () => {
+      if (b.dataset.v === allView) return;
+      allView = b.dataset.v; localStorage.setItem('allview', allView); hit('all_view', { view: allView });
+      table = allView === 'shelves'; drawTable.deal = table; build();
+      if (table) setTimeout(() => me.hopTo(...shelfSpot()), 900);
+    };
+  });
 }
 
 // ---------- cats: every cat = a person with the page open (the others are in the back room, room.js) ----------
@@ -642,7 +662,7 @@ function shelfSurf(g) {
   return () => {
     if (!g.isConnected || !document.body.classList.contains('ontable')) return null;
     const r = g.getBoundingClientRect(), t = $('table').getBoundingClientRect();
-    return r.width && r.top > t.top + 24 && r.bottom < t.bottom - 8 ? { l: r.left + 22, r: r.right - 22, y: r.top - 4, shelf: true } : null;
+    return r.width && r.top > t.top + 24 && r.bottom < t.bottom - 8 ? { l: r.left + 22, r: r.right - 22, y: r.top + 1, shelf: true } : null;
   };
 }
 function shelfSpot() {
