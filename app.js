@@ -102,8 +102,12 @@ function shelfColour(r) {
   const n = {}; coffeesOf(r.id).forEach(c => (c.notes || []).forEach(note => { const x = flavourColour(note); if (x) n[x] = (n[x] || 0) + .5 + sat(x); }));
   return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || '#9A9A96';
 }
+// the chips row (.row2) lives in the header; on the landing page it moves into the shelves, right under the video, and is
+// sticky there (Remon, Dec 2026: moving it along with the scroll in JS jittered). Back in the header for everything else
+const ROW2 = document.querySelector('.row2'), ROW2_HOME = ROW2.parentNode, ROW2_NEXT = ROW2.nextSibling;
 function drawTable() {
-  const el = $('table');
+  const el = $('table'), chipsLeft = $('origins').scrollLeft;
+  if (ROW2.parentNode !== ROW2_HOME) ROW2_HOME.insertBefore(ROW2, ROW2_NEXT); // out first: the shelves get redrawn
   if (!document.body.classList.contains('ontable')) { el.innerHTML = ''; document.body.classList.remove('hasintro'); introOffset(); return; } // no video = the menu is normal again (not white)
   // the ledge is a plank of Frameworks frame wood (SHELF_WOOD in data.js: one wood, 'mixed' = a different one per shelf),
   // or the tinted acrylic when it says 'glass'
@@ -141,6 +145,7 @@ function drawTable() {
   // over the shelves: "what's on the shelf right now", or with a filter on what's picked + ✕ (clears it, like "all")
   const picks = [filter.taste, filter.country, filter.process].filter(Boolean).join(' · ');
   el.innerHTML = intro + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '<p class="shead">what\'s on the shelf right now</p>') + `<div class="slist">${shelves.join('')}</div>`; // .slist: tall enough to scroll the video away
+  if (intro) { el.querySelector('.intro').after(ROW2); $('origins').scrollLeft = chipsLeft; }
   const clr = el.querySelector('.sclr'); if (clr) clr.onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; drawTable.toRes = true; build(); };
   el.querySelectorAll('.sname').forEach(b => b.onclick = () => pick(roaster(b.dataset.r)));
   el.querySelectorAll('.sopen, .stag, .splay').forEach(b => b.onclick = () => openCoffee(+b.dataset.j, roaster(b.dataset.r)));

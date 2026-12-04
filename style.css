@@ -100,14 +100,14 @@ body.hasintro .top{background:linear-gradient(var(--bg),var(--bg)) top/100% calc
 /* while the video is under the menu: no menu background, white words (current page = white box) */
 body.overvid:not(.inroom):not(.ingallery) .top{background:none}
 body.overvid:not(.inroom):not(.ingallery) .menuline{--ink:#fff;--paper:#111;color:#fff}
-body.hasintro .row2{background:var(--bg);transform:translateY(var(--io))}
+body.hasintro .row2{position:sticky;top:calc(var(--mh) + var(--sat));z-index:5;margin:0 -20px 32px;background:var(--bg)} /* in the shelves, under the video; the browser keeps it under the menu */
 body.hasintro .viewsw{transform:translateY(var(--iu))} /* scrolls away with the shelves, under the chips */
 body.hasintro #rating{display:none} /* it's in the video */
 .intro .irate{position:static;height:44px;margin:2px 0 -12px;color:#fff;font-size:13px;gap:8px;width:max-content}
 .intro .irate .stars{zoom:1.3}
 .intro .irate>span:not(.stars){color:rgba(255,255,255,.9);text-decoration-color:rgba(255,255,255,.4)}
 .intro .irate .stars .bg{opacity:.35}
-body.hasintro .intro{margin:0 -20px calc(var(--top) - 6px - var(--mh))}
+body.hasintro .intro{margin:0 -20px}
 .intro{position:relative;margin:-16px -20px 40px;height:60vh;height:60svh;overflow:hidden;background:#111;color:#fff}
 .intro video{display:block;width:100%;height:100%;object-fit:cover}
 /* a black fade at the top of the video so the white menu words read (eased stops, no hard edge) */
@@ -229,9 +229,10 @@ body.tkwait .peeks{opacity:0;visibility:hidden} /* they come with the ticker (la
 
 /* ---------- bottom ---------- */
 .controls{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--cb,110px);display:flex;flex-direction:column;gap:2px;align-items:center;z-index:15}
-/* landing, first screen (video still showing): calm. The pills come in with the ticker once you scroll; your own cat is there from the start (Remon, Dec 2026) */
-.controls{transition:opacity .4s,visibility .4s}
-body.tkwait.ontable .controls{opacity:0;visibility:hidden;pointer-events:none}
+/* first screen on the landing page: no ticker yet, so the pills sit lower, in its place; up again when it fades in */
+.controls{transition:bottom .4s}
+body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
+
 .crow{display:flex;gap:10px;align-items:center}
 /* roasters view: label just above the cards (placed by sizePanels) */
 .selhead{position:fixed;left:0;right:0;z-index:5;text-align:center;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);pointer-events:none}
