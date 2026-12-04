@@ -4,7 +4,7 @@
 //   vote       Hoa's question in the back room (VOTE in data.js); the leader runs in the ticker
 //   had this   "I had this" on a coffee page; counts on the roaster cards and bag labels
 //   reactions  a few words under chat lines, reviews and photos
-//   meet       tap a cat in the back room: boop it or give it a bean
+//   meet       tap someone's cat: throw it a bean
 //   listening  people on the same mixtape: "with 2 others", and their cats bop in time (app.js withOthers, bopSync)
 // Marks (going, vote, had this, reactions) are one per person per thing: tap again = take it back.
 
@@ -66,9 +66,10 @@ async function checkIn(code) {
 }
 
 // ---------- events: who's going ----------
-function openEvents() { sheet(`<h2>Events</h2><div id="evlist"></div>`); drawEvents(); }
+// events live in a back room tab (not in the menu any more)
+function openEvents() { openRoom('events'); }
 function drawEvents() {
-  const el = $('evlist'); if (!el || !sheetOn()) return;
+  const el = $('evlist'); if (!el || !roomOn()) return;
   const live = BR.state === 'ok';
   el.innerHTML = EVENTS.map((e, i) => {
     const g = e.id && live ? marksOf('going', e.id) : [], mine = e.id && live && myMark('going', e.id);
@@ -82,8 +83,8 @@ function drawEvents() {
       new Sprite(m.author === BR.me ? me.look : cleanLook(m.look), b.querySelector('canvas')).still(); }); });
   el.onclick = async ev => {
     const go = ev.target.closest('[data-going]'), who = ev.target.closest('[data-who]');
-    if (go && roomUp()) { if (!await askName()) return; await toggleMark('going', go.dataset.going, null, lookOf()); openEvents(); }
-    else if (who && who.dataset.who !== BR.me) { $('sheet').classList.remove('on'); openThread({ id: who.dataset.who, name: who.dataset.name }); }
+    if (go && roomUp()) { if (!await askName()) return; await toggleMark('going', go.dataset.going, null, lookOf()); drawEvents(); }
+    else if (who && who.dataset.who !== BR.me) openThread({ id: who.dataset.who, name: who.dataset.name });
   };
 }
 
@@ -157,28 +158,38 @@ function reacts(p) {
 }
 async function react(pid, w) { if (!WORDS.includes(w) || !roomUp() || !await askName()) return; await toggleMark('react', pid + '|' + w); }
 
-// ---------- cats meet: boop or give a bean (sent live, not saved) ----------
+// ---------- cats meet: throw a bean at someone's cat (sent live, not saved) ----------
+// Your cat throws it: it flies in an arc to their cat, which meows. They see it fly from your cat to theirs + a toast,
+// and their browser counts the beans. (Boop was taken out, Dec 2026: it did the same minus the count.)
 let lastBoop = 0;
-function sendBoop(peer, kind) {
-  if (!roomUp()) return;
-  if (Date.now() - lastBoop < 2500) return toast('one at a time');
-  lastBoop = Date.now(); hit('boop', { kind });
+const myCatNow = () => roomOn() ? roomMe : me;
+const catOfId = id => id === BR.me ? myCatNow() : (roomOn() ? roomCats : peeks).find(c => c.peer && c.peer.id === id);
+function sendBoop(peer, kind = 'bean') {
+  if (Date.now() - lastBoop < 1200) return; lastBoop = Date.now();
+  const to = catOfId(peer.id); if (to) throwBean(myCatNow(), to);
+  if (String(peer.id).startsWith('demo-') || !roomUp()) return; // the made-up demo cats (room.js): just the throw
+  hit('boop', { kind });
   roomApi.boop({ from: BR.me, fromName: MYCAT.name === 'you' ? 'guest' : MYCAT.name, to: peer.id, kind });
 }
 function gotBoop(b) {
-  if (!['boop', 'bean'].includes(b.kind) || (b.from !== BR.me && !BR.peers.has(b.from)) || (b.to !== BR.me && !BR.peers.has(b.to))) return;
-  const catOf = id => id === BR.me ? roomMe : roomCats.find(c => c.peer && c.peer.id === id), a = catOf(b.from), t = catOf(b.to);
-  if (a && t && roomOn() && a.surf() ) { // the one who booped walks over, the other one meows
-    a.tfx = Math.max(0, Math.min(1, t.fx + (a.fx < t.fx ? -.14 : .14))); a.wait = 9000; t.wait = 9000; t.meow(); popWord(t, b.kind);
-  }
-  if (b.to === BR.me) {
-    const from = cleanName(b.fromName) || 'someone';
-    if (b.kind === 'bean') { const n = +(localStorage.getItem('beans') || 0) + 1; localStorage.setItem('beans', n); toast(`${from} gave your cat a bean · ${n} so far`); }
-    else toast(`${from} booped your cat`);
-  }
+  if (b.kind !== 'bean' || b.from === BR.me || b.to !== BR.me || !BR.peers.has(b.from)) return; // your own throw already flew
+  const a = catOfId(b.from); if (a) throwBean(a, myCatNow());
+  const from = cleanName(b.fromName) || 'someone', n = +(localStorage.getItem('beans') || 0) + 1; localStorage.setItem('beans', n);
+  toast(`${from} threw your cat a bean · ${n} so far`);
+}
+// a bean flies in an arc from cat a to cat t (both on screen), spinning; t meows when it lands
+function throwBean(a, t) {
+  const ra = a.el.getBoundingClientRect(), rt = t.el.getBoundingClientRect(); if (!ra.width || !rt.width) return;
+  const x0 = ra.left + ra.width / 2, y0 = ra.top + ra.height * .45, x1 = rt.left + rt.width / 2, y1 = rt.top + rt.height * .4;
+  const hgt = 60 + Math.abs(x1 - x0) * .25, dur = 520 + Math.min(500, Math.hypot(x1 - x0, y1 - y0) * .9), spin = x1 < x0 ? -1 : 1;
+  const el = document.createElement('span'); el.className = 'flybean'; document.body.append(el);
+  if (a !== t) a.el.classList.toggle('flip', x1 < x0); // face where it throws
+  const kf = []; for (let i = 0; i <= 16; i++) { const k = i / 16;
+    kf.push({ transform: `translate(${(x0 + (x1 - x0) * k - 4).toFixed(1)}px, ${(y0 + (y1 - y0) * k - hgt * 4 * k * (1 - k) - 5).toFixed(1)}px) rotate(${(spin * 540 * k).toFixed(0)}deg)` }); }
+  el.animate(kf, { duration: dur, easing: 'linear' }).onfinish = () => { el.remove(); t.meow(); popWord(t, 'bean'); };
 }
 function popWord(c, kind) {
-  const s = document.createElement('span'); s.className = 'say' + (kind === 'bean' ? ' bean' : ''); s.textContent = kind === 'bean' ? '' : 'boop';
+  const s = document.createElement('span'); s.className = 'say' + (kind === 'bean' ? ' bean' : ''); s.textContent = kind === 'bean' ? '' : kind;
   c.el.append(s); setTimeout(() => s.remove(), 1700);
 }
 

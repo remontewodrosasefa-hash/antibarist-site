@@ -19,7 +19,7 @@
   // load the real page inside the phone, keeping ?test= / ?here= and #backroom
   document.getElementById('phone').src = 'index.html' + location.search + location.hash;
   // on a small window there's no point in the frame: go straight to the page
-  if (Math.min(screen.width, innerWidth) < 900) location.replace('index.html' + location.search + location.hash);
+  if (Math.min(screen.width, innerWidth) <= 789) location.replace('index.html' + location.search + location.hash);
 </script>
 </body>
 </html>

@@ -2,11 +2,15 @@
 const $ = id => document.getElementById(id);
 const stage = $('stage'), track = $('track');
 const eur = n => n == null ? 'price tbc' : n.toFixed(2).replace('.', ',') + ' €';
+// coffees show no price (Remon, Dec 2026): only the Mystery Pick says it's free (p: 0). Prices stay in data.js for Hoa
+const cprice = c => c.p === 0 ? 'free' : '';
 const pad = n => String(n).padStart(2, '0');
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const isDesk = () => innerWidth >= 900;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); // anything people typed
 const PLAY = '<svg width="10" height="11" viewBox="0 0 10 11"><path d="M1 1.2v8.6c0 .6.6.9 1.1.6l6.8-4.3c.5-.3.5-.9 0-1.2L2.1.6C1.6.3 1 .6 1 1.2z" fill="currentColor"/></svg>';
 const PREV = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M11 1.8v10.4L3.5 7zM1.5 1.5v11" stroke="currentColor" stroke-width="1.6" fill="currentColor" stroke-linejoin="round" stroke-linecap="round" opacity=".6"/></svg>';
+// speaker for the sound switch: the waves show only while it's on (CSS)
 const NEXT = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.8v10.4L10.5 7zM12.5 1.5v11" stroke="currentColor" stroke-width="1.6" fill="currentColor" stroke-linejoin="round" stroke-linecap="round" opacity=".6"/></svg>';
 
 // ---------- data helpers ----------
@@ -14,17 +18,28 @@ const roaster = id => ROASTERS.find(r => r.id === id);
 const coffeesOf = id => COFFEES.filter(c => c.r === id);
 function roasterSub(r) {
   const list = coffeesOf(r.id);
-  if (r.id === 'beanbodega') return 'mystery pick · ' + eur(list[0].p);
+  if (r.id === 'beanbodega') return 'mystery pick · free';
   const or = [...new Set(list.map(c => c.o).filter(o => o && o !== 'Blend'))];
   return `${list.length} ${list.length > 1 ? 'coffees' : 'coffee'}` + (or.length ? ' · ' + or.join(', ').toLowerCase() : list.some(c => c.o === 'Blend') ? ' · blends' : '');
 }
 
 // ---------- state ----------
-let mode = 'roasters', picked = null, cols = [], current = 0, filter = null, shown = []; // shown = roasters in the row
-// 'all' chip: every roaster, in one of two views (Hoa, Dec 2026): the shelves or the swipe cards (coverflow). The switch under
-// the chips picks one (remembered). Tap a lit chip again = back to the landing coverflow, no chip lit.
-let allOn = false, allView = localStorage.getItem('allview') === 'flow' ? 'flow' : 'shelves';
-let table = false; // = allOn and the shelves view
+let mode = 'roasters', picked = null, cols = [], current = 0, shown = []; // shown = roasters in the row
+// filter: one pick per group (null = any). taste = TASTES (notes + name), country = the coffee's `o`, process = PROCESSES (`proc`)
+let filter = { taste: null, country: null, process: null };
+const GROUPS = {
+  taste: (c, v) => (TASTES.find(t => t[0] === v) || [, /$^/])[1].test([c.n, ...(c.notes || [])].join(' ').toLowerCase()),
+  country: (c, v) => (c.o || '').toLowerCase() === v,
+  process: (c, v) => (PROCESSES.find(t => t[0] === v) || [, /$^/])[1].test((c.proc || '').toLowerCase()),
+};
+const passesWith = (f, c) => Object.keys(GROUPS).every(g => !f[g] || GROUPS[g](c, f[g]));
+const passes = c => passesWith(filter, c);
+const filtered = () => Object.values(filter).some(Boolean);
+// the landing page = 'all' on the shelves (Remon, Dec 2026). Two views, the switch under the chips (always there on the
+// roasters page, remembered): the shelves or the swipe cards (coverflow). A taste chip filters whichever view is on;
+// tap the lit taste again = back to all.
+let allOn = true, allView = 'shelves'; // the swipe view was replaced by coffee + music (listen.js, Dec 2026), so the page always starts on the shelves
+let table = allView === 'shelves'; // the shelves view is on (roasters page)
 let saved = 'liquiddream';
 
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
@@ -38,8 +53,8 @@ function build() {
   drawTable();
   let items;
   if (mode === 'roasters') {
-    const list = shown = ROASTERS.filter(r => !filter || coffeesOf(r.id).some(c => (c.o || '').toLowerCase() === filter))
-      .sort((a, b) => allOn ? (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST) : 0); // 'all': same order in both views
+    const list = shown = ROASTERS.filter(r => coffeesOf(r.id).some(passes))
+      .sort((a, b) => (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST)); // same order as the shelves
     items = list.map(r => {
       const cs = coffeesOf(r.id);
       const type = `<span class="n">${pad(ROASTERS.indexOf(r) + 1)}<i class="drk" data-drk="r:${r.id}"></i></span><b>${r.name}</b><ul>${cs.slice(0, 3).map(c => `<li>${c.n}</li>`).join('')}${cs.length > 3 ? `<li>+${cs.length - 3} more</li>` : ''}</ul>`;
@@ -78,7 +93,8 @@ function fitNames(sel = '.panel.t b', max = isDesk() ? 62 : 50) {
 // 'all' = the shelves: one glass shelf per roaster, its bags standing in a row behind it (swipe the row or use ‹ ›).
 // tap a bag = that coffee's page (close = back on the shelves); tap the name = the roaster. Liquid Dream goes first (Remon).
 // cut-outs use img/bags/cut/trim/ (empty space cropped off) so every bag on a shelf stands the same height
-// each glass is tinted with the colour most of that roaster's coffees taste like (FLAVOUR_COLOURS), grey when none
+// each glass is tinted with the colour most of that roaster's coffees taste like (FLAVOUR_COLOURS), grey when none.
+// with SHELF_WOOD set (data.js) the ledge is a wooden plank instead (Frameworks' frame wood) and the tint isn't used
 const SHELF_FIRST = 'liquiddream';
 function shelfColour(r) {
   // most common flavour colour, brighter ones count a bit more (so fruit beats cocoa on a tie)
@@ -88,34 +104,92 @@ function shelfColour(r) {
 }
 function drawTable() {
   const el = $('table');
-  if (!document.body.classList.contains('ontable')) { el.innerHTML = ''; return; }
-  const list = [...ROASTERS].sort((a, b) => (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST));
-  const n = list.reduce((a, r) => a + coffeesOf(r.id).length, 0);
+  if (!document.body.classList.contains('ontable')) { el.innerHTML = ''; document.body.classList.remove('hasintro'); introOffset(); return; } // no video = the menu is normal again (not white)
+  // the ledge is a plank of Frameworks frame wood (SHELF_WOOD in data.js: one wood, 'mixed' = a different one per shelf),
+  // or the tinted acrylic when it says 'glass'
+  // dark mode: leave out the dark woods, they'd disappear on black
+  const woods = document.body.classList.contains('dark') ? SHELF_WOODS.filter(w => !DARK_WOODS.includes(w)) : SHELF_WOODS;
+  const wood = i => SHELF_WOOD === 'mixed' ? woods[i % woods.length] : FRAMES[SHELF_WOOD] ? SHELF_WOOD : '';
+  el.classList.toggle('wood', SHELF_WOOD !== 'glass');
+  const has = passes; // a taste chip filters the shelves too
+  // full shelves first (Liquid Dream on top), then the roasters with one coffee showing (counted after the filter).
+  // Those get a shelf tag next to the bag: name, origin, notes, price, like the card on a shop shelf
+  const nOf = r => coffeesOf(r.id).filter(has).length;
+  const list = ROASTERS.filter(r => nOf(r)).sort((a, b) => (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST) || (nOf(b) > 1) - (nOf(a) > 1));
   const ARR = d => `<svg width="9" height="14" viewBox="0 0 9 14" fill="none"><path d="${d ? 'M2 1l6 6-6 6' : 'M7 1L1 7l6 6'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  el.innerHTML = `<p class="shead">${list.length} roasters · ${n} coffees</p>${list.map((r, i) => {
-    const cs = coffeesOf(r.id);
-    return `<section class="shelf" style="--i:${i};--glass:${shelfColour(r)}">
+  // the intro on top: a square video of Hoa at the counter (for people who find us on Google and don't know him yet).
+  // Only with no filter on (then you're looking for a coffee). It scrolls away with the shelves
+  const intro = Object.values(filter).some(Boolean) ? '' : `<figure class="intro"><video src="img/intro/${drawTable.full ? 'hoa-full.mp4" loop' : 'hoa.mp4"'} poster="img/intro/hoa.jpg" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+    <figcaption><small>Antibarist x Frameworks Coffee POP UP</small><b>filter coffee, not people</b><a class="rating irate" href="${$('rating').href}" target="_blank" rel="noopener" aria-label="${RATING_LABEL()}">${ratingHTML()}</a></figcaption></figure>`;
+  document.body.classList.toggle('hasintro', !!intro);
+  const shelves = list.map((r, i) => {
+    const cs = coffeesOf(r.id).map((c, j) => [c, j]).filter(([c]) => has(c)); // j = its place in the roaster's list (openCoffee)
+    const one = cs.length === 1 && cs[0][0];
+    return `<section class="shelf${one ? ' one' : ''}" data-r="${r.id}" style="--i:${i};--glass:${shelfColour(r)}${wood(i) ? `;--plank:url('img/frames/plank-${wood(i)}.jpg')` : ''}">
       <header><button class="sname" data-r="${r.id}">${r.name}<span>${ARR(1)}</span></button><i class="drk" data-drk="r:${r.id}"></i>
         <span class="scount">${cs.length} ${cs.length === 1 ? 'coffee' : 'coffees'}</span>
         <button class="sarr" data-d="-1" aria-label="scroll left">${ARR(0)}</button><button class="sarr" data-d="1" aria-label="scroll right">${ARR(1)}</button></header>
-      <div class="swrap"><div class="srow">${cs.map((c, j) => `<button class="sitem" data-r="${r.id}" data-j="${j}" aria-label="${c.n}" title="${c.n}">${(img => img.includes('/cut/') ? `<span class="sbag cut" style="background-image:url('${img.replace('/cut/', '/cut/trim/')}')"></span>` : `<span class="sbag" style="background-image:url('${img}')"></span>`)(c.img || r.img)}</button>`).join('')}</div>
+      <div class="swrap"><div class="srow">${cs.map(([c, j]) => `<div class="sitem"><button class="sopen" data-r="${r.id}" data-j="${j}" aria-label="${c.n}" title="${c.n}">${(img => img.includes('/cut/') ? `<span class="sbag cut" style="background-image:url('${img.replace('/cut/', '/cut/trim/')}')"></span>`
+  : /-art\./.test(img) ? `<span class="sbag lbl"><i style="background-image:url('${img}')"></i><b>${c.n}${c.v ? ' · ' + c.v : ''}</b><small>${(c.notes || []).slice(0, 3).join(' · ') || 'notes coming'}</small></span>`
+  : `<span class="sbag" style="background-image:url('${img}')"></span>`)(c.img || r.img)}</button><button class="splay" data-r="${r.id}" data-j="${j}" aria-label="open ${c.n}">open</button></div>`).join('')}${one ? shelfTag(r, one, cs[0][1]) : ''}</div>
       <div class="glass" aria-hidden="true"><i></i><i></i></div></div>
     </section>`;
-  }).join('')}`;
+  });
+  // a small line over the shelves, on the landing page (Remon, Dec 2026: it used to be the big headline)
+  el.innerHTML = intro + (intro ? '<p class="shead">what\'s on the shelf right now</p>' : '') + shelves.join('');
   el.querySelectorAll('.sname').forEach(b => b.onclick = () => pick(roaster(b.dataset.r)));
-  el.querySelectorAll('.sitem').forEach(b => b.onclick = () => openCoffee(+b.dataset.j, roaster(b.dataset.r)));
+  el.querySelectorAll('.sopen, .stag, .splay').forEach(b => b.onclick = () => openCoffee(+b.dataset.j, roaster(b.dataset.r)));
   el.querySelectorAll('.sarr').forEach(b => b.onclick = () => { const row = b.closest('.shelf').querySelector('.srow'); row.classList.add('touched'); row.scrollBy({ left: +b.dataset.d * row.clientWidth * .7, behavior: 'smooth' }); });
   // arrows fade out at the ends of a row; no arrows when everything fits
   el.querySelectorAll('.srow').forEach(row => {
     const [l, rr] = row.closest('.shelf').querySelectorAll('.sarr');
-    const upd = () => { const max = row.scrollWidth - row.clientWidth - 2; l.disabled = row.scrollLeft < 2; rr.disabled = row.scrollLeft > max; l.hidden = rr.hidden = max < 0; };
+    const upd = () => { const max = row.scrollWidth - row.clientWidth - 2; l.disabled = row.scrollLeft < 2; rr.disabled = row.scrollLeft > max; l.hidden = rr.hidden = max < 0; row.closest('.shelf').classList.toggle('more', max > 0); }; // more bags than fit = the plank runs off the edge
     row.addEventListener('scroll', upd, { passive: true }); requestAnimationFrame(upd);
-    row.addEventListener('pointerdown', () => row.classList.add('touched'), { once: true });
+    row.addEventListener('pointerdown', () => { row.classList.add('touched'); if (row.scrollWidth > row.clientWidth + 2) localStorage.shelfswiped = 1; }, { once: true });
   });
+  introOffset();
+  // the intro plays the 13 s cut once, then the whole reel (1.9 MB, only loaded then), looping
+  const iv = el.querySelector('.intro video');
+  if (iv && !drawTable.full) iv.onended = () => { drawTable.full = true; iv.src = 'img/intro/hoa-full.mp4'; iv.loop = true; iv.play().catch(() => {}); };
   if (drawTable.deal) { el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal'); el.scrollTop = 0; drawTable.deal = false; }
   // every row starts at its first bag (also once the slide-in is over, in case the browser moved it)
   const home = () => el.querySelectorAll('.srow:not(.touched)').forEach(r => r.scrollLeft = 0);
   home(); setTimeout(home, 1100);
+  shelfNudge(el);
+}
+
+// a shelf tag for a roaster with one coffee on the shelf: fills the rest of the plank with what's in the bag. tap = the coffee's page
+function shelfTag(r, c, j) {
+  const meta = [c.o, c.proc].filter(Boolean).join(' · ');
+  const notes = (c.notes || []).slice(0, 3).map(n => `<span><i style="background:${flavourColour(n) || 'currentColor'}"></i>${n}</span>`).join('');
+  return `<button class="stag" data-r="${r.id}" data-j="${j}" aria-label="${c.n}">
+    <b>${c.n}${c.v ? ` <em>${c.v}</em>` : ''}</b>${meta ? `<small>${meta}</small>` : ''}${notes ? `<span class="tnotes">${notes}</span>` : ''}
+    <span class="tprice">${[cprice(c), c.g ? c.g + ' g' : ''].filter(Boolean).join(' · ')}</span></button>`;
+}
+
+// "there's more on this shelf": the first time a shelf with more bags than fit comes into view, it slides about half a bag
+// to the left and eases back, like someone giving it a push. Once a visit, never again once you've swiped a shelf yourself
+function shelfNudge(el) {
+  if (shelfNudge.done || localStorage.shelfswiped || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  clearTimeout(shelfNudge.t); if (shelfNudge.io) shelfNudge.io.disconnect();
+  shelfNudge.t = setTimeout(() => {
+    if ($('loader')) return shelfNudge(el); // wait until the loading screen is gone
+    const row = el.querySelector('.shelf.more .srow'); if (!row) return;
+    const io = shelfNudge.io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return; io.disconnect();
+      setTimeout(() => {
+        if (shelfNudge.done || row.classList.contains('touched') || !row.isConnected) return;
+        shelfNudge.done = true;
+        const d = row.querySelector('.sitem').offsetWidth * .55, ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, t0 = performance.now();
+        const stop = () => { row.removeEventListener('pointerdown', stop); t0.x = 1; }; row.addEventListener('pointerdown', stop);
+        const step = now => { if (t0.x) return; const t = now - t0; // out 650 ms, hold 200, back 700
+          row.scrollLeft = t < 650 ? d * ease(t / 650) : t < 850 ? d : d * (1 - ease(Math.min(1, (t - 850) / 700)));
+          if (t < 1550) requestAnimationFrame(step); else row.removeEventListener('pointerdown', stop); };
+        requestAnimationFrame(step);
+      }, 500);
+    }, { root: el, threshold: .95 });
+    io.observe(row);
+  }, 1300); // after the slide-in and home()
 }
 
 // every panel is square: as big as fits between the top and the cats/buttons
@@ -129,8 +203,8 @@ function sizePanels() {
   const sh = $('selhead'), persp = cols[0].querySelector('.persp');
   sh.hidden = !R;
   if (R) {
-    const n = shown.reduce((a, r) => a + coffeesOf(r.id).length, 0);
-    sh.textContent = `on the shelves · ${shown.length} roasters · ${n} coffees`;
+    const n = shown.reduce((a, r) => a + coffeesOf(r.id).filter(passes).length, 0); // same count as the shelves
+    sh.textContent = `on the shelves · ${plural(shown.length, 'roaster')} · ${plural(n, 'coffee')}`;
     sh.style.top = (stage.getBoundingClientRect().top + persp.offsetTop + Math.max(0, (h - size) / 2) - 30) + 'px';
   }
 }
@@ -145,8 +219,10 @@ function tilt() {
     if (Math.abs(cx - c) < nd) { nd = Math.abs(cx - c); near = i; }
     const p = col._p || (col._p = col.querySelector('.panel'));
     if (R) {
-      // landing page (roasters) sits flat: only the fade
-      p.style.transform = '';
+      // landing page (roasters) sits flat at rest. While you swipe, the cards lean a few degrees with the motion
+      // (the outer ones a bit more, like a flexible strip) and spring back flat when the row stops (lean, leanTick())
+      const a = lean.a * (1 + Math.min(1.5, ad) * .35);
+      p.style.transform = Math.abs(a) < .05 ? '' : `translateZ(${(-Math.abs(a) * 1.6).toFixed(1)}px) rotateY(${a.toFixed(2)}deg)`;
     } else {
       // inside a roaster the bags still turn
       (col._persp || (col._persp = col.querySelector('.persp'))).style.perspectiveOrigin = `${c - ol}px 50%`;
@@ -165,21 +241,41 @@ function tilt() {
 let tiltQ = 0;
 const tiltSoon = () => { if (!tiltQ) tiltQ = requestAnimationFrame(() => { tiltQ = 0; tilt(); }); };
 
+// the lean on the roaster cards: a spring that follows how fast the row moves (up to LEAN_MAX degrees), then settles
+// at 0 with a small overshoot. Runs only while something moves. Off for reduced motion.
+const LEAN_MAX = 8, lean = { a: 0, v: 0, x: 0, t: 0, run: 0 };
+function leanTick(now) {
+  const dt = Math.max(1, Math.min(50, now - lean.t)), x = stage.scrollLeft, speed = (x - lean.x) / dt; // px per ms
+  lean.x = x; lean.t = now;
+  const goal = Math.max(-LEAN_MAX, Math.min(LEAN_MAX, -speed * 7)); // moving left = the cards' leading edge drags back
+  lean.v = (lean.v + (goal - lean.a) * .14) * .74; lean.a += lean.v; // spring + damping
+  if (Math.abs(lean.a) < .03 && Math.abs(lean.v) < .03 && Math.abs(speed) < .01) { lean.a = lean.v = 0; lean.run = 0; tilt(); return; }
+  tilt(); lean.run = requestAnimationFrame(leanTick);
+}
+function leanKick() {
+  if (lean.run || mode !== 'roasters' || table || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  lean.x = stage.scrollLeft; lean.t = performance.now(); lean.run = requestAnimationFrame(leanTick);
+}
+
 // ---------- search row, controls, card ----------
 function ui() {
   const inR = mode === 'coffees';
   $('qtxt').textContent = inR ? picked.name : '';
   origins(inR);
   $('back').hidden = !inR; // back only inside a roaster
+  $('chip').hidden = !inR; // on the roasters page the rating line opens Maps instead
   const DRESS = `<button class="under" id="dress"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M2 1.5l3 3h6l3-3v7.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 2 9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6" cy="8" r="1" fill="currentColor"/><circle cx="10" cy="8" r="1" fill="currentColor"/></svg>customize your cat</button>`;
+  // shelves: a "now playing" pill (listen / what's on + why, tap = stop) bottom left, your cat bottom right
   $('controls').innerHTML = !inR && table
-    ? DRESS // the names over the bags say what to tap
+    ? `<div class="crow corners"><button class="snd" id="radioBtn"></button><button class="dressp" id="dress" aria-label="customize your cat"><svg width="18" height="16" viewBox="0 0 9 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="1" height="1"/><rect x="8" y="0" width="1" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="7" y="1" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="4" y="7" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/></svg><span>dress up</span></button></div>`
     : inR
     ? `<div class="crow"><button class="cb" id="pv" aria-label="previous coffee">${PREV}</button><button class="add" id="add">Reserve</button><button class="cb" id="nx" aria-label="next coffee">${NEXT}</button></div>`
     : `<div class="hint" id="hint"></div><div class="crow"><button class="cb" id="pv" aria-label="previous roaster">${PREV}</button><button class="soft" id="radioBtn"></button><button class="cb" id="nx" aria-label="next roaster">${NEXT}</button></div>${DRESS}`;
   if ($('pv')) { $('pv').onclick = () => move(-1); $('nx').onclick = () => move(1); }
   if ($('dress')) $('dress').onclick = catSheet;
-  if ($('radioBtn')) $('radioBtn').onclick = () => tuneState !== 'off' ? stopRadio() : play(roasterMix(shown[nearest()]));
+  // shelves: the pill opens coffee + music (the one place for music, Remon Dec 2026); there you play and stop
+  if ($('radioBtn')) $('radioBtn').onclick = () => !inR && table ? (hit('all_view', { view: 'listen' }), openListen())
+    : tuneState !== 'off' ? stopRadio() : play(roasterMix(shown[nearest()]));
   radioUI();
   if ($('add')) $('add').onclick = () => reserve(coffeesOf(picked.id)[current]);
   card();
@@ -192,9 +288,9 @@ function card() {
     el.innerHTML = ''; el.onclick = null;
   } else {
     const list = coffeesOf(picked.id), c = list[current]; if (!c) return;
-    if ($('add')) $('add').textContent = 'Reserve · ' + eur(c.p);
+    if ($('add')) $('add').textContent = 'Reserve' + (cprice(c) ? ' · ' + cprice(c) : '');
     el.innerHTML = `<div class="k">${picked.name} · ${pad(current + 1)}/${pad(list.length)}</div><div class="v">${c.n}</div>
-      <div class="facts">${c.v ? `<div>variety<b>${c.v}</b></div>` : ''}<div>origin<b>${c.o || 'to confirm'}</b></div><div>bag<b>${c.g ? c.g + ' g' : 'tbc'}</b></div><div>price<b>${eur(c.p)}</b></div></div>`;
+      <div class="facts">${c.v ? `<div>variety<b>${c.v}</b></div>` : ''}<div>origin<b>${c.o || 'to confirm'}</b></div><div>bag<b>${c.g ? c.g + ' g' : 'tbc'}</b></div>${cprice(c) ? `<div>price<b>${cprice(c)}</b></div>` : ''}</div>`;
     el.onclick = () => openCoffee(current);
   }
   requestAnimationFrame(place);
@@ -213,7 +309,7 @@ function place() {
 function reserve(c) {
   if (!c) return;
   hit('reserve_open', { roaster: picked.name, coffee: c.n, price: c.p });
-  sheet(`<h2>Reserve</h2><div class="ln"><span>${picked.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}</span><span>${eur(c.p)}</span></div>
+  sheet(`<h2>Reserve</h2><div class="ln"><span>${picked.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}</span><span>${cprice(c)}</span></div>
     <p class="rnote">we keep a bag for you at Frameworks Berlin. pick it up and pay at the counter. we email you when it's ready.</p>
     <form class="compose" id="rform"><input id="remail" type="email" required placeholder="your email" autocomplete="email" inputmode="email"><button class="pill" style="height:44px;border-radius:22px">reserve</button></form>`);
   $('rform').onsubmit = e => {
@@ -257,16 +353,16 @@ function openCoffee(i, r = picked) { // r: the roaster (from the shelves no roas
       <h3>tastes like</h3>
       <div class="notes">${c.notes ? c.notes.map(n => `<span><i style="background:${flavourColour(n) || 'currentColor'}"></i>${n}</span>`).join('') : '<span class="tbc">notes coming · ask Hoa at the counter</span>'}</div>
       <button class="tune" id="tune"></button>
-      <div class="facts">${fact('origin', c.o || 'to confirm')}${fact('variety', c.v && c.v !== 'random' && c.v !== 'limited' ? c.v : '')}${fact('process', c.proc)}${fact('bag', c.g ? c.g + ' g' : 'tbc')}${fact('price', eur(c.p))}</div>
+      <div class="facts">${fact('origin', c.o || 'to confirm')}${fact('variety', c.v && c.v !== 'random' && c.v !== 'limited' ? c.v : '')}${fact('process', c.proc)}${fact('bag', c.g ? c.g + ' g' : 'tbc')}${fact('price', cprice(c))}</div>
       ${roomCoffeeLine(c)}
-      <button class="add" id="coffeeAdd">Reserve · ${eur(c.p)}</button>
+      <button class="add" id="coffeeAdd">Reserve${cprice(c) ? ' · ' + cprice(c) : ''}</button>
     </div>`;
   el.cof = c; el.classList.add('on'); el.scrollTop = 0; roomCoffeeWire(c);
   $('coffeeX').onclick = e => { e.stopPropagation(); closeCoffee(); };
   el.onclick = e => { if (e.target === el) closeCoffee(); }; // tap empty space = close
   $('coffeeAdd').onclick = e => { e.stopPropagation(); reserve(c); };
   // music on? switch to this coffee's mixtape. Off? the line offers it.
-  if (tuneState !== 'off' && tune.url !== mix.url) play(mix); else radioUI();
+  if (tuneState !== 'off' && tune.url !== mix.url) play({ ...mix, ckey: ckeyOf(c) }); else radioUI();
   $('tune').onclick = e => { e.stopPropagation(); tuneState !== 'off' && tune.url === mix.url ? stopRadio() : play(mix); };
 }
 function closeCoffee() { $('coffee').classList.remove('on'); }
@@ -277,6 +373,7 @@ function closeCoffee() { $('coffee').classList.remove('on'); }
 // Coffee page: that coffee's mixtape. Swiping through bags doesn't switch. It keeps playing until stopped.
 const audio = new Audio(); audio.preload = 'none';
 let tune = null, tuneState = 'off'; // tune = { name, url, why, roaster }; tuneState: off | wait | on
+const DIAL = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="7" r="2" fill="currentColor"/><circle cx="7" cy="3.2" r="1" fill="currentColor"/></svg>';
 const BARS = '<span class="eq"><span></span><span></span><span></span></span>', FOLLOW_MS = 1200;
 const mt = (name, why) => ({ name, url: MIXTAPES[name], why });
 function roasterMix(r) { // the mixtape most of its coffees get (ties: the first coffee's). Coffees without notes only count if none have notes
@@ -285,14 +382,37 @@ function roasterMix(r) { // the mixtape most of its coffees get (ties: the first
   const best = Object.keys(n).reduce((a, b) => n[b] > n[a] ? b : a);
   return { ...mt(best, ''), roaster: r.name };
 }
+// on the shelves, "listen" plays the mix of the shelf you're looking at (it doesn't follow your scroll: music only changes on a tap)
+// with the intro on: the video runs up behind the menu (the rating is in it); the chips + view switch sit right under the video and ride up
+// with it as you scroll; the chips then stay under the menu (--io), the switch scrolls on away (--iu)
+function introOffset() {
+  const v = document.body.classList.contains('hasintro') && $('table').querySelector('.intro');
+  const below = v ? v.offsetHeight - $('table').scrollTop - $('menuline').getBoundingClientRect().bottom : 0; // video still showing under the menu
+  document.documentElement.style.setProperty('--io', Math.max(0, below) + 'px'); // the chips: stop under the menu
+  document.documentElement.style.setProperty('--iu', below + 'px'); // the view switch: scrolls away with the shelves
+  // the menu sits on the video: see-through, white words. Solid again before the headline would slide under it
+  document.body.classList.toggle('overvid', !!v && below > v.querySelector('figcaption').offsetHeight);
+  // the ticker waits until the video has scrolled away and the shelves fill the page (Remon, Dec 2026: too much at once on landing)
+  document.body.classList.toggle('tkwait', !!v && below > 0);
+}
+$('table').addEventListener('scroll', introOffset, { passive: true });
+addEventListener('resize', introOffset);
+function shelfInView() {
+  const t = $('table'), mid = t.getBoundingClientRect().top + t.clientHeight * .4; let best = null, bd = 1e9;
+  t.querySelectorAll('.shelf').forEach(s => { const r = s.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - mid); if (d < bd) { bd = d; best = s; } });
+  return roaster(best ? best.dataset.r : SHELF_FIRST);
+}
 function followRoaster() {
   clearTimeout(followRoaster.t);
   followRoaster.t = setTimeout(() => {
-    const r = shown[nearest()]; if (mode !== 'roasters' || !r || tuneState === 'off') return;
+    const r = table ? shelfInView() : shown[nearest()]; if (mode !== 'roasters' || !r || tuneState === 'off') return;
     const m = roasterMix(r); if (m.url !== tune.url) play(m); else if (tune.roaster !== r.name) { tune.roaster = r.name; radioUI(); }
   }, FOLLOW_MS);
 }
 const owns = n => n + (/s$/i.test(n) ? "'" : "'s");
+const ckeyOf = c => [c.r, c.n, c.v || ''].join('|');
+// why this mixtape is on, in a few words
+const tuneWhy = () => tune.roaster ? `matches ${owns(tune.roaster)} current coffees` : tune.why ? `because ${tune.why}` : 'from nts radio';
 function mixFor(c) {
   if (c.v === 'random') return mt(pickOne(MIXTAPES), "it's a mystery");
   if (/decaf/i.test(c.n)) return mt('low key', 'decaf');
@@ -320,10 +440,16 @@ if ('mediaSession' in navigator) [['play', () => tune && play(tune)], ['pause', 
 // every place that shows the music: roasters button + line above it, search row chip, coffee page line, your cat, lock screen
 function radioUI() {
   const on = tuneState !== 'off', wait = tuneState === 'wait', b = $('radioBtn'), chip = $('radioChip'), line = $('tune'), hint = $('hint');
-  if (b) { b.classList.toggle('wait', wait); b.innerHTML = on ? `${BARS}<span>${tune.name}</span>` : `${PLAY}<span>listen</span>`; b.setAttribute('aria-label', on ? 'stop the music' : 'play music that matches the coffee'); }
-  if (hint) hint.textContent = !on ? 'listen to music that matches the coffee while you browse'
-    : (tune.roaster ? `matches ${owns(tune.roaster)} current coffees` : tune.why ? `because ${tune.why}` : 'from nts radio') + withOthers();
-  chip.hidden = !on || !(mode === 'coffees' || document.body.classList.contains('ontable')); chip.classList.toggle('wait', wait);
+  if (b) {
+    b.classList.toggle('wait', wait); b.setAttribute('aria-label', on ? 'stop the music' : 'play music that matches the coffee');
+    if (b.classList.contains('snd')) { // shelves: "coffee + music" (opens it); while music plays: black, bars + what's on
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-label', on ? `coffee + music, playing ${tune.name}` : 'coffee + music');
+      b.innerHTML = on ? `${BARS}<span><b>${tune.name}</b><small>coffee + music</small></span>` : `${DIAL}<span><b>coffee + music</b></span>`;
+    } else b.innerHTML = on ? `${BARS}<span>${tune.name}</span>` : `${PLAY}<span>listen</span>`;
+  }
+  if (hint) hint.textContent = !on ? 'listen to music that matches the coffee while you browse' : tuneWhy() + withOthers();
+  chip.hidden = !on || mode !== 'coffees'; chip.classList.toggle('wait', wait); // the shelves have the radio key instead
   if (on) chip.innerHTML = `${BARS}<span>${tune.name}</span>`;
   const mix = $('coffee').mix;
   if (line && mix) {
@@ -393,7 +519,7 @@ function nearest() { const c = stage.scrollLeft + innerWidth / 2; let b = 0, bd 
 function move(dir) { center(Math.max(0, Math.min(cols.length - 1, nearest() + dir))); }
 
 $('back').onclick = () => { if (mode === 'coffees') back(); };
-stage.addEventListener('scroll', () => { tiltSoon(); seen(); }, { passive: true });
+stage.addEventListener('scroll', () => { tiltSoon(); leanKick(); seen(); }, { passive: true });
 // which roaster / coffee people actually stop on (centred for 1.5 s), for the testing group
 function seen() {
   clearTimeout(seen.t);
@@ -418,7 +544,6 @@ $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').classList.re
 const PAGES = {
   roasters: () => { $('sheet').classList.remove('on'); closeGallery(); closeRoom(); if (mode === 'coffees') back(); },
   menu: () => sheet(`<h2>Menu</h2>${DRINKS.map(([h, rows]) => `<h3>${h}</h3>${rows.map(r => `<div class="ln"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}`).join('')}<p style="margin-top:14px;color:var(--mute);font-size:12px">Please feel free to ask the barista anything.</p>`),
-  events: () => (closeGallery(), closeRoom(), openEvents()), // community.js: who's going
   backroom: () => openRoom(), // room.js
   gallery: () => openGallery(), // gallery.js
 };
@@ -428,12 +553,22 @@ document.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
   const g = a.dataset.go; hit('menu_' + g); document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === g)); PAGES[g]();
   if (g === 'roasters') document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'roasters'));
 });
-// menu scrolls sideways: one gap between every word, sized so the last word (Gallery) peeks in about a third, cut off at the edge.
+// menu: one gap between every word, spread over the full width. If they don't fit, the words get smaller (down to 20px);
+// only if that's not enough it scrolls sideways and the last word (Gallery) peeks in about a third, cut off at the edge.
 // faded edge = more words that way
 function menuGap() {
   const el = $('words'), ws = [...el.querySelectorAll('.w')]; if (!ws.length) return;
-  const vis = ws.slice(0, -1).reduce((a, w) => a + w.offsetWidth, 0), last = ws[ws.length - 1].offsetWidth;
-  const gap = Math.max(14, (el.clientWidth - vis - last * .35) / (ws.length - 1));
+  el.style.removeProperty('--wfs');
+  const n = ws.length - 1, avail = el.clientWidth - 14, MIN = 24; // 14 = the padding on the right
+  const width = () => ws.reduce((a, w) => a + w.getBoundingClientRect().width, 0);
+  let sum = width();
+  if (avail - sum < MIN * n) { // too tight: make the words a bit smaller so all of them fit (not below 20px)
+    const fs = parseFloat(getComputedStyle(ws[0]).fontSize), pad = 12 * ws.length; // 6px padding each side of a word
+    const k = (avail - MIN * n - pad) / (sum - pad), to = Math.floor(fs * k * 10) / 10;
+    if (to >= 20) { el.style.setProperty('--wfs', to + 'px'); sum = width(); }
+  }
+  const room = avail - sum, last = ws[n].getBoundingClientRect().width;
+  const gap = room >= MIN * n - 1 ? Math.max(MIN, room / n) : Math.max(14, (el.clientWidth - (sum - last) - last * .35) / n);
   el.style.setProperty('--wgap', gap + 'px'); menuFade();
 }
 function menuFade() { const el = $('words'), max = el.scrollWidth - el.clientWidth - 2; el.classList.toggle('more-l', el.scrollLeft > 2); el.classList.toggle('more-r', el.scrollLeft < max); }
@@ -442,31 +577,77 @@ addEventListener('resize', menuGap); document.fonts && document.fonts.ready.then
 // close sheet resets the menu highlight (to Back room if that page is open under it)
 new MutationObserver(() => { if (!$('sheet').classList.contains('on')) document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === (roomOn() ? 'backroom' : galOn() ? 'gallery' : 'roasters'))); }).observe($('sheet'), { attributes: true });
 
-// filter: origin chips in the search row (roasters view only)
+// filter: one row of chips in the search row (roasters view only), three groups: taste (TASTES, with a dot in its flavour
+// colour), then a small COUNTRY label + every country on the shelves (most coffees first), then PROCESS (PROCESSES).
+// One pick per group, groups add up (fruity + ethiopia = fruity coffees from ethiopia). Tap a lit chip again = undo it,
+// "all" = clear everything. A chip that would leave nothing on the shelves is dimmed, so you never land on an empty page.
 function origins(hide) {
-  const el = $('origins');
-  el.hidden = hide;
+  const el = $('origins'), fs = $('fsum');
+  el.hidden = hide; fs.hidden = hide || !filtered(); $('rating').classList.toggle('off', filtered());
   if (hide) return;
-  const list = [...new Set(COFFEES.map(c => c.o).filter(o => o && o !== 'Blend'))];
-  // 'all' = the table (every roaster at once); an origin = the coverflow, filtered. nothing lit = the landing coverflow
-  el.innerHTML = ['all', ...list].map(o => `<button data-o="${o}" class="${(o === 'all' ? allOn : filter === o.toLowerCase()) ? 'on' : ''}">${o.toLowerCase()}</button>`).join('');
+  // what's picked (each shelf already counts its coffees), so it stays readable when the lit chips have scrolled out of sight. ✕ = clear it all
+  if (filtered()) {
+    const f = filter;
+    fs.innerHTML = `<b>${[f.taste, f.country, f.process].filter(Boolean).join(' · ')}</b><button aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>`;
+    fs.querySelector('button').onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; build(); };
+  }
+  const keep = el.scrollLeft; // re-drawing must not jump the row back to the start
+  const n = {}; COFFEES.forEach(c => c.o && c.o !== 'Blend' && (n[c.o.toLowerCase()] = (n[c.o.toLowerCase()] || 0) + 1));
+  const countries = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b));
+  const dot = c => c ? `<i style="background:${c}"></i>` : '';
+  const chip = (g, v, label = v) => {
+    const on = filter[g] === v, any = COFFEES.some(c => passesWith({ ...filter, [g]: v }, c));
+    return `<button data-g="${g}" data-o="${v}" class="${on ? 'on' : ''}${!on && !any ? ' none' : ''}"${!on && !any ? ' aria-disabled="true"' : ''}>${label}</button>`;
+  };
+  el.innerHTML = `<button data-o="all" class="${filtered() ? '' : 'on'}">all</button>`
+    + TASTES.map(([t, , c]) => chip('taste', t, dot(c) + t)).join('')
+    + `<span class="glab">country</span>` + countries.map(v => chip('country', v)).join('')
+    + `<span class="glab">process</span>` + PROCESSES.map(([v]) => chip('process', v)).join('');
+  el.scrollLeft = keep;
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const all = b.dataset.o === 'all', f = all ? null : b.dataset.o.toLowerCase();
-    const undo = all ? allOn : f === filter; // tapping the lit chip again = back to the landing view
-    hit('filter', { origin: undo ? 'none' : b.dataset.o });
-    allOn = all && !undo; filter = undo ? null : f; table = allOn && allView === 'shelves'; drawTable.deal = table; build();
+    const g = b.dataset.g, v = b.dataset.o;
+    if (!g) { if (!filtered()) return; filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); }
+    else {
+      if (b.classList.contains('none')) return toast(`no ${v} coffees with these picks right now`);
+      const undo = filter[g] === v; // tapping the lit chip again = undo it
+      filter = { ...filter, [g]: undo ? null : v }; hit('filter', { group: g, value: undo ? 'none' : v });
+    }
+    allOn = !filtered(); drawTable.deal = table; build();
     if (table) setTimeout(() => me.hopTo(...shelfSpot()), 900); // your cat jumps up onto a shelf
   });
-  const on = el.querySelector('.on');
-  if (on) el.scrollLeft = on.offsetLeft - el.offsetLeft - 8;
 }
 
-// the shelves / swipe switch, shown while 'all' is on
+// the shelves / swipe switch: always there on the roasters page
+// the Google rating (RATING in data.js): stars filled to the rating + "5.0 139 on google". In the rating line, and in the intro video
+function ratingHTML() {
+  const STAR = '<path d="M5 .6l1.3 2.8 3.1.4-2.3 2.1.6 3L5 7.4 2.3 8.9l.6-3L.6 3.8l3.1-.4z"/>';
+  const row = [0, 1, 2, 3, 4].map(i => `<svg x="${i * 10}" width="10" height="10" viewBox="0 0 10 10">${STAR}</svg>`).join('');
+  const pct = Math.max(0, Math.min(100, RATING.stars / 5 * 100));
+  return `<span class="stars"><svg class="bg" width="50" height="10" viewBox="0 0 50 10">${row}</svg><span style="width:${pct}%"><svg width="50" height="10" viewBox="0 0 50 10">${row}</svg></span></span><b>${RATING.stars.toFixed(1)}</b><span>${RATING.count} on google</span><svg class="go" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1.5 6.5l5-5M2.5 1.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; // ↗ = opens google maps
+}
+const RATING_LABEL = () => `rated ${RATING.stars.toFixed(1)} out of 5 from ${RATING.count} google reviews. open on google maps`;
+// dark mode (Dec 2026, for now picked in the cat sheet): light (default) · dark · like my phone. Saved in localStorage.theme.
+// Dark = the black colours of a roaster's page everywhere but the back room (stays light) and the gallery (its own wall)
+const DARK_WOODS = ['black', 'chippedblack', 'darkbrown'];
+const darkPhone = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = localStorage.getItem('theme') || 'light', dark = t === 'dark' || (t === 'phone' && darkPhone.matches);
+  if (dark === document.body.classList.contains('dark')) return;
+  document.body.classList.toggle('dark', dark);
+  if (document.body.classList.contains('ontable')) drawTable(); // other woods on the shelves
+}
+darkPhone.addEventListener('change', applyTheme);
+applyTheme();
 function viewSwitch() {
-  const el = $('viewsw'); el.hidden = !(allOn && mode === 'roasters');
+  const el = $('viewsw'); el.hidden = true; // gone (Remon, Dec 2026): coffee + music is the pill bottom left on the shelves
+  // the Google rating sits left of the switch (RATING in data.js): black stars, filled to the rating
+  const rt = $('rating'); rt.hidden = mode !== 'roasters';
+  if (!rt.innerHTML) { rt.innerHTML = ratingHTML(); rt.setAttribute('aria-label', RATING_LABEL()); }
   el.querySelectorAll('button').forEach(b => {
     b.classList.toggle('on', b.dataset.v === allView);
     b.onclick = () => {
+      // coffee + music (listen.js, Dec 2026): one coffee at a time, turn the dial, hear its mixtape. Replaced the swipe view
+      if (b.dataset.v === 'listen') { hit('all_view', { view: 'listen' }); openListen(); return; }
       if (b.dataset.v === allView) return;
       allView = b.dataset.v; localStorage.setItem('allview', allView); hit('all_view', { view: allView });
       table = allView === 'shelves'; drawTable.deal = table; build();
@@ -570,7 +751,7 @@ function strip(L) {
   })());
 }
 let INK = '#111';
-const inkNow = () => INK = document.body.classList.contains('coffees') && !roomOn() && !galOn() ? '#F7F7F5' : '#111';
+const inkNow = () => INK = (document.body.classList.contains('coffees') || document.body.classList.contains('dark')) && !roomOn() && !galOn() ? '#F7F7F5' : '#111';
 
 // draws one cat on a canvas and plays its animations
 class Sprite {
@@ -621,26 +802,36 @@ let cats = [], myName = MYCAT.name;
 // Cats wander the whole page: they walk along a surface, sit, then hop to another one.
 // A surface is a function returning {l, r, y} in screen px (y = where the feet go).
 const box = el => { if (!el || !el.isConnected) return null; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? { l: r.left, r: r.right, y: r.top } : null; };
+// the ticker's top edge; while it waits for the shelves (body.tkwait) the cats stand on the bottom of the screen instead (above the safe area)
+const tickTop = () => { const r = document.querySelector('.ticker').getBoundingClientRect(); return document.body.classList.contains('tkwait') ? r.top + 26 : r.top; };
 const SURF = {
   // mobile: just above the buttons. desktop: on the buttons' baseline (the bags reach down too far to stand above them)
-  floor: () => { const c = $('controls'), r = c.getBoundingClientRect(), row = (c.querySelector('.crow') || c).getBoundingClientRect(); return { l: 6, r: innerWidth - 6, y: isDesk() ? row.bottom : r.top - 4 }; },
+  // shelves: on the buttons' baseline too, between the two corner buttons, in front of the shelves that run down behind them
+  // shelves: on the ticker, the same ground as the other people's see-through cats (room.js), between the corner buttons
+  floor: () => { const c = $('controls'), r = c.getBoundingClientRect(), row = (c.querySelector('.crow') || c).getBoundingClientRect(), t = document.body.classList.contains('ontable');
+    return { l: 6, r: innerWidth - 6, y: t ? tickTop() : isDesk() ? row.bottom : r.top - 4, front: t }; },
   card: () => box($('card')),
   search: () => box(document.querySelector('.search')),
-  ticker: () => box(document.querySelector('.ticker')),
+  ticker: () => document.body.classList.contains('tkwait') ? null : box(document.querySelector('.ticker')),
   menu: () => box(document.querySelector('.w.on')),
 };
 // how often your cat jumps: after a sit it strolls this share of the time, otherwise hops to another surface
-const HOP_STROLL = .7;
-const WEIGHTS = [['floor', 4], ['card', 3], ['bag', 3], ['search', 1], ['ticker', 1], ['menu', 1]];
+const HOP_STROLL = .5; // share of walks vs jumps where there's room to walk (Remon, Dec 2026: .75 = too much walking along the bottom)
+// not the menu word: the cat + its name tag covered it
+const WEIGHTS = [['floor', 4], ['card', 3], ['bag', 3], ['search', 1], ['ticker', 1]];
 // keep the cat off anything tappable: x-ranges on surface s where a cat (w x h) would cover a button/link
 const TAP = 'button:not(.cat), a, input, .lab, .panel, #card, .sitem';
-function freeSpots(s, w, h) {
+// pad: the gap kept from a button. Landing + strolling keep a wider one (ROOM) where there's space than the sitting check (4).
+// On a shelf the gaps between play buttons are too tight for that, so there the check ignores the bags sliding under her instead
+const ROOM = 14;
+function freeSpots(s, w, h, pad = 4) {
   const top = s.y - h - 8, bot = s.y - 1, cuts = [];
   document.querySelectorAll(TAP).forEach(el => {
     if (el.closest('.sheet:not(.on), .pop:not(.on), .coffee:not(.on)')) return;
-    if (s.shelf && el.classList.contains('sitem')) return; // on a shelf the cat stands in front of the bags
-    const r = el.getBoundingClientRect();
-    if (r.width && r.height && r.bottom > top && r.top < bot && r.right > s.l && r.left < s.r) cuts.push([r.left - 4, r.right + 4]);
+    if (s.shelf && el.closest('.sitem') && !el.classList.contains('splay')) return; // on a shelf the cat stands in front of the bags (not on a play button)
+    if (s.front && el.closest('#table')) return; // on the floor of the shelves page: in front of the shelves fading out behind the buttons
+    const r = el.getBoundingClientRect(), dx = s.shelf ? (sagS.get(el.closest('.swrap')) || {}).s || 0 : 0; // where a play button is before the bags slid under her
+    if (r.width && r.height && r.bottom > top && r.top < bot && r.right - dx > s.l && r.left - dx < s.r) cuts.push([r.left - dx - pad, r.right - dx + pad]);
   });
   cuts.sort((a, b) => a[0] - b[0]);
   const free = []; let x = s.l;
@@ -650,8 +841,8 @@ function freeSpots(s, w, h) {
 }
 const fxOf = (s, w, x) => (x - s.l) / Math.max(1, s.r - s.l - w);
 // a free fx on s (near `want`), or null if the whole surface is covered
-function safeFx(s, w, h, want) {
-  const free = freeSpots(s, w, h); if (!free.length) return null;
+function safeFx(s, w, h, want, pad) {
+  const free = freeSpots(s, w, h, pad); if (!free.length) return null;
   const x = s.l + want * Math.max(0, s.r - s.l - w); let best = null, bd = Infinity;
   for (const [a, b] of free) { const c = Math.min(b, Math.max(a, x)), d = Math.abs(c - x); if (d < bd) { bd = d; best = c; } }
   return fxOf(s, w, best);
@@ -659,25 +850,211 @@ function safeFx(s, w, h, want) {
 // the glass shelves (all): your cat can stand on the top edge of one. It moves with the shelf as you scroll and
 // jumps down once that shelf scrolls out of the shelves area. It stands in front of the bags (they don't count as "under" it)
 function shelfSurf(g) {
-  return () => {
+  const f = () => {
     if (!g.isConnected || !document.body.classList.contains('ontable')) return null;
-    const r = g.getBoundingClientRect(), t = $('table').getBoundingClientRect();
-    return r.width && r.top > t.top + 24 && r.bottom < t.bottom - 8 ? { l: r.left + 22, r: r.right - 22, y: r.top + 1, shelf: true } : null;
+    const r = plankBox(g), t = $('table').getBoundingClientRect();
+    const top = document.body.classList.contains('hasintro') ? document.querySelector('.row2').getBoundingClientRect().bottom : t.top; // not behind the chips
+    return r.width && r.top > top + 24 && r.bottom < $('controls').getBoundingClientRect().top - 8 ? { l: r.left + 22, r: r.right - 22, y: r.top + 1, shelf: true, sag: x => sagAt(g.parentNode, r, x) } : null;
   };
+  f.g = g; return f;
+}
+// where the plank is before it sags (its .swrap gets tilted, so getBoundingClientRect of the plank would be the tilted box)
+function plankBox(g) {
+  const w = g.parentNode, s = w.offsetParent.getBoundingClientRect(), left = s.left + w.offsetLeft + g.offsetLeft, top = s.top + w.offsetTop + g.offsetTop;
+  return { left, right: left + g.offsetWidth, top, bottom: top + g.offsetHeight, width: g.offsetWidth };
+}
+// Weight: when your cat sits towards one end of a shelf, that end goes down a little (the far end stays put; in the
+// middle nothing happens) and the bags slowly slide down towards her. No bounce: it eases down, and eases back when she leaves.
+// In px, not degrees, so it reads the same on every screen and even a small kitten moves it. dip = px down at the very end
+const SAG = { dip: 5, slide: 7 };
+const sagS = new Map(); // element -> spring state
+const sagMine = () => (me.look.kind === 'kitten' ? .85 : 1) * (.8 + .2 * (SIZES[me.look.size] || 1)); // kitten S .82 · grown-up L 1.06
+function sagTilt(o) { return Math.max(-1, Math.min(1, (2 * o.u - 1) * 1.5)); } // -1 = all on the left end, 1 = right end
+// how far (px) the plank's top has gone down at screen x
+function sagAt(w, r, x) {
+  const o = sagS.get(w); if (!o) return 0;
+  const t = sagTilt(o); return o.a * SAG.dip / 2 * (Math.abs(t) + t * (x - (r.left + r.right) / 2) / (r.width / 2));
+}
+const SAG_OFF = matchMedia('(prefers-reduced-motion: reduce)');
+function sagTick(dt) {
+  const on = SAG_OFF.matches || me.hop || !me.heavy || roomOn() || galOn() ? null : me.surf.g ? me.surf.g.parentNode : null; // only heavy landings (randomSurface)
+  if (on && !sagS.has(on)) sagS.set(on, { a: 0, v: 0, u: .5, s: 0, sv: 0 });
+  const t = dt / 1000;
+  for (const [el, o] of sagS) {
+    const here = el === on;
+    if (here) { const r = plankBox(el.querySelector('.glass')); o.u = Math.max(0, Math.min(1, (me.x + me.w / 2 - r.left) / r.width)); }
+    // critically damped springs (no overshoot): the plank in about half a second, the bags slower, as if they slid
+    o.v += (50 * ((here ? sagMine() : 0) - o.a) - 14 * o.v) * t; o.a += o.v * t;
+    o.sv += (10 * (o.a * sagTilt(o) * SAG.slide - o.s) - 6.4 * o.sv) * t; o.s += o.sv * t;
+    if (!el.isConnected || (!here && Math.abs(o.a) + Math.abs(o.v) + Math.abs(o.s) + Math.abs(o.sv) < .002)) {
+      el.style.translate = el.style.rotate = ''; el.style.removeProperty('--sl'); sagS.delete(el); continue;
+    }
+    const half = el.querySelector('.glass').offsetWidth / 2, d = o.a * SAG.dip / 2 * sagTilt(o); // her end goes down 2d, the far end stays
+    el.style.translate = `0 ${Math.abs(d).toFixed(2)}px`;
+    el.style.rotate = `${(Math.atan(d / half) * 180 / Math.PI).toFixed(3)}deg`;
+    el.style.setProperty('--sl', o.s.toFixed(2) + 'px');
+  }
 }
 function shelfSpot() {
   const gs = [...document.querySelectorAll('#table .glass')].filter(g => shelfSurf(g)());
   return gs.length ? [shelfSurf(gs[Math.floor(Math.random() * gs.length)]), Math.random()] : [SURF.floor, Math.random()];
 }
 function frontBag() { const p = cols[nearest()] && cols[nearest()].querySelector('.panel'); return [() => box(p), .2 + Math.random() * .6]; }
-function randomSurface() {
-  let n = Math.random() * WEIGHTS.reduce((a, w) => a + w[1], 0);
-  for (const [k, w] of WEIGHTS) if ((n -= w) <= 0) return k === 'bag' ? (document.body.classList.contains('ontable') ? shelfSpot() : frontBag()) : [SURF[k], Math.random()];
-  return [SURF.floor, Math.random()];
+// where to jump next: only places she can really land on (on screen, a free spot, not where she is now), picked by weight.
+// On the shelves every shelf in view is its own option, so she goes up there most. null = nowhere to go, she strolls instead
+const HOP_SHELF = 2; // weight of each shelf in view (the shelves page)
+function randomSurface(cur) {
+  const opts = [], table = document.body.classList.contains('ontable');
+  const add = (f, w) => { const t = f(); if (!t || (cur && (f === cur || (f.g && f.g === cur.g)))) return; // (a fresh shelfSurf(g) is a new function)
+    const fx = safeFx(t, me.w, me.el.offsetHeight, Math.random(), ROOM) ?? safeFx(t, me.w, me.el.offsetHeight, Math.random()); if (fx != null) opts.push([f, fx, w]); };
+  for (const [k, w] of WEIGHTS) {
+    if (k !== 'bag') add(SURF[k], k === 'floor' && table ? 1.5 : w); // the shelves page: back down to the bottom less often
+    else if (table) document.querySelectorAll('#table .glass').forEach(g => add(shelfSurf(g), HOP_SHELF));
+    else add(frontBag()[0], w);
+  }
+  let n = Math.random() * opts.reduce((a, o) => a + o[2], 0);
+  const o = opts.find(o => (n -= o[2]) <= 0); if (!o) return null;
+  // a heavy jump onto a shelf: she lands as near an end as she can, so the shelf tips (sagTick).
+  // All of them except every SAG_SKIP-th one (a light landing in the middle, nothing moves)
+  if (o[0].g && ++sagHops % SAG_SKIP) {
+    const t = o[0](), w = me.w, uOf = fx => (fx * Math.max(0, t.r - t.l - w) + w / 2 + 22) / (t.r - t.l + 44);
+    const ends = [0, 1].map(e => safeFx(t, w, me.el.offsetHeight, e)).filter(f => f != null);
+    if (ends.length) return [o[0], ends.sort((a, b) => Math.abs(uOf(b) - .5) - Math.abs(uOf(a) - .5))[0], 0, true];
+  }
+  return o;
+}
+const SAG_SKIP = 5; let sagHops = 0;
+// stepping stones: on a jump of more than STEP_DY px up or down, STEP_P of the time she touches down on something on the
+// way for a moment (120 ms) and pushes off again: a shelf, a bag's play button, a shelf name, a bottom button.
+// Just a touch, she never sits on a button
+const STEP_DY = 150, STEP_P = .5;
+function stepOn(c, to) {
+  const x0 = c.x + c.w / 2, y0 = c.y, x1 = to.x + c.w / 2, y1 = to.y, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = c.w;
+  const lo = Math.min(y0, y1) + 50, hi = Math.max(y0, y1) - 50, xl = Math.min(x0, x1) - 80, xr = Math.max(x0, x1) + 80;
+  let best = null, bs = Infinity;
+  const add = (surf, cx) => { const t = surf(); if (!t || t.y < lo || t.y > hi) return; const x = Math.max(t.l + w / 2, Math.min(t.r - w / 2, cx ?? (t.l + t.r) / 2));
+    if (x < xl || x > xr || x - w / 2 < 0 || x + w / 2 > innerWidth) return; const sc = Math.abs(t.y - my) + .5 * Math.abs(x - mx); if (sc < bs) { bs = sc; best = { surf, x }; } };
+  if (document.body.classList.contains('ontable')) document.querySelectorAll('#table .glass').forEach(g => add(shelfSurf(g), mx));
+  document.querySelectorAll('#table .splay, #table .sname, #controls button').forEach(el => { // its top, the cat centred on it
+    const f = () => { const b = box(el); return b && { l: (b.l + b.r) / 2 - w / 2, r: (b.l + b.r) / 2 + w / 2, y: b.y }; }; add(f); });
+  if (!best) return null;
+  const t = best.surf(); return { surf: best.surf, fx: fxOf(t, w, best.x - w / 2) };
+}
+// ---- her window: Berlin's weather right now, in pixel art at the cats' pixel size (3 screen px per pixel) ----
+// From Open-Meteo (free, no key; only Kreuzberg's fixed spot is sent, nothing about the visitor). Kept 30 min in localStorage.
+// No answer = a clear sky, day or night by the clock (7:00 to 19:00).
+const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=52.499&longitude=13.403&current=weather_code,is_day,temperature_2m&timezone=Europe%2FBerlin', WX_MS = 30 * 60e3;
+let WX = (() => { try { const w = JSON.parse(localStorage.getItem('wx')); return w && Date.now() - w.t < WX_MS ? w : null; } catch (e) { return null; } })();
+const wxKind = c => c >= 95 ? 'thunder' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 && c <= 82 ? 'rain'
+  : c === 45 || c === 48 ? 'fog' : c === 3 ? 'cloudy' : c === 2 ? 'partly' : 'clear';
+const wxNow = () => { const h = new Date().getHours(); return WX ? { kind: wxKind(WX.code), night: !WX.day, temp: WX.temp } : { kind: 'clear', night: h < 7 || h >= 19, temp: null }; };
+const wetOut = () => ['rain', 'snow', 'thunder'].includes(wxNow().kind);
+const WX_WORDS = { clear: 'clear sky', partly: 'a few clouds', cloudy: 'cloudy', rain: 'raining', thunder: 'thunderstorm', snow: 'snowing', fog: 'foggy' };
+const wxLabel = () => { const w = wxNow(); return `${w.kind === 'clear' && w.night ? 'clear night' : WX_WORDS[w.kind]} in kreuzberg${w.temp != null ? ', ' + w.temp + '°' : ''}`; };
+const fetchWx = () => WX && Date.now() - WX.t < WX_MS ? Promise.resolve(false) : fetch(WX_URL).then(r => r.json()).then(d => { const c = d.current;
+  WX = { t: Date.now(), code: c.weather_code, day: c.is_day, temp: Math.round(c.temperature_2m) }; localStorage.setItem('wx', JSON.stringify(WX)); return true; }).catch(() => false);
+// the drawing: canvas w x h, glass from x0..x1 / y0..y1 (exclusive), a 2 px frame, a cross in the middle, the sill from row `sill` (her feet go there)
+const WIN = { w: 36, h: 32, x0: 3, x1: 33, y0: 2, y1: 27, sill: 27 };
+const SKY = { clear: ['#6fbcf0', '#c4e8fb'], partly: ['#86c6ef', '#cfe9f7'], cloudy: ['#97a3af', '#c6ced6'], rain: ['#5f6b78', '#8995a1'],
+  thunder: ['#3f4755', '#5c6575'], snow: ['#a9b4bf', '#dde3e8'], fog: ['#bcc2c6', '#e0e3e5'] };
+const SKY_N = { clear: ['#0e1236', '#2a336f'], partly: ['#12173a', '#2b3366'], cloudy: ['#1a1f2d', '#2f3646'], rain: ['#161b26', '#2a303e'],
+  thunder: ['#0f121a', '#232937'], snow: ['#252b39', '#3e4656'], fog: ['#262b33', '#3c424b'] };
+// the view: Kreuzberg roofs with chimneys, and the TV tower in the right pane. [x, top row] per column
+const ROOFS = [[3, 21], [4, 21], [5, 19], [6, 21], [7, 21], [8, 23], [9, 23], [10, 22], [11, 22], [12, 23], [13, 20], [14, 20], [15, 20], [16, 20],
+  [19, 22], [20, 22], [21, 22], [22, 24], [23, 24], [24, 24], [25, 24], [26, 22], [27, 23], [28, 23], [29, 23], [30, 21], [31, 21], [32, 21]];
+const LIT = [[4, 23], [6, 25], [11, 24], [14, 22], [15, 25], [20, 24], [24, 25], [31, 23]]; // lit windows at night
+const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const win = { t: 0, acc: 0, parts: [], glass: [], pile: [], clouds: [], bird: null, birdIn: 6000, flash: 0, boltIn: 5000, bolt: null, tw: 0 };
+function winStart() { // (re)set the moving bits for the weather we have
+  const w = wxNow(), R = (a, b) => a + Math.random() * (b - a), { x0, x1, y0, y1 } = WIN;
+  win.w = w; win.parts = []; win.glass = []; win.pile = Array(WIN.w).fill(0); win.flash = 0; win.bolt = null;
+  if (w.kind === 'rain' || w.kind === 'thunder') { for (let i = 0; i < 22; i++) win.parts.push({ x: R(x0, x1 + 8), y: R(y0, y1), v: R(34, 46) });
+    for (let i = 0; i < 3; i++) win.glass.push({ x: Math.floor(R(x0 + 1, x1 - 1)), y: R(y0, y1), v: R(1.5, 4) }); }
+  if (w.kind === 'snow') for (let i = 0; i < 26; i++) win.parts.push({ x: R(x0, x1), y: R(y0, y1), v: R(4, 8), ph: R(0, 6) });
+  const n = { partly: 2, cloudy: 4, rain: 3, thunder: 3, snow: 2, fog: 0, clear: 0 }[w.kind];
+  win.clouds = Array.from({ length: n }, (_, i) => ({ x: x0 + i * (x1 - x0) / n + R(-3, 3), y: w.kind === 'partly' ? R(4, 10) : R(3, 9), w: Math.round(R(7, 11)), v: R(.8, 1.6) }));
+  winDraw();
+}
+function winTick(dt) { // runs with the preview cat; draws at 12 fps so it moves like pixel art
+  if (!$('wincv') || SAG_OFF.matches) return; win.t += dt; win.acc += dt; if (win.acc < 83) return; const s = win.acc / 1000; win.acc = 0;
+  const { kind, night } = win.w, { x0, x1, y0, y1 } = WIN;
+  win.parts.forEach(p => { if (kind === 'snow') { p.y += p.v * s; p.x += Math.sin(win.t / 700 + p.ph) * .12;
+      const c = Math.round(p.x); if (p.y >= y1 - 1 - Math.floor(win.pile[c] || 0)) { if (c >= x0 && c < x1) win.pile[c] = Math.min(3, (win.pile[c] || 0) + .2); p.y = y0 - 1; p.x = x0 + Math.random() * (x1 - x0); } }
+    else { p.y += p.v * s; p.x -= p.v * s * .3; if (p.y > y1) { p.y = y0 - 2; p.x = x0 + Math.random() * (x1 - x0 + 8); } } });
+  win.glass.forEach(g => { g.y += g.v * s; if (g.y > y1) { g.y = y0; g.x = Math.floor(x0 + 1 + Math.random() * (x1 - x0 - 2)); } });
+  win.clouds.forEach(c => { c.x += c.v * s; if (c.x > x1) c.x = x0 - c.w; });
+  if (kind === 'clear' && !night && !win.bird && (win.birdIn -= s * 1000) <= 0) win.bird = { x: x0 - 3, y: 4 + Math.floor(Math.random() * 6) };
+  if (win.bird && (win.bird.x += 7 * s) > x1) { win.bird = null; win.birdIn = 8000 + Math.random() * 9000; }
+  if (kind === 'thunder') { win.flash = Math.max(0, win.flash - s * 1000);
+    if ((win.boltIn -= s * 1000) <= 0) { win.boltIn = 4500 + Math.random() * 5000; win.flash = 260; win.bolt = 6 + Math.floor(Math.random() * 22);
+      if (preview && preview.el.isConnected) { preview.el.classList.remove('poke'); void preview.el.offsetWidth; preview.el.classList.add('poke'); } } } // she jumps a little
+  winDraw();
+}
+function winDraw() {
+  const cv = $('wincv'); if (!cv) return; const x = cv.getContext('2d'), { w: W, h: H, x0, x1, y0, y1, sill } = WIN, { kind, night } = win.w;
+  const px = (a, b, c, al = 1) => { x.globalAlpha = al; x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), 1, 1); }, rect = (a, b, w, h, c, al = 1) => { x.globalAlpha = al; x.fillStyle = c; x.fillRect(a, b, w, h); };
+  x.clearRect(0, 0, W, H); x.save(); x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip();
+  const [top, bot] = (night ? SKY_N : SKY)[kind];
+  for (let b = 0; b < 5; b++) rect(x0, y0 + b * 5, x1 - x0, 5, mixHex(top, bot, b / 4)); // the sky in 5 bands
+  const skyAt = r => mixHex(top, bot, Math.min(4, Math.max(0, Math.floor((r - y0) / 5))) / 4);
+  const disc = (cx, cy, c) => [1, 2, 3, 3, 3, 2, 1].forEach((h, i) => rect(cx - h, cy - 3 + i, 2 * h + 1, 1, typeof c === 'function' ? c(cy - 3 + i) : c));
+  if (kind === 'clear' || kind === 'partly') {
+    if (night) { [[6, 4], [12, 9], [4, 11], [21, 10], [30, 4], [14, 3], [27, 11], [9, 16], [31, 9]].forEach(([a, b], i) =>
+        px(a, b, '#ffffff', SAG_OFF.matches ? .8 : .45 + .55 * Math.abs(Math.sin(win.t / 900 + i * 1.7)))); // stars twinkle one by one
+      disc(23, 6, '#f3edcd'); disc(25, 5, skyAt); } // crescent moon: a disc, cut by the sky
+    else { const sx = 9, sy = 7; disc(sx, sy, '#ffd23e'); px(sx - 1, sy - 1, '#fff3b0');
+      const r = Math.floor(win.t / 600) % 2 ? [[0, -5], [0, 5], [-5, 0], [5, 0]] : [[-4, -4], [4, -4], [-4, 4], [4, 4]]; r.forEach(([a, b]) => px(sx + a, sy + b, '#ffd23e', .9)); } // shimmer
+  }
+  if (win.bird) { const f = Math.floor(win.t / 200) % 2, { x: bx, y: by } = win.bird; px(bx, by + f, '#2b2b2b'); px(bx + 1, by + 1 - f, '#2b2b2b'); px(bx + 2, by + f, '#2b2b2b'); }
+  const cc = night ? (kind === 'partly' ? '#3c4570' : '#3a4152') : { partly: '#ffffff', cloudy: '#e8ecef', rain: '#7c8691', thunder: '#5d6573', snow: '#eef1f3' }[kind];
+  win.clouds.forEach(c => { const a = Math.round(c.x), b = Math.round(c.y), w = c.w; rect(a, b + 1, w, 2, cc); rect(a + 2, b, w - 4, 1, cc); rect(a + Math.floor(w / 3), b - 1, Math.ceil(w / 3), 1, cc); });
+  if (win.bolt != null && win.flash > 120) [[0, 0], [0, 1], [-1, 2], [-1, 3], [0, 4], [1, 5], [0, 6], [0, 7], [-1, 8]].forEach(([a, b]) => px(win.bolt + a, 4 + b, '#fff7c2'));
+  // the roofs and the TV tower, a bit darker than the sky
+  const sil = night ? '#080a14' : mixHex(bot, '#1d2430', kind === 'fog' ? .25 : .5);
+  ROOFS.forEach(([a, t]) => rect(a, t, 1, y1 - t, sil));
+  rect(29, 15, 1, y1 - 15, sil); rect(28, 18, 3, 3, sil); rect(27, 19, 5, 1, sil); // Fernsehturm
+  if (night) { LIT.forEach(([a, b]) => px(a, b, '#ffcf5a')); px(29, 15, '#ff5a4a', .5 + .5 * Math.sin(win.t / 500)); } // lit windows, the red light on top
+  if (kind === 'snow') win.pile.forEach((v, c) => v >= 1 && rect(c, y1 - Math.floor(v), 1, Math.floor(v), '#ffffff'));
+  win.parts.forEach(p => kind === 'snow' ? px(p.x, p.y, '#ffffff', .95) : (px(p.x, p.y, night ? '#7d9cd0' : '#d6e8fa', .85), px(p.x + .3, p.y + 1, night ? '#7d9cd0' : '#d6e8fa', .6)));
+  if (kind === 'fog') { const fc = night ? '#5a6068' : '#f2f4f5'; rect(x0, y0, x1 - x0, y1 - y0, fc, .25); // haze over everything, then soft drifting banks
+    for (let b = 0; b < 3; b++) { const yb = 6 + b * 7, sh = Math.round(Math.sin(win.t / 3000 + b * 2) * 4);
+      for (let c = x0; c < x1; c++) { const e = (c - x0 + sh + b * 5) % 14; rect(c, yb + (e < 7 ? 0 : 1), 1, 2, fc, .45); if ((c + b) % 3 === 0) px(c, yb - 1 + (e < 7 ? 0 : 1), fc, .3); } } }
+  win.glass.forEach(g => { px(g.x, g.y, '#ffffff', .45); px(g.x, g.y - 1, '#ffffff', .2); px(g.x, g.y - 2, '#ffffff', .1); }); // drops running down the glass
+  if (win.flash) rect(x0, y0, x1 - x0, y1 - y0, '#eef2ff', win.flash / 260 * .7);
+  x.restore();
+  // the frame, the cross, the sill: in the ink colour, the sill's top edge lighter, a soft shadow under it
+  const ink = getComputedStyle(cv).color;
+  x.globalAlpha = .88; x.fillStyle = ink; x.fillRect(1, 0, W - 2, 2); x.fillRect(1, 0, 2, sill); x.fillRect(W - 3, 0, 2, sill); x.fillRect(17, 0, 2, sill); x.fillRect(1, 13, W - 2, 2);
+  x.globalAlpha = 1; x.fillRect(0, sill, W, 3); x.globalAlpha = .35; x.fillStyle = '#ffffff'; x.fillRect(0, sill, W, 1);
+  x.globalAlpha = .12; x.fillStyle = '#000'; x.fillRect(1, sill + 3, W - 2, 1); x.globalAlpha = 1;
+}
+// her cushion: pixel art like the window, 30 x 8. Outline in the ink colour, a soft grey fill, a lighter top, a stitched seam
+function bedDraw() {
+  const cv = $('bedcv'); if (!cv) return; const x = cv.getContext('2d'), ink = getComputedStyle(cv).color, r = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
+  x.clearRect(0, 0, 30, 8);
+  [[6, 23], [3, 26], [2, 27], [1, 28], [1, 28], [1, 28], [1, 28]].forEach(([a, b], y) => r(a, y, b - a + 1, 1, y < 3 ? '#f2f1ed' : y > 5 ? '#d6d5d0' : '#e6e5e1')); // fill
+  r(6, 0, 18, 1, ink); r(3, 1, 3, 1, ink); r(24, 1, 3, 1, ink); r(2, 2, 1, 1, ink); r(27, 2, 1, 1, ink); // outline: top curve
+  r(1, 3, 1, 4, ink); r(28, 3, 1, 4, ink); r(1, 7, 28, 1, ink); // sides + bottom
+  for (let c = 5; c < 25; c += 3) r(c, 3, 2, 1, '#b5b4ae'); // the seam
 }
 const sheetOn = () => $('sheet').classList.contains('on');
 const roomFloor = () => { const el = $('room'); if (!el || !roomOn()) return null; const r = el.getBoundingClientRect(); return r.width ? { l: r.left + 4, r: r.right - 4, y: r.bottom - 2 } : null; };
-const stageFloor = () => { const el = $('catstage'); if (!el || !sheetOn()) return null; const r = el.getBoundingClientRect(); return r.width ? { l: r.left + 24, r: r.right - 24, y: r.bottom - 26 } : null; };
+const stageFloor = () => { const el = $('catstage'); if (!el || !sheetOn()) return null; const r = el.getBoundingClientRect(); return r.width ? { l: r.left + 24, r: r.right - 24, y: r.bottom - 3 } : null; }; // she walks on the black line at the bottom
+// her spots at home (the builder stage): the cushion (nap) and the window sill (look around). fy = where her feet go, as a part of the drawing's height
+const homeSpot = (sel, fy) => () => { const st = $('catstage'), el = st && sheetOn() && st.querySelector(sel); if (!el || !preview) return null;
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, w = preview.w; return r.width ? { l: cx - w / 2, r: cx + w / 2, y: r.top + fy * r.height } : null; };
+const stageBed = homeSpot('.hbed', 2.5 / 8), stageSill = homeSpot('.hwin', WIN.sill / WIN.h);
+const sillFits = () => { const s = stageSill(), st = $('catstage'); return s && preview && s.y - preview.el.offsetHeight >= st.getBoundingClientRect().top + 2; };
+const stageUnder = () => { const s = stageSill(), f = stageFloor(); return s && f ? { l: s.l, r: s.r, y: f.y } : null; }; // the floor right under the window
+// where her habit takes her: nap = the cushion, look around = the sill (only if she fits under the top of the room, a big cat looks out from the floor).
+// Rain, snow or thunder in Berlin: whatever her habit, she goes to the window to watch it
+function homeFor(L) {
+  if (wetOut()) return sillFits() ? stageSill : stageUnder;
+  if (L.habit === 'nap') return stageBed;
+  if (L.habit !== 'look around') return null;
+  return sillFits() ? stageSill : null;
+}
 // opts: you (your own cat), host (a function giving the box it lives in, e.g. the back room strip) + floor, preview (the builder's stage)
 class Cat {
   constructor(opts = {}) {
@@ -720,22 +1097,44 @@ class Cat {
     this.sp.play(steps.concat(HABITS[this.look.habit][k] || []));
   }
   setMode(m) { if (m === this.mode) return; this.mode = m; this.el.classList.toggle('run', m === 'run'); if (m !== 'rest') this.hush(); if (m === 'rest') this.rest(); else this.sp.play([[m, Infinity]]); }
-  at(s, fx) { return { x: s.l + fx * Math.max(0, s.r - s.l - this.w), y: s.y }; }
+  at(s, fx) { const x = s.l + fx * Math.max(0, s.r - s.l - this.w); return { x, y: s.y + (s.sag ? s.sag(x + this.w / 2) : 0) }; }
+  // the builder preview, at home: a stroll on the floor, then off to her spot for her habit (cushion, window sill), then down again.
+  // turn = her turn is up; without it (her habit just changed) she goes to the new spot straight away
+  goHome(turn) {
+    if (this.hop || !this.placed) return; const spot = homeFor(this.look);
+    if (!turn) { if (spot && this.surf !== spot) { this.away = true; this.hopTo(spot, .5); } else if (!spot && this.surf !== stageFloor) this.hopTo(stageFloor, Math.random()); return; }
+    if (this.surf !== stageFloor) return this.hopTo(stageFloor, Math.random());
+    if (spot && (this.away = !this.away)) return this.hopTo(spot, .5);
+    this.tfx = Math.random(); this.wait = 3000 + Math.random() * 4000;
+  }
   hopTo(surf, fx) {
     const t = surf(); if (!t) return;
-    if (!this.host) { const f = safeFx(t, this.w, this.el.offsetHeight, fx); if (f == null) return surf !== SURF.floor && this.hopTo(SURF.floor, Math.random()); fx = f; }
+    if (!this.host) { const f = safeFx(t, this.w, this.el.offsetHeight, fx, ROOM) ?? safeFx(t, this.w, this.el.offsetHeight, fx); if (f == null) return surf !== SURF.floor && this.hopTo(SURF.floor, Math.random()); fx = f; }
+    if (surf !== this.surf) this.heavy = false; // set again by the caller for a heavy jump onto a shelf
     const to = this.at(t, fx), dist = Math.hypot(to.x - this.x, to.y - this.y);
     this.hop = { x0: this.x, y0: this.y, surf, fx, t: 0, dur: 450 + Math.min(900, dist * 1.1) };
-    this.setMode('run'); this.el.classList.toggle('flip', to.x < this.x);
+    // a big jump: half the time she pushes off something on the way (a shelf, a play button, a button), like a real cat
+    const st = !this.host && Math.abs(to.y - this.y) > STEP_DY && Math.random() < STEP_P && stepOn(this, to);
+    if (st) { const p = this.at(st.surf(), st.fx); this.hop = { x0: this.x, y0: this.y, surf: st.surf, fx: st.fx, t: 0, dur: 300 + Math.min(500, Math.hypot(p.x - this.x, p.y - this.y) * .9), then: { surf, fx } }; }
+    this.setMode('run'); this.el.classList.toggle('flip', (st ? this.at(st.surf(), st.fx) : to).x < this.x);
   }
   tick(dt) {
     if (this.paused) { this.sp.step(dt); return; }
     if (this.hop) {
       const h = this.hop, t = h.surf(); if (!t) { this.hop = null; this.surf = SURF.floor; return; }
+      if (h.pause != null) { // touched down on a stepping stone: a quick push off, then the second jump
+        const p = this.at(t, h.fx); this.x = p.x; this.y = p.y;
+        if ((h.pause -= dt) <= 0) { const n = h.then, nt = n.surf(); if (!nt) { this.hop = null; this.surf = SURF.floor; return; }
+          const q = this.at(nt, n.fx); this.hop = { x0: this.x, y0: this.y, surf: n.surf, fx: n.fx, t: 0, dur: 300 + Math.min(500, Math.hypot(q.x - this.x, q.y - this.y) * .9) };
+          this.el.classList.toggle('flip', q.x < this.x); }
+        this.sp.step(dt); return this.draw();
+      }
       h.t += dt; const k = Math.min(1, h.t / h.dur), to = this.at(t, h.fx), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       const arc = Math.max(36, Math.abs(to.y - h.y0) * .35) * 4 * k * (1 - k);
       this.x = h.x0 + (to.x - h.x0) * e; this.y = h.y0 + (to.y - h.y0) * e - arc;
-      if (k >= 1) { this.hop = null; this.surf = h.surf; this.fx = this.tfx = h.fx; this.check = 0; this.wait = 6000 + Math.random() * 8000; }
+      if (k >= 1 && h.then) { this.hop = { surf: h.surf, fx: h.fx, pause: 120, then: h.then }; }
+      else if (k >= 1) { this.hop = null; this.surf = h.surf; this.fx = this.tfx = h.fx; this.check = 0; this.wait = 4000 + Math.random() * 5000;
+        if (this.preview && h.surf !== stageFloor) this.wait = 9000 + Math.random() * 5000; } // a good long nap / look out of the window
       this.sp.step(dt); return this.draw();
     }
     const s = this.surf(); if (!s) { if (!this.host) this.hopTo(SURF.floor, Math.random()); return; } // surface left the screen: jump down
@@ -749,14 +1148,19 @@ class Cat {
         if (Math.abs(f - this.fx) * span > 1) { this.hopTo(this.surf, f); return; }
       }
       if (this.wait <= 0) {
-        if (this.host || Math.random() < HOP_STROLL) { // stroll within the free stretch we're on, so we never cross a button
-          if (this.host) this.tfx = Math.random();
-          else { const x = this.at(s, this.fx).x, seg = freeSpots(s, this.w, this.el.offsetHeight).find(([a, b]) => x >= a - 2 && x <= b + 2);
-            if (seg) this.tfx = fxOf(s, this.w, seg[0] + Math.random() * (seg[1] - seg[0])); }
-          this.wait = (this.preview ? 3000 : 4000) + Math.random() * 6000; }
-        else this.hopTo(...randomSurface()); }
+        // stroll within the free stretch we're on, so we never cross a button: a proper walk (at least ~100 px), then a short sit.
+        // No room for that (a shelf, between the play buttons) = she jumps instead
+        const x = this.host ? 0 : this.at(s, this.fx).x, seg = this.host ? null : freeSpots(s, this.w, this.el.offsetHeight, s.shelf ? 4 : ROOM).find(([a, b]) => x >= a - 2 && x <= b + 2);
+        const room = seg && seg[1] - seg[0] >= 80;
+        if (this.host ? Math.random() < 1 : room && Math.random() < HOP_STROLL) {
+          if (this.preview) this.goHome(true);
+          else if (this.host) { this.tfx = Math.random(); this.wait = 4000 + Math.random() * 6000; }
+          else { const far = Math.min(70, (seg[1] - seg[0]) / 2), L = x - far >= seg[0], R = x + far <= seg[1];
+            const goR = L && R ? Math.random() < .5 : R, to = goR ? x + far + Math.random() * (seg[1] - x - far) : seg[0] + Math.random() * (x - far - seg[0]);
+            this.tfx = fxOf(s, this.w, Math.max(x - 180, Math.min(x + 180, to))) /* at most 180 px */; this.wait = 2500 + Math.random() * 3500; } }
+        else { const o = !this.host && randomSurface(this.surf); if (o) { this.hopTo(o[0], o[1]); this.heavy = !!o[3]; } else this.wait = 1500; } }
     } else { this.setMode('walk'); this.el.classList.toggle('flip', d < 0); this.fx += Math.sign(d) * Math.min(Math.abs(d), this.speed * this.pace * dt / 1000) / span; }
-    const p = this.at(s, this.fx); this.x = p.x; this.y = p.y; this.sp.step(dt); this.draw();
+    const p = this.at(s, this.fx); this.x = p.x; this.y = p.y; this.placed = true; this.sp.step(dt); this.draw();
   }
   draw() { // x/y are screen px; cats in a host (back room, builder stage) are placed relative to it
     const h = this.host && this.host(), o = h ? h.getBoundingClientRect() : { left: 0, top: 0 };
@@ -767,11 +1171,10 @@ function popFor(c) {
   if (!c.peer) return;
   const p = $('pop'); cats.forEach(k => k.paused = false); c.paused = true;
   p.innerHTML = `<div><b>${esc(c.name)}</b><small>${c.peer.reg ? 'regular · ' : ''}${c.peer.mix ? 'listening to ' + esc(c.peer.mix) : 'here now'}</small></div>
-    <button class="pill ghost" id="boop">boop</button><button class="pill ghost" id="bean">bean</button><button class="pill" id="ok">message</button>`;
+    <button class="pill ghost" id="bean">throw a bean</button><button class="pill" id="ok">message</button>`;
   p.classList.add('on'); const r = c.el.getBoundingClientRect();
   p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.left + r.width / 2 - p.offsetWidth / 2)) + 'px'; p.style.top = (r.top - p.offsetHeight - 14) + 'px';
   $('ok').onclick = e => { e.stopPropagation(); closePop(); openThread(c.peer); };
-  $('boop').onclick = e => { e.stopPropagation(); closePop(); sendBoop(c.peer, 'boop'); };
   $('bean').onclick = e => { e.stopPropagation(); closePop(); sendBoop(c.peer, 'bean'); };
   p.onclick = e => e.stopPropagation();
 }
@@ -799,12 +1202,19 @@ const HINT_MAX = 5, HINT_GAP = 22000;
 
 // customize your cat (landing page button, or tap your cat). Every tap shows straight away, on the preview and on your cat.
 let preview = null;
+// her home on the sheet: a pixel window with Berlin's weather right now, her portrait in a Frameworks frame, a cushion, a wood floor
+function catHome() {
+  const f = FRAMES.walnut;
+  return `<div class="hwin" role="img" aria-label="${wxLabel()}"><canvas id="wincv" width="${WIN.w}" height="${WIN.h}"></canvas></div>
+    <div class="hpic" style="--fr:url('img/frames/frame-walnut.jpg');--fs:${f.slice}"><canvas id="catpic"></canvas></div>
+    <canvas class="hbed" id="bedcv" width="30" height="8" aria-hidden="true"></canvas>`;
+}
 function catSheet() {
   hit('cat_sheet'); localStorage.setItem('catseen', '1'); me.el.querySelectorAll('.hintb').forEach(b => b.remove());
   const sw = (k, list) => `<div class="swatches" data-k="${k}">${Object.entries(list).map(([n, c]) => `<button data-v="${n}" aria-label="${n}" title="${n}" class="${n === 'auto' ? 'auto' : ''}" style="${c ? '--c:' + c : ''}"></button>`).join('')}</div>`;
   const seg = (k, list) => `<div class="seg" data-k="${k}">${list.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>`;
   sheet(`<div id="catsheet"><h2>Your cat</h2>
-    <div class="catstage" id="catstage"><span class="tag" id="cattag"></span></div>
+    <div class="catstage" id="catstage">${catHome()}<span class="tag" id="cattag"></span></div>
     <div class="namerow"><input class="field" id="nm" maxlength="12" placeholder="give it your name" autocomplete="off"><button class="dice" id="dice">surprise me</button></div>
     <h3>kind</h3>${seg('kind', Object.entries(KINDS))}
     <h3>coat · <span id="coatname"></span></h3><div class="coats" id="coats"></div>
@@ -814,14 +1224,24 @@ function catSheet() {
     <h3>wearing</h3><div class="tiles" data-k="wear">${Object.keys(WEAR).map(w => `<button data-v="${w}"${(WEAR[w] || {}).regular ? ' data-lock' : ''}><canvas></canvas><span>${w}</span></button>`).join('')}</div>
     <h3 id="tinth">wear colour</h3>${sw('tint', COLOURS)}
     <div class="two"><div><h3>size</h3>${seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L']])}</div><div><h3>walk</h3>${seg('pace', [['lazy', 'lazy'], ['normal', 'normal'], ['zoomy', 'zoomy']])}</div></div>
+    <h3>page</h3><div class="seg themeseg" id="theme">${[['light', 'light'], ['dark', 'dark'], ['phone', 'like my phone']].map(([v, l]) => `<button data-t="${v}">${l}</button>`).join('')}</div>
     <div class="catdone"><button class="add" id="catok">done</button></div></div>`);
+  const themeOn = () => $('theme').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === (localStorage.getItem('theme') || 'light')));
+  $('theme').querySelectorAll('button').forEach(b => b.onclick = () => { localStorage.setItem('theme', b.dataset.t); hit('theme', { theme: b.dataset.t }); applyTheme(); themeOn(); });
+  themeOn();
   const box = $('catsheet');
   preview = new Cat({ preview: true, host: () => $('catstage'), floor: stageFloor }); $('catstage').prepend(preview.el);
+  bedDraw(); winStart(); fetchWx().then(fresh => { if (!fresh || !$('wincv')) return; winStart(); $('wincv').parentNode.setAttribute('aria-label', wxLabel()); preview.goHome(); }); // rain = she goes to the window
+  const pic = new Sprite(MYCAT, $('catpic')), sb = box.closest('.sheetbox');
+  // the room stays at the top while you scroll the options; a small shadow once it's pinned
+  sb.onscroll = () => $('catstage') && $('catstage').classList.toggle('stuck', $('catstage').getBoundingClientRect().top <= sb.getBoundingClientRect().top + 1);
+  // every pick: she gives a little hop, so you see it changed
+  const nudge = () => { preview.el.classList.remove('poke'); void preview.el.offsetWidth; preview.el.classList.add('poke'); };
   let built = ''; // which kind the coat tiles + habit chips are made for
   const thumbs = []; // [sprite, look-overrides] so tiles redraw with the current look
   const tap = el => el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
     if ('lock' in b.dataset && !isRegular()) return toast(`regulars only · check in at the counter ${REGULAR_AT} times`);
-    MYCAT[b.parentNode.dataset.k] = b.dataset.v; show(); });
+    MYCAT[b.parentNode.dataset.k] = b.dataset.v; show(); nudge(); if (b.parentNode.dataset.k === 'habit' || b.parentNode.dataset.k === 'size') preview.goHome(); });
   const show = () => {
     fixLook(MYCAT); localStorage.setItem('mycat', JSON.stringify(MYCAT)); myName = MYCAT.name; me.dress(); preview.setLook(MYCAT);
     if (built !== MYCAT.kind) { built = MYCAT.kind; thumbs.length = 0;
@@ -831,7 +1251,7 @@ function catSheet() {
       $('coats').querySelectorAll('button').forEach(b => thumbs.push([new Sprite(MYCAT, b.querySelector('canvas')), { coat: b.dataset.v, wear: 'none' }]));
       box.querySelectorAll('.tiles button').forEach(b => thumbs.push([new Sprite(MYCAT, b.querySelector('canvas')), { wear: b.dataset.v }]));      const on = $('coats').querySelector(`[data-v="${MYCAT.coat}"]`); if (on) $('coats').scrollLeft = on.offsetLeft - 20; // show your coat
     }
-    thumbs.forEach(([s, o]) => { s.setLook({ ...MYCAT, ...o }); s.still(); });
+    thumbs.forEach(([s, o]) => { s.setLook({ ...MYCAT, ...o }); s.still(); }); pic.setLook({ ...MYCAT }); pic.still();
     $('cattag').textContent = MYCAT.name; $('coatname').textContent = coatName(MYCAT.kind, MYCAT.coat);
     box.style.setProperty('--cs', SIZES[MYCAT.size]);
     box.querySelectorAll('[data-k] [data-v]').forEach(b => b.classList.toggle('on', MYCAT[b.parentNode.dataset.k] === b.dataset.v));
@@ -845,15 +1265,16 @@ function catSheet() {
   $('nm').oninput = () => { MYCAT.name = $('nm').value.replace(/[<>"&]/g, '').trim().toLowerCase().slice(0, 12) || 'you'; show(); };
   box.querySelectorAll('.seg, .swatches, .tiles').forEach(tap);
   box.querySelectorAll('[data-mark]').forEach(b => b.onclick = () => { const m = b.dataset.mark;
-    MYCAT.marks = MYCAT.marks.includes(m) ? MYCAT.marks.filter(x => x !== m) : [...MYCAT.marks, m]; show(); });
-  $('dice').onclick = () => { Object.assign(MYCAT, randomLook(), { name: MYCAT.name, size: pickOne(SIZES), pace: pickOne(PACES) }); show(); };
+    MYCAT.marks = MYCAT.marks.includes(m) ? MYCAT.marks.filter(x => x !== m) : [...MYCAT.marks, m]; show(); nudge(); });
+  $('dice').onclick = () => { Object.assign(MYCAT, randomLook(), { name: MYCAT.name, size: pickOne(SIZES), pace: pickOne(PACES) }); show(); nudge(); };
   $('catok').onclick = () => $('sheet').classList.remove('on');
   show();
 }
 let last = performance.now(); (function loop(t) {
-  const dt = Math.min(60, t - last); last = t; inkNow(); if (!roomOn() && !galOn()) me.tick(dt);
+  const dt = Math.min(60, t - last); last = t; inkNow(); if (!roomOn() && !galOn()) me.tick(dt); sagTick(dt);
+  me.el.classList.toggle('ground', !me.hop && me.surf === SURF.floor && document.body.classList.contains('ontable')); // on the ticker: no name tag over its text
   if (roomFloor()) roomCats.forEach(c => c.tick(dt));
-  if (preview && stageFloor() && preview.el.isConnected) preview.tick(dt);
+  if (preview && stageFloor() && preview.el.isConnected) { preview.tick(dt); winTick(dt); }
   requestAnimationFrame(loop);
 })(last);
 
@@ -870,7 +1291,7 @@ build();
 
 // ---------- loading screen (#loader in index.html): Hoa's sticker cat draws itself while the page loads ----------
 // stays until the page has loaded and the cat is drawn (LOADER_MS), at most 6 s; a tap skips it
-const LOADER_MS = 3000;
+const LOADER_MS = 2000;
 (function loader() {
   const el = $('loader'); if (!el) return;
   let ready = false, shown = false, gone = false;

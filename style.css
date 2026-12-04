@@ -2,7 +2,7 @@
   --bg:#F7F7F5; --ink:#111; --paper:#fff; /* paper = text on black things */ --mute:#8A8A86; --pill:#EDEDEB; --line:#C9C9C5;
   --ui:'DM Sans',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace; --menu:'Anton',Impact,sans-serif; --logo:'Amatic SC',cursive;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
-  --top:170px; /* height of the header on mobile */ --tk:26px; /* height of the ticker strip at the bottom (plus the safe area under it) */
+  --top:159px; /* height of the header on mobile (chips 16 px above the rating line, Dec 2026) */ --mh:70px; /* menu line height */ --io:0px; /* intro video still showing (introOffset() in app.js) */ --tk:26px; /* height of the ticker strip at the bottom (plus the safe area under it) */
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);color:var(--ink);font:400 14px/1.35 var(--ui);overflow:hidden}
@@ -19,12 +19,14 @@ a{color:inherit;text-decoration:none}
 .words.more-r{-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
 .words.more-l{-webkit-mask:linear-gradient(270deg,#000 88%,transparent);mask:linear-gradient(270deg,#000 88%,transparent)}
 .words.more-l.more-r{-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 88%,transparent)}
-.w{flex:none;font:400 min(40px,6.8vw)/1 var(--menu);text-transform:uppercase;white-space:nowrap;padding:4px 6px 2px;position:relative}
+.w{flex:none;font:400 var(--wfs,min(40px,6.8vw))/1 var(--menu);text-transform:uppercase;white-space:nowrap;padding:4px 6px 2px;position:relative}
 .w.on{background:var(--ink);color:var(--paper)}
 .desk{display:none}
 .row2{display:flex;flex-direction:column;gap:10px;padding:10px 16px 6px}
 /* ticker: a thin full-width strip along the bottom edge */
 .ticker{position:fixed;left:0;right:0;bottom:0;z-index:16;height:calc(var(--tk) + var(--sab));padding:8px 0 var(--sab);background:var(--ink);color:var(--paper);overflow:hidden;white-space:nowrap;font:500 10px/1 var(--mono);transition:background-color .35s,color .35s}
+body.tkwait .ticker{opacity:0;visibility:hidden} /* landing: no ticker while the intro video shows (introOffset() in app.js); the strip keeps its place so the cats' ground doesn't move */
+.ticker{transition:background-color .35s,color .35s,opacity .4s,visibility .4s}
 .ticker span{display:inline-block;padding-left:14px;animation:tick var(--tickdur,120s) linear infinite}
 @keyframes tick{to{transform:translateX(-50%)}}
 .searchwrap{display:flex;gap:8px;align-items:center}
@@ -38,6 +40,12 @@ a{color:inherit;text-decoration:none}
 .origins[hidden]{display:none}
 .origins button{height:34px;border-radius:17px;background:var(--pill);padding:0 13px;font-weight:500;flex:none;white-space:nowrap}
 .origins button.on{background:var(--ink);color:var(--paper)}
+.origins button i{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 6px 1px -2px;vertical-align:middle}
+.origins button.on i{box-shadow:0 0 0 1.5px var(--paper)}
+.origins button.none{opacity:.35}
+/* the group labels in the chip row (COUNTRY, PROCESS): a thin line before them so the groups read apart */
+.origins .glab{flex:none;align-self:center;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding:0 2px 0 12px;margin-left:4px;border-left:1px solid var(--line);line-height:22px}
+.chip[hidden]{display:none}
 .chip{height:34px;border-radius:17px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:6px;padding:0 13px 0 11px;font-weight:500;flex:none;margin-left:auto}
 #back[hidden]{display:none}
 #back{display:grid;place-items:center;width:28px;height:28px;margin-left:-4px}
@@ -77,16 +85,44 @@ body:not(.coffees) .persp{top:6px}
 .panel::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--shade,0);pointer-events:none}
 
 /* 'all' = the shelves (drawTable in app.js). the coverflow hides
-   --bh = bag size: 3 bags fill the width of a shelf (screen minus 20 px each side, minus two 16 px gaps) */
-:root{--bh:calc((100vw - 72px) / 3)}
+   --bh = bag size: 2½ bags across (20 px in from the left, two 16 px gaps, the half bag cut by the screen edge) */
+:root{--bh:calc((100vw - 52px) / 2.5)} /* 2 bags + half of the next: the half bag says 'swipe' (Remon, Dec 2026) */
 /* spacing on the shelves: 8 px steps (8 · 16 · 24 · 32) */
-.table{display:none;position:fixed;left:0;right:0;top:calc(var(--top) + var(--sat) - 40px);bottom:calc(var(--sb,130px) + 56px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:16px 20px 32px;-webkit-mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 32px),transparent);mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 32px),transparent)}
+.table{display:none;position:fixed;left:0;right:0;top:calc(var(--top) + var(--sat) + 14px);bottom:calc(var(--sb,130px) + 56px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:16px 20px 32px}
 .table::-webkit-scrollbar{display:none}
+/* intro video on top of the shelves, running up behind the menu (see-through, white words while it's under it): full width, square, text on a dark fade at the bottom.
+   The chips, rating and view switch (a band of --top + 16 - --mh) sit under it and ride up with it (--io), then stay under the menu */
+/* the shelves run down to the ticker; the buttons + your cat float over them, the shelves fade out behind the buttons */
+body.ontable .table{bottom:calc(var(--tk) + var(--sab));padding-bottom:calc(var(--sb,130px) + 8px)}
+body.hasintro .table{top:0;padding-top:0}
+body.tkwait.ontable .table{bottom:var(--sab)} /* no ticker yet: the shelves run to the bottom edge */
+body.hasintro .top{background:linear-gradient(var(--bg),var(--bg)) top/100% calc(var(--sat) + var(--mh)) no-repeat}
+/* while the video is under the menu: no menu background, white words (current page = white box) */
+body.overvid:not(.inroom):not(.ingallery) .top{background:none}
+body.overvid:not(.inroom):not(.ingallery) .menuline{--ink:#fff;--paper:#111;color:#fff}
+body.hasintro .row2{background:var(--bg);transform:translateY(var(--io))}
+body.hasintro .viewsw{transform:translateY(var(--iu))} /* scrolls away with the shelves, under the chips */
+body.hasintro #rating{display:none} /* it's in the video */
+.intro .irate{position:static;height:44px;margin:2px 0 -12px;color:#fff;font-size:13px;gap:8px;width:max-content}
+.intro .irate .stars{zoom:1.3}
+.intro .irate>span:not(.stars){color:rgba(255,255,255,.9);text-decoration-color:rgba(255,255,255,.4)}
+.intro .irate .stars .bg{opacity:.35}
+body.hasintro .intro{margin:0 -20px calc(var(--top) - 6px - var(--mh))}
+.intro{position:relative;margin:-16px -20px 40px;height:calc(min(100vw,37vh) + var(--mh) + var(--sat));overflow:hidden;background:#111;color:#fff}
+.intro video{display:block;width:100%;height:100%;object-fit:cover}
+/* a black fade at the top of the video so the white menu words read (eased stops, no hard edge) */
+.intro::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--mh) + var(--sat) + 72px);z-index:1;pointer-events:none;
+  background:linear-gradient(rgba(0,0,0,.75),rgba(0,0,0,.6) 35%,rgba(0,0,0,.32) 65%,rgba(0,0,0,.1) 88%,transparent)}
+.intro figcaption{position:absolute;left:0;right:0;bottom:0;padding:72px 20px 20px;z-index:1;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.intro small{display:block;font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#fff;margin-bottom:8px}
+.intro figcaption>b{display:block;font:400 min(48px,12vw)/.95 var(--menu);text-transform:uppercase;color:#fff;text-wrap:balance}
 body.ontable .table{display:block}
 body.ontable .stage,body.ontable .selhead{display:none}
-.shead{font:500 10px/32px var(--mono);height:32px;margin:0 168px 24px 0;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* swipe view on the roasters page: the cards start below the rating + switch line, with room for "on the shelves" above them */
+body:not(.ontable):not(.coffees) .stage{top:calc(var(--top) + var(--sat) + 48px)}
 /* each roaster = a shelf: name + count + ‹ ›, then the bags (name over each), a tinted acrylic ledge over their lower part */
 .shelf{position:relative;margin:0 0 24px}
+.shead{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:-8px 0 16px} /* "what's on the shelf right now", over the first shelf */
 .shelf header{display:flex;align-items:center;gap:8px;height:28px;margin-bottom:32px} /* room above the bags (Remon) */
 .sname{font:400 24px/1 var(--menu);text-transform:uppercase;color:var(--ink);text-align:left;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
 .sname span{display:grid;opacity:.45}
@@ -95,14 +131,32 @@ body.ontable .stage,body.ontable .selhead{display:none}
 .sarr{width:28px;height:28px;display:grid;place-items:center;color:var(--ink);transition:opacity .2s}
 .sarr:last-child{margin-right:-8px}
 .sarr:disabled{opacity:.2}
+.sarr[hidden]{display:none}
+@media (max-width:899px){.scount,.sarr{display:none!important}} /* phones swipe the row: just the roaster's name on top */
 .srow{display:flex;gap:16px;overflow-x:auto;margin:0 -20px;padding:0 20px 24px;scrollbar-width:none;overscroll-behavior-x:contain}
 .srow::-webkit-scrollbar{display:none}
 .srow::after{content:'';flex:0 0 4px}
-.sitem{flex:0 0 var(--bh);width:var(--bh);min-width:0;display:flex;flex-direction:column;text-align:left;color:var(--ink);transition:transform .2s}
-.sitem:active{transform:scale(.96)}
+.sitem{flex:0 0 var(--bh);width:var(--bh);min-width:0;position:relative}
+.sopen{display:block;width:100%;color:var(--ink);transition:transform .2s}
+.sopen:active{transform:scale(.96)}
+/* play on each bag: a small see-through button in the bottom-right corner of the bag (off the label), icon only, so the bag stays the main thing.
+   tap = the coffee's page + its music. the one playing turns black */
+/* "open" on each bag, bottom right (off the label): small frosted pill, the tap area is 44 px */
+.splay{position:absolute;z-index:2;right:6px;top:calc(var(--bh) - 34px);height:28px;padding:0 11px;border-radius:14px;
+  font:600 11px var(--ui);background:rgba(255,255,255,.7);color:#111;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 0 0 1px rgba(255,255,255,.4);transition:transform .15s,background .2s}
+.splay::before{content:'';position:absolute;inset:-8px -6px}
+.splay:active{transform:scale(.94);background:rgba(255,255,255,.9)}
 .sbag{display:block;height:var(--bh);background:#fff center/cover no-repeat;box-shadow:0 6px 14px -8px rgba(0,0,0,.35)}
+/* label cards (Liquid Dream): the art, and under it the name + notes, like their real cards */
+.sbag.lbl{display:flex;flex-direction:column;padding:7px 7px 8px;text-align:left;color:#111}
+.sbag.lbl i{flex:1;min-height:0;background:center/cover no-repeat}
+.sbag.lbl b{font:600 11px/1.2 var(--ui);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbag.lbl small{font:500 9px/1.2 var(--mono);text-transform:uppercase;color:#6b6b66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sitem:has(.lbl) .splay{top:calc(var(--bh) - 72px);right:13px} /* on the art, not over the words */
 .sbag.cut{background-color:transparent;background-size:auto 100%;background-position:center bottom;box-shadow:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.2))} /* cut-outs stand on the shelf, all the same height, no white box */
-.swrap{position:relative}
+.swrap{position:relative;transform-origin:50% calc(var(--bh) - 6px)} /* sags under your cat: translate + rotate from sagTick() in app.js */
+.swrap .sitem{translate:var(--sl,0) 0} /* the bags slide down towards her */
 /* the glass: a front face over the bottom third of the bags (bag = 0..--bh in the row) and a lighter 6 px top edge,
    so it reads as a thick sheet of acrylic. your cat walks on that top edge (shelfSurf in app.js) */
 .glass{position:absolute;left:-8px;right:-8px;top:calc(var(--bh) * .69);height:calc(var(--bh) * .42);pointer-events:none;border-radius:6px;
@@ -112,16 +166,44 @@ body.ontable .stage,body.ontable .selhead{display:none}
 .glass i{position:absolute;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#fff,#bdbdb8 45%,#7d7d78);box-shadow:0 1px 1px rgba(0,0,0,.25)}
 .glass i:first-child{left:12px}.glass i:last-child{right:12px}
+/* wooden shelves (SHELF_WOOD in data.js): a plank of Frameworks frame wood the bags stand on. just the wood: no shading, no shadow (Remon) */
+.table.wood .glass{top:calc(var(--bh) - 6px);height:24px;border:0;border-radius:2px;-webkit-backdrop-filter:none;backdrop-filter:none;
+  background:var(--plank) 0 0/auto 100% repeat-x;box-shadow:none}
+.table.wood .glass i{display:none}
+.table.wood .srow{padding-bottom:32px}
 /* shelves slide in one after another when you tap 'all' */
 .table.deal .shelf{animation:deal .5s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i) * 50ms)}
 @keyframes deal{from{opacity:0;transform:translateY(24px)}}
 @media (prefers-reduced-motion:reduce){.table.deal .shelf{animation:none}}
 .srow .sitem:last-child{margin-right:0}
-@media (min-width:900px){.table{top:calc(var(--top) + var(--sat))}:root{--bh:144px}.sname{font-size:32px}}
+/* more bags than fit: the plank runs off the right edge of the screen, so the shelf reads as going on (swipe for more) */
+.table.wood .shelf.more .glass{right:-20px;border-radius:2px 0 0 2px}
+/* a roaster with one coffee: a shelf tag stands on the plank next to the bag (shelfTag in app.js), like the card on a shop shelf */
+.stag{flex:1;min-width:0;align-self:flex-end;margin-bottom:6px;padding:12px 12px 10px;text-align:left;color:var(--ink);background:#fff;
+  border-radius:4px;box-shadow:0 6px 14px -8px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:6px;transition:transform .2s}
+.stag:active{transform:scale(.97)}
+body.dark .stag{background:#1C1C1C}
+.stag b{font:600 14px/1.2 var(--ui);overflow-wrap:anywhere}
+.stag em{font-style:normal;font-weight:400;color:var(--mute)}
+.stag small{font:400 10px/1.3 var(--mono);color:var(--mute);text-transform:lowercase}
+.tnotes{display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.25}
+.tnotes span{display:flex;align-items:center;gap:6px}
+.tnotes i{flex:0 0 6px;height:6px;border-radius:50%}
+.tprice{font:400 11px/1 var(--mono);margin-top:2px}
+.shelf.one .srow{overflow:visible} /* nothing to swipe; keeps the tag's shadow */
+.shelf.one .srow::after{display:none}
+@media (min-width:900px){:root{--bh:144px}.sname{font-size:32px}}
 .inroom .table{display:none!important}
 
 /* ---------- cats ---------- */
 .street{position:fixed;inset:0;z-index:25;pointer-events:none}
+/* other people's cats (room.js): see-through, standing on the ticker, behind the buttons + card (z 15) so they never block a tap */
+.peeks{position:fixed;left:0;right:0;bottom:calc(var(--tk) + var(--sab));height:120px;z-index:14;overflow:hidden;pointer-events:none;transition:bottom .4s}
+body.tkwait .peeks{opacity:0;visibility:hidden} /* they come with the ticker (landing: not on the first screen) */
+.peeks{transition:bottom .4s,opacity .4s,visibility .4s}
+.peeks .cat{opacity:0;transition:opacity .6s}.peeks .cat.in{opacity:.5}
+.peeks .cat .tag,.peeks .cat::before{display:none}
+.cat.ground .tag{display:none}
 .cat{position:absolute;left:0;top:0;--k:2;width:calc(var(--cw,35) * var(--k) * var(--cs,1) * 1px);height:calc(var(--ch,28) * var(--k) * var(--cs,1) * 1px);pointer-events:auto;cursor:pointer;will-change:transform;color:var(--ink)}
 /* pixel cats: drawn on a canvas at sprite size (img/cats/), scaled up with hard pixels. --k = screen px per sprite px */
 .cat canvas,.coats canvas,.tiles canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
@@ -129,7 +211,7 @@ body.ontable .stage,body.ontable .selhead{display:none}
 .cat.flip>canvas:first-child,.cat .meow.flip{transform:scaleX(-1)}
 .cat .meow{position:absolute;pointer-events:none}
 /* the black coffee pages: a thin light edge so dark coats don't vanish */
-.coffees .cat>canvas:first-child{filter:drop-shadow(0 0 1px rgba(255,255,255,.6))}
+.coffees .cat>canvas:first-child,.dark .cat>canvas:first-child{filter:drop-shadow(0 0 1px rgba(255,255,255,.6))}
 /* music on: your cat bops (about 120 bpm), sitting too */
 .cat.tuned>canvas:first-child{animation:bop .25s ease-in-out infinite alternate;animation-delay:var(--bopd,0s)} /* --bopd: same clock for every cat, so they bop together */
 .cat.tuned.run>canvas:first-child{animation:none}
@@ -146,7 +228,35 @@ body.ontable .stage,body.ontable .selhead{display:none}
 /* 'all' on: shelves / swipe switch, top right just under the chips (in line with the "on the shelves" label) */
 .viewsw{position:fixed;right:20px;top:calc(var(--top) + var(--sat) - 24px);z-index:6;display:flex;gap:2px;padding:2px;border-radius:16px;background:var(--pill)}
 .viewsw[hidden]{display:none}
-.viewsw button{height:28px;padding:0 10px;border-radius:14px;display:flex;align-items:center;gap:6px;font:500 11px var(--ui);color:var(--mute)}
+/* shelves: "now playing" pill bottom left (listen / mixtape + why, tap = stop) + your cat bottom right */
+.crow.corners{width:calc(100vw - 40px);justify-content:space-between;position:relative;pointer-events:none}
+.crow.corners>*{pointer-events:auto}
+.snd{height:44px;max-width:calc(100% - 136px);min-width:0;border-radius:22px;padding:0 18px 0 16px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:9px;text-align:left;transition:background .2s,color .2s}
+.snd>span{min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.snd b{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snd small{font:500 10px var(--mono);opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snd.on{background:var(--ink);color:var(--paper)}
+/* customize your cat: a pill with a small pixel cat icon + "dress up" (a bare cat-face circle read as chat or cookies) */
+.dressp{height:44px;border-radius:22px;padding:0 18px 0 16px;background:var(--pill);color:var(--ink);font-weight:600;font-size:13px;display:flex;align-items:center;gap:9px;white-space:nowrap;flex:none}
+.snd.wait .eq{animation:blink 1s ease-in-out infinite}
+/* the Google rating: left of the view switch, same line. Black stars (no yellow: black and white UI) */
+.rating{position:fixed;left:20px;top:calc(var(--top) + var(--sat) - 24px);height:32px;z-index:6;display:flex;align-items:center;gap:6px;font:500 10px var(--mono);color:var(--ink);white-space:nowrap}
+.rating[hidden]{display:none}
+.rating b{font-weight:500}
+.rating>span:not(.stars){color:var(--mute);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(0,0,0,.25)} /* underlined: it's a link */
+.rating .stars{position:relative;display:block;width:50px;height:10px;flex:none}
+.rating .stars svg{display:block;fill:currentColor}
+.rating .stars .bg{opacity:.2}
+.rating .go{display:block;flex:none;margin-left:-2px;opacity:.6} /* ↗: tap opens google maps */
+.rating .stars>span{position:absolute;left:0;top:0;height:10px;overflow:hidden}
+.rating.off{display:none}
+/* while a filter is on: what's picked + coffee count, and a clear button. Same spot as the rating */
+.fsum{position:fixed;left:20px;top:calc(var(--top) + var(--sat) - 24px);height:32px;z-index:6;display:flex;align-items:center;gap:8px;font:500 10px var(--mono);color:var(--mute);white-space:nowrap;max-width:calc(100vw - 210px)}
+.fsum[hidden]{display:none}
+.fsum b{font:500 12px var(--ui);color:var(--ink);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fsum button{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--pill)}
+.inroom .rating,.ingallery .rating,.coffees .rating,.inroom .fsum,.ingallery .fsum,.coffees .fsum{display:none!important}
+.viewsw button{height:28px;padding:0 9px;border-radius:14px;display:flex;align-items:center;gap:5px;font:500 11px var(--ui);color:var(--mute)}
 .viewsw button.on{background:var(--ink);color:var(--paper)}
 .inroom .viewsw,.ingallery .viewsw,.coffees .viewsw{display:none!important}
 /* loading screen: black, Hoa's sticker cat (img/cat.png, used as a mask so it's white) draws itself left to right, then one line about what this is */
@@ -154,11 +264,8 @@ body.ontable .stage,body.ontable .selhead{display:none}
 .loader.out{opacity:0;pointer-events:none}
 .loader .logo{width:min(230px,60vw);aspect-ratio:288/133;background:#fff;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat;animation:draw 1.6s .1s cubic-bezier(.5,0,.3,1) both}
 @keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-.loader p{font:500 15px/1.45 var(--ui);color:rgba(255,255,255,.75);max-width:320px;text-wrap:balance;animation:fadein .5s .1s both}
-.loader b{display:block;font:600 22px/1.2 var(--ui);color:#fff;margin-bottom:8px}
-.loader small{display:block;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.45);margin-bottom:8px}
 @keyframes fadein{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.loader .logo,.loader p{animation:none}}
+@media (prefers-reduced-motion:reduce){.loader .logo{animation:none}}
 /* the line above the music button: says the music matches the coffee. Two lines tall, so the buttons don't jump when it changes */
 .hint{height:2.9em;max-width:270px;display:flex;align-items:flex-end;justify-content:center;text-align:center;font:500 11px/1.45 var(--mono);color:var(--mute);margin:18px 0 8px} /* top margin: room for your cat's name tag */
 /* roasters view: "customize your cat" sits under the radio, out of the way of the music controls. A small pill with a cat face, so people find it */
@@ -238,10 +345,24 @@ body.ontable .stage,body.ontable .selhead{display:none}
 .chips button{height:34px;border-radius:17px;background:var(--pill);padding:0 14px;font-weight:500}
 .chips button.on{background:var(--ink);color:var(--paper)}
 /* your cat sheet */
-.catstage{position:relative;height:150px;margin:0 -20px 14px;overflow:hidden;background:radial-gradient(60% 90% at 50% 100%,color-mix(in srgb,var(--ink) 7%,transparent),transparent 70%)}
-.catstage .cat{--k:3;cursor:default}.catstage .cat .tag{display:none}.catstage .cat::before{display:none}
-.catstage::after{content:"";position:absolute;left:20px;right:20px;bottom:26px;height:1.5px;background:var(--ink);opacity:.15}
-.catstage .tag{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:600 11px var(--ui);padding:2px 9px;border-radius:9px;white-space:nowrap}
+.catstage{position:sticky;top:-20px;z-index:3;height:142px;margin:0 -20px 14px;overflow:hidden;color:var(--ink);
+  background:radial-gradient(60% 90% at 50% 100%,color-mix(in srgb,var(--ink) 6%,transparent),transparent 70%),var(--bg);transition:box-shadow .2s}
+.catstage.stuck{box-shadow:0 10px 14px -12px rgba(0,0,0,.35)}
+.catstage .cat{--k:3;cursor:default;z-index:2}.catstage .cat .tag{display:none}.catstage .cat::before{display:none}
+/* her home: line drawings in the ink colour; colour from the Frameworks wood (portrait frame) and the sky in her window; window + cushion are pixel art, the floor is a black line */
+.catstage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ink)} /* the line she walks on: one pixel (3 px), in the ink colour */
+.catstage svg{position:absolute;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;opacity:.45}
+/* her window: pixel art (36 x 32 at 3 px a pixel, like the cats) with Berlin's weather right now, drawn by winDraw() in app.js */
+.hwin{position:absolute;left:24px;top:6px;width:108px;height:96px}
+.hwin canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.hbed{position:absolute;right:44px;bottom:3px;width:90px;height:24px;image-rendering:pixelated} /* her cushion, pixel art (bedDraw() in app.js) */
+.hpic{position:absolute;right:48px;top:8px;padding:5px 6px 6px;background:#F1ECE2;border:7px solid #6b5a4a;border-image:var(--fr) var(--fs) stretch;
+  box-shadow:-2px 5px 10px -5px rgba(0,0,0,.4)}
+.hpic canvas{display:block;height:40px;width:auto;transform:scaleX(-1);image-rendering:pixelated}
+.cat.poke>canvas:first-child{animation:poke .42s ease-out;transform-origin:50% 100%}
+@keyframes poke{0%{translate:0 0;scale:1 1}30%{translate:0 -10px;scale:.94 1.08}60%{translate:0 0;scale:1.08 .92}100%{translate:0 0;scale:1 1}}
+@media (prefers-reduced-motion:reduce){.cat.poke>canvas:first-child{animation:none}}
+.catstage .tag{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:600 11px var(--ui);padding:2px 9px;border-radius:9px;white-space:nowrap;z-index:2}
 .namerow{display:flex;gap:8px}
 .field{flex:1;min-width:0;height:44px;border-radius:22px;border:1.5px solid var(--line);padding:0 16px;font:14px var(--ui);background:#fff;outline:0}
 .field:focus{border-color:var(--ink)}
@@ -271,14 +392,14 @@ body.ontable .stage,body.ontable .selhead{display:none}
 /* ---------- back room (room.js): its own page under the menu line ---------- */
 .page{position:fixed;inset:0;z-index:18;display:none;overflow-y:auto;background:var(--bg);padding:calc(78px + var(--sat)) 20px calc(24px + var(--sab))}
 .inroom #backroom,.ingallery #gallery{display:block}
-.inroom .row2,.inroom .stage,.inroom .selhead,.inroom .street,.inroom .controls,.inroom .card,.inroom .ticker{display:none}
-.ingallery .row2,.ingallery .stage,.ingallery .selhead,.ingallery .street,.ingallery .controls,.ingallery .card,.ingallery .ticker,.ingallery .table{display:none!important}
+.inroom .row2,.inroom .stage,.inroom .selhead,.inroom .street,.inroom .controls,.inroom .card,.inroom .ticker,.inroom .peeks{display:none}
+.ingallery .row2,.ingallery .stage,.ingallery .selhead,.ingallery .street,.ingallery .controls,.ingallery .card,.ingallery .ticker,.ingallery .table,.ingallery .peeks{display:none!important}
 #br{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 #br #brbody{flex:1;display:flex;flex-direction:column}
 #br .chat{flex:1;justify-content:flex-end}
 .w.dot::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
 .brtabs{margin-bottom:14px}
-.brtabs button{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px}
+.brtabs button{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 4px;font-size:12px;min-width:0}
 .brtabs i{display:none;font:500 9px/16px var(--mono);font-style:normal;min-width:16px;height:16px;border-radius:8px;padding:0 4px;background:var(--ink);color:var(--paper)}
 .brtabs i.on{display:inline-block}
 .brtabs button.on i{background:var(--paper);color:var(--ink)}
@@ -342,25 +463,46 @@ select.field{flex:none;height:44px;min-height:44px;font:14px var(--ui);appearanc
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- inside a roaster: the page turns black ---------- */
-body.coffees{--bg:#000;--ink:#F7F7F5;--paper:#000;--mute:#8A8A86;--pill:#1C1C1C;--line:#3A3A38}
-body.coffees.ingallery,body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#C9C9C5}
+body.coffees,body.dark{--bg:#000;--ink:#F7F7F5;--paper:#000;--mute:#8A8A86;--pill:#1C1C1C;--line:#3A3A38} /* dark = dark mode (picked in the cat sheet, applyTheme() in app.js) */
+body.coffees.inroom,body.dark.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#C9C9C5}
+/* the gallery has its own wall (Remon, Dec 2026): black by default, the visitor can switch (GALLERY_WALLS in data.js, galWall() in
+   gallery.js sets --gal = colour, --gal-ink = text, --gal-wall = photo or none on body). a photo wall scrolls with the photos
+   (background-attachment local, the image is the photo + a mirrored copy so it repeats without a seam) and the menu bar + chips
+   turn to frosted glass over it (body.galphoto), so there are no flat bands across it */
+body.ingallery{--bg:var(--gal,#000);--ink:var(--gal-ink,#F7F7F5);--paper:var(--gal,#000);--mute:color-mix(in srgb,var(--ink) 62%,var(--bg));
+  --pill:color-mix(in srgb,var(--ink) 12%,var(--bg));--line:color-mix(in srgb,var(--ink) 22%,var(--bg))}
+body.ingallery #gallery{background:var(--gal-wall,none) top center/100% auto repeat-y local,var(--bg)}
+body.ingallery.galphoto .top,body.ingallery.galphoto .gfil{background:color-mix(in srgb,var(--bg) 45%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1)}
+/* the wall switch: small round swatches under the intro */
+.gwall{display:flex;align-items:center;gap:10px;padding:0 var(--gx) 22px;font:500 10px var(--mono);color:var(--ink)}
+.gwall button{width:22px;height:22px;border-radius:50%;background:var(--sw) center/cover;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 35%,transparent)}
+.gwall button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+/* small captions get lost on a textured wall: full ink there */
+body.ingallery .gf figcaption,body.ingallery .gch span{color:var(--ink)}
+
 .coffees .cb{background:rgba(255,255,255,.12);box-shadow:none}
 .coffees .card{background:rgba(20,20,20,.75);border-color:rgba(255,255,255,.1);box-shadow:none}
 /* bags blend into the black: cut-outs (img/bags/cut/, white removed) sit straight on it, full photos fade out at the edges */
 .coffees .panel{background-color:transparent;border-radius:0}
 .coffees .panel:not(.cut){-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent),linear-gradient(transparent,#000 16%,#000 84%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent),linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-composite:intersect}
 /* sheets, popups and toasts stay light */
-.coffees .sheet,.coffees .pop,.coffees .toast{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#C9C9C5;color:var(--ink)}
-.coffees .ln{border-color:#e4e4e0}
+.coffees .sheet,.coffees .pop,.coffees .toast,.dark .sheet,.dark .pop,.dark .toast{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#C9C9C5;color:var(--ink)}
+.coffees .ln,.dark .ln{border-color:#e4e4e0}
+/* dark mode: the roaster cards in the swipe view are black with white type (the centred one white), flavour dots get a thin ring so dark ones show */
+.dark .panel.t{background:var(--bg)}
+.dark .cb,.dark .soft{background:rgba(255,255,255,.12);box-shadow:none}
+.dark:not(.coffees) .origins button i{box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.themeseg{margin-bottom:4px}
 
 /* ---------- desktop ---------- */
 @media (min-width:900px){
-  :root{--top:236px}
+  :root{--top:236px;--mh:86px}
   .desk{display:inline}.mob{display:none}
   .menuline{height:86px;padding:0 40px 14px;overflow:visible;-webkit-mask-image:none;mask-image:none}
   body:not(.coffees) .persp{top:10px}
   .panel.t{padding:20px}.panel.t b{font-size:62px}.panel.t ul{font-size:15px}
-  .w{font-size:60px}
+  .w{font-size:var(--wfs,60px)}
   .row2{flex-direction:row-reverse;align-items:center;padding:16px 40px 0;gap:20px}
   .searchwrap{flex:1}
   .search{height:48px}
@@ -422,6 +564,9 @@ body.coffees.ingallery,body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;
 .cat .say{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font:500 10px var(--mono);color:var(--ink);pointer-events:none;animation:say 1.6s ease-out forwards;white-space:nowrap}
 .cat .say.bean{width:8px;height:11px;border-radius:50%;background:var(--ink)}
 .cat .say.bean::after{content:"";position:absolute;left:3.5px;top:2px;width:1px;height:7px;background:var(--bg);transform:rotate(12deg)}
+/* a thrown bean (throwBean() in community.js): flies over everything, the same bean as above */
+.flybean{position:fixed;left:0;top:0;z-index:57;width:8px;height:11px;border-radius:50%;background:var(--ink);pointer-events:none}
+.flybean::after{content:"";position:absolute;left:3.5px;top:2px;width:1px;height:7px;background:var(--bg);transform:rotate(12deg)}
 @keyframes say{from{opacity:0;transform:translate(-50%,6px)}20%{opacity:1}to{opacity:0;transform:translate(-50%,-22px)}}
 /* regulars only: locked until 5 check-ins */
 .tiles button.locked{opacity:.45}
@@ -442,7 +587,36 @@ body.coffees.ingallery,body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;
 .gb:nth-of-type(3n){--gap:110px}.gb:nth-of-type(4n+1){--gap:46px}
 .gf{display:block;min-width:0}
 .gf button{display:block;width:100%;cursor:zoom-in}
+/* some photos hang in a Frameworks frame, framed like a real piece (gallery.js galFrameCss: --fr/--fs the frame image + slice,
+   --wf moulding width, --mat 0/1, --mc mat colour, --rv reveal colour, --ar short side / width, --ra the photo's shape).
+   sizes come from the figure's width (container units): moulding --k = 5.5% of the short side per 2 cm, mat --m = 13% of it,
+   bottom of the mat 15% wider. the photo keeps its own shape, the frame and mat are built around it. the rest stay plain */
 .gf img{display:block;width:100%;height:auto;background:var(--pill)}
+.gf{container-type:inline-size}
+.gf button.framed{position:relative;
+  --k:clamp(4px,calc(100cqi * var(--ar,.75) * .055 * var(--wf,1)),34px);
+  --m:calc(var(--mat,0) * max(12px,100cqi * var(--ar,.75) * .13));--mb:calc(var(--m) * 1.15);--rw:clamp(3px,calc(var(--m) * .14),7px)}
+.gf button.framed img{box-sizing:content-box;aspect-ratio:var(--ra,auto);width:calc(100% - 2 * (var(--k) + var(--m)));object-fit:cover;
+  padding:var(--m) var(--m) var(--mb);background:var(--mc);
+  border:var(--k) solid #6b5a4a;border-image:var(--fr) var(--fs) stretch;box-shadow:-3px 7px 14px -6px rgba(0,0,0,.38)}
+/* the frame's lip shades what's right inside it (mat or photo): top most, then right, a little on the left */
+.gf button.framed::after,.gpiece:not(.bare)::after{content:'';position:absolute;inset:var(--k);pointer-events:none;
+  box-shadow:inset 0 2px 3px rgba(0,0,0,.3),inset -2px 0 3px rgba(0,0,0,.12),inset 1px 0 2px rgba(0,0,0,.07)}
+/* the window in the mat (plain): a thin white cut line round it (shows as a white core on a black or coloured mat) */
+.gf button.matted::before,.gpiece.matted::before{content:'';position:absolute;z-index:1;pointer-events:none;
+  top:calc(var(--k) + var(--m));left:calc(var(--k) + var(--m));right:calc(var(--k) + var(--m));bottom:calc(var(--k) + var(--mb));
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.95),0 0 0 2px rgba(0,0,0,.08),inset 0 1px 2px rgba(0,0,0,.28)}
+/* double mat: the top mat's window is cut a little bigger and a second mat (--rv, a colour from the photo) shows as a thin band */
+.gf button.double::before,.gpiece.double::before{
+  box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 0 var(--rw) var(--rv),0 0 0 calc(var(--rw) + 1.5px) rgba(255,255,255,.95),
+    0 0 0 calc(var(--rw) + 2px) rgba(0,0,0,.08),inset 0 1px 2px rgba(0,0,0,.28)}
+/* float mount: no window, the photo sits on the mat, lifted a few mm, with its shadow down and to the left */
+.gf button.float::before,.gpiece.float::before{box-shadow:-3px 6px 9px -2px rgba(0,0,0,.38),-1px 2px 3px rgba(0,0,0,.18)}
+/* a framed piece is never cut by the screen edge: where the layout runs a photo off the edge, the frame is pulled in */
+.bleed .gf.framed{width:auto;flex:1;margin:0 var(--gx)}
+.left .gf.framed{margin-left:var(--gx)}
+.right .gf.framed{margin-right:var(--gx)}
+.bleed .gf.framed figcaption,.left .gf.framed figcaption{padding-left:0}
 .gf figcaption{font:500 10px/1.3 var(--mono);color:var(--mute);margin-top:7px;padding-right:var(--gx)}
 .bleed .gf{width:100%}
 .bleed figcaption,.left figcaption{padding-left:var(--gx)}
@@ -460,7 +634,15 @@ body.coffees.ingallery,body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;
 /* big view: fixed photo area + controls pinned to the bottom, so the arrows never move between photos */
 .lightbox.gl{justify-content:flex-start;padding:calc(70px + var(--sat)) 0 calc(18px + var(--sab))}
 .gstage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:0 16px}
-.lightbox .gbig{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.gpiece{position:relative;display:block;flex:none}
+.lightbox .gbig{display:block;box-sizing:content-box;max-width:none;max-height:none;object-fit:cover;background:var(--mc,#F8F8F5);
+  border:16px solid #6b5a4a;border-image:var(--fr) var(--fs) stretch;box-shadow:-4px 10px 22px -8px rgba(0,0,0,.6)}
+/* not framed: the photo as it is, as big as fits */
+.gpiece.bare{display:contents}
+.gpiece.bare::before,.gpiece.bare::after{content:none}
+.lightbox .gpiece.bare .gbig{max-width:100%;max-height:100%;object-fit:contain;border:0;padding:0;background:none;box-shadow:none}
+.gbuy{display:block;min-height:1.4em;margin-top:6px;color:#F7F7F5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbuy u{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .gnav{flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:12px;width:100%;max-width:560px;padding:16px 16px 0}
 .gcap{min-width:0;text-align:center;font:500 11px/1.4 var(--mono);color:#B8B8B4;font-variant-numeric:tabular-nums}
 .gcap b{display:block;font-weight:500;color:#F7F7F5}
@@ -468,3 +650,56 @@ body.coffees.ingallery,body.coffees.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;
 .gnav button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#F7F7F5;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35);transition:opacity .2s}
 .gnav button:disabled{opacity:.2;cursor:default}
 @media (min-width:900px){#gal{--gx:40px}.gintro{font-size:28px}}
+
+/* focus ring only for keyboard users (taps left a blue box round the menu word) */
+:focus:not(:focus-visible){outline:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- coffee + music (listen.js): one coffee at a time, page in its flavour colours, a dial to turn ---------- */
+.listen{position:fixed;inset:0;z-index:45;overflow:hidden;overscroll-behavior:none;color:var(--lsfg,#F7F7F5);background:#111;
+  opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .3s,transform .3s,visibility 0s .3s,color .5s;user-select:none;-webkit-user-select:none;
+  --lscard:min(372px,50dvh);--lsdial:min(184px,calc(var(--lscard) - 188px));
+  --lsx:max(0px,(100vw - 480px) / 2);--lsws:min(27vw,130px)} /* --lsx: wider than a phone (tablets) = the phone layout in a centred 480px column, the colour still full screen */
+body.inlisten .listen{opacity:1;visibility:visible;transform:none;transition:opacity .3s,transform .3s,color .5s}
+.lsbg{position:absolute;inset:0;transition:opacity .6s ease}
+.lsbg.off{opacity:0}
+.lshead{position:absolute;top:calc(14px + var(--sat));left:calc(18px + var(--lsx));right:calc(18px + var(--lsx));display:flex;justify-content:space-between;align-items:center;z-index:3}
+.lsback{display:flex;align-items:center;gap:8px;color:inherit;padding:8px 8px 8px 0;margin:-8px 0}
+.lsback b{font:600 13px var(--ui)}
+.lshead span{font:500 12px var(--mono);opacity:.7}
+.lsstage{position:absolute;left:var(--lsx);right:var(--lsx);top:calc(44px + var(--sat));bottom:calc(var(--lscard) + 24px + var(--sab));touch-action:pan-y}
+.lsword{position:absolute;font-family:'Anton',sans-serif;font-size:var(--lsws);line-height:.8;letter-spacing:-.005em;z-index:1}
+.lsw1{top:0;left:14px}.lsw2{bottom:0;right:14px}
+.lsmeta{position:absolute;font:400 11px/1.45 var(--mono);opacity:.75;z-index:1;left:18px}
+.lsm1{top:calc(var(--lsws) * .8 + 10px);max-width:29%}
+.lsm2{bottom:4px;max-width:24%}
+.lsbag{position:absolute;left:62%;top:50%;z-index:2;transform:translate(-50%,-50%);transition:opacity .2s,transform .35s cubic-bezier(.3,.7,.2,1);pointer-events:none}
+.lsbag.cut{height:72%;width:62%}
+.lsbag.cut img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 22px rgba(0,0,0,.28))}
+.lsbag.sq{width:min(52vw,58%);max-height:72%;aspect-ratio:1}
+.lsbag.sq img{height:100%}
+.lsbag.sq img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;box-shadow:0 18px 30px rgba(0,0,0,.28)}
+.lsbag.out{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),-50%) scale(.96)}
+/* the player card: always light, whatever the coffee's colour */
+.lscard{position:absolute;left:calc(12px + var(--lsx));right:calc(12px + var(--lsx));bottom:calc(12px + var(--sab));height:var(--lscard);background:#F7F7F5;color:#111;border-radius:28px;
+  padding:18px 18px 14px;display:flex;flex-direction:column;align-items:center;z-index:3}
+.lsk{font:500 11px var(--mono);opacity:.55}
+.lsname{font:500 21px/1.2 var(--ui);margin-top:4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lsticks{display:flex;align-items:center;height:28px;margin-top:8px;padding:0 6px;touch-action:none;cursor:pointer}
+.lsticks i{width:1.5px;height:11px;background:#111;opacity:.3;margin:0 2.5px;border-radius:1px;transition:height .2s,opacity .2s}
+.lsticks i.gap{margin-left:9px}
+.lsticks i.on{height:24px;opacity:1;width:2px}
+.lsdial{position:relative;width:var(--lsdial);height:var(--lsdial);border-radius:50%;background:var(--lsdc,#111);margin-top:auto;touch-action:none;cursor:grab;transition:background .5s}
+.lsdial.grab{cursor:grabbing}
+.lsring{position:absolute;inset:0;border-radius:50%}
+.lsring::before{content:'';position:absolute;inset:9px;border-radius:50%;background:repeating-conic-gradient(var(--lsdi,#fff) 0 1.2deg,transparent 1.2deg 9deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(closest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));opacity:.45}
+.lsdot{position:absolute;left:50%;top:20px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--lsdi,#111)}
+.lsplay{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:#111;color:#F7F7F5;display:grid;place-items:center;z-index:1;box-shadow:0 0 0 1.5px rgba(247,247,245,.18)}
+.lsplay:active{transform:scale(.95)}
+.lsarrow{position:absolute;top:50%;width:36px;height:44px;margin-top:-22px;color:var(--lsdi,#fff);display:grid;place-items:center;z-index:1}
+.lsarrow.l{left:10%}.lsarrow.r{right:10%}
+.lstime{font:400 22px var(--mono);margin-top:12px;letter-spacing:.02em}
+.lshint{font-size:12px;opacity:.55;margin-top:2px;display:flex;align-items:center;gap:6px}
+.lshint .eq{transform:scale(.7)}
+@media (prefers-reduced-motion:reduce){.lsbag,.lsbg,.lsdial,.listen{transition:none}}

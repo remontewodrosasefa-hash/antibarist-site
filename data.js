@@ -26,12 +26,17 @@ window.ROASTERS = [
 //   Pawffice Filter: garcia.berlin listing · Nogales Decaf: coffeein.sk shop
 //   Christmas Coffee: gourmetkava.cz Christmas edition (matches the props in the bag photo; year not stated)
 //   Still no notes: El Girasol x2 (Liquid Dream), Right Paw, Mystery Pick (random by design).
+// Countries + processes looked up Dec 2026 (check with Hoa): Mi Finquita = Finca Hartmann's farm in Chiriquí, Panama;
+//   Nestor Lasso (El Diviso) + Las Flores (Chiroso) = Huila, Colombia; Christmas Coffee = Chapatá, Caldas, Colombia, honey
+//   (gourmetkava.cz); Don Oscar Decaf = white honey + ethyl acetate decaf (Doubleshot listings).
+//   Still unknown: country of both El Girasol (Liquid Dream's site blocked lookups); process of Blackberry Dust,
+//   Vista Paraiso, Nogales Decaf, Pawffice Espresso (Right Paw = washed, it's in the name). Coffees without one only show under "all" for that group.
 // Per-coffee bag shots: img/bags/shelf/ = photos of the real bags at the counter (Dec 2026, square crops, 720px webp).
 // The rest are Kofio's product images (kofio.cz), flattened onto white. Paola Trujillo: notes printed on the bag.
 window.COFFEES = [
-  { r: 'liquiddream', n: 'Mi Finquita',   v: 'Bourbon',      o: '', g: 100, p: 17.40, proc: 'natural', notes: ['floral', 'candy', 'complex'], img: 'img/bags/liquiddream-1-art.jpg' },
-  { r: 'liquiddream', n: 'Nestor Lasso',  v: 'Sidra',        o: '', g: 100, p: 12.90, proc: 'anaerobic natural', notes: ['bold', 'juicy', 'vibrant'], img: 'img/bags/liquiddream-2-art.jpg' },
-  { r: 'liquiddream', n: 'Las Flores',    v: 'Chiroso',      o: '', g: 100, p: 12.90, proc: 'natural', notes: ['vibrant', 'floral', 'complex'], img: 'img/bags/liquiddream-3-art.jpg' },
+  { r: 'liquiddream', n: 'Mi Finquita',   v: 'Bourbon',      o: 'Panama', g: 100, p: 17.40, proc: 'natural', notes: ['floral', 'candy', 'complex'], img: 'img/bags/liquiddream-1-art.jpg' },
+  { r: 'liquiddream', n: 'Nestor Lasso',  v: 'Sidra',        o: 'Colombia', g: 100, p: 12.90, proc: 'anaerobic natural', notes: ['bold', 'juicy', 'vibrant'], img: 'img/bags/liquiddream-2-art.jpg' },
+  { r: 'liquiddream', n: 'Las Flores',    v: 'Chiroso',      o: 'Colombia', g: 100, p: 12.90, proc: 'natural', notes: ['vibrant', 'floral', 'complex'], img: 'img/bags/liquiddream-3-art.jpg' },
   { r: 'liquiddream', n: 'El Girasol',    v: 'Gesha',        o: '', g: 100, p: 12.90, img: 'img/bags/liquiddream-4-art.jpg' },
   { r: 'liquiddream', n: 'El Girasol',    v: 'Pink Bourbon', o: '', g: 100, p: 11.90, img: 'img/bags/liquiddream-5-art.jpg' },
   { r: 'friedhats',   n: 'Gesha Village #151',    o: 'Ethiopia',   g: 100, p: 29.40, proc: 'natural', notes: ['floral', 'sweet tea', 'blood orange'], img: 'img/bags/cut/friedhats-gesha-village.webp' },
@@ -41,15 +46,36 @@ window.COFFEES = [
   { r: 'september',   n: 'Getachew Zekele',       o: 'Ethiopia',   g: 250, p: 28.40, proc: 'washed', notes: ['tropical fruit', 'honey', 'floral'], img: 'img/bags/shelf/september-getachew.webp' },
   { r: 'dak',         n: 'Blackberry Dust',       o: 'Ethiopia',   g: 200, p: 23.40, notes: ['blueberry yoghurt', 'blackberry', 'wild strawberry'], img: 'img/bags/shelf/dak-blackberry-dust.webp' },
   { r: 'naughtydog',  n: 'Castanhas do Brazil',   o: 'Brazil',     g: 200, p: 14.90, proc: 'natural', notes: ['dark chocolate', 'hazelnut nougat', 'brazil nuts'], img: 'img/bags/cut/naughtydog-castanhas.webp' },
-  { r: 'naughtydog',  n: 'Christmas Coffee', v: 'limited', o: '',  g: 200, p: 20.90, notes: ['eggnog', 'vanilla ice cream', 'christmas cookies'], img: 'img/bags/cut/naughtydog-christmas.webp' },
+  { r: 'naughtydog',  n: 'Christmas Coffee', v: 'limited', o: 'Colombia', g: 200, p: 20.90, proc: 'honey', notes: ['eggnog', 'vanilla ice cream', 'christmas cookies'], img: 'img/bags/cut/naughtydog-christmas.webp' },
   { r: 'naughtydog',  n: 'Unicorn Blend #16',     o: 'Blend',      g: 200, p: 18.90, proc: 'washed & co-fermented', notes: ['watermelon bubble gum', 'spiced tea', 'milk chocolate'], img: 'img/bags/cut/naughtydog-unicorn-16.webp' },
   { r: 'naughtydog',  n: 'Pawffice Espresso #2',  o: 'Blend',      g: 200, p: 10.90, notes: ['bitter chocolate', 'pecan', 'praline', 'biscuit'], img: 'img/bags/cut/naughtydog-pawffice-espresso.webp' },
   { r: 'naughtydog',  n: 'Pawffice Filter',       o: 'Blend',      g: 200, p: 12.40, proc: 'washed', notes: ['nougat', 'wild berries', 'praline'], img: 'img/bags/cut/naughtydog-pawffice-filter.webp' },
   { r: 'coffeein',    n: 'Nogales Decaf',         o: 'Colombia',   g: 200, p: 17.90, notes: ['berries', 'caramel', 'fresh fruit'], img: 'img/bags/shelf/coffeein-nogales-decaf.webp' },
-  { r: 'doubleshot',  n: 'Don Oscar Decaf',       o: 'Costa Rica', g: 300, p: 17.90, notes: ['caramel', 'dried apple'], img: 'img/bags/shelf/doubleshot-don-oscar-decaf.webp' },
+  { r: 'doubleshot',  n: 'Don Oscar Decaf',       o: 'Costa Rica', g: 300, p: 17.90, proc: 'white honey, EA decaf', notes: ['caramel', 'dried apple'], img: 'img/bags/shelf/doubleshot-don-oscar-decaf.webp' },
   { r: 'curious',     n: 'Paola Trujillo',  v: 'Sydra', o: 'Colombia', g: 170, p: null, proc: 'washed', notes: ['lavender', 'red fruits', 'lime'], img: 'img/bags/shelf/curious-paola-trujillo.webp' }, // price: ask Hoa
-  { r: 'rightpaw',    n: 'Ethiopia Washed', v: '74158', o: 'Ethiopia', g: null, p: 11.40 },
-  { r: 'beanbodega',  n: 'Mystery Pick', v: 'random', o: '', g: null, p: 5.90 },
+  { r: 'rightpaw',    n: 'Ethiopia Washed', v: '74158', o: 'Ethiopia', g: null, p: 11.40, proc: 'washed' },
+  { r: 'beanbodega',  n: 'Mystery Pick', v: 'random', o: '', g: null, p: 0 }, // free (Remon, Dec 2026)
+];
+
+// Google rating of the popup (Antibarist x Frameworks Coffee POP UP on Google Maps). Typed in by hand: update it now and then.
+// Shown on the roasters page next to the view switch (tap = the Maps page with the reviews + route), in the ticker and on the loading screen.
+window.RATING = { stars: 5.0, count: 139 }; // the loading screen line is in index.html (it shows before scripts run): change it there too
+
+// filter chips on the roasters page, one row in three groups: taste, then country, then process. Taste: A coffee is in a taste if one of its notes (or its name) matches.
+// dot = the chip's colour (from FLAVOUR_COLOURS). Coffees without notes only show under "all".
+window.TASTES = [
+  ['fruity', /fruit|berr|orange|mandarin|mango|peach|apricot|guava|rhubarb|lime|lemon|citrus|apple|watermelon|cherry|grape|plum|juicy/, '#E8702A'],
+  ['floral', /floral|jasmine|lavender|rose|violet|elderflower|hibiscus|oolong/, '#B7A2D8'],
+  ['chocolatey', /chocolate|cacao|cocoa|nut|nougat|praline|toffee|biscuit|cookie|pecan/, '#4A2B1F'],
+  ['decaf', /decaf/, ''],
+];
+// process filter (third group in the chip row, after the countries). Matched against `proc`. A coffee can be in two
+// (anaerobic natural = natural + experimental). Countries need no list: they come from each coffee's `o`.
+window.PROCESSES = [
+  ['washed', /^washed$/],
+  ['natural', /natural/],
+  ['honey', /honey/],
+  ['experimental', /anaerobic|ferment|thermal|carbonic/],
 ];
 
 // flavour word -> colour for the coffee page. First match wins, so put specific words first.
@@ -89,7 +115,7 @@ window.FLAVOUR_MUSIC = [
   [/eggnog|vanilla|cream|christmas/, 'memory lane'],
 ];
 
-window.TICKER ='caution · may cause addiction  ·  open tue–fri 8–16 · sat 9–17  ·  paul-lincke-ufer  ·  filter coffee, not people  ·  ';
+window.TICKER ='caution · may cause addiction  ·  5.0 on google maps, 139 reviews  ·  open tue–fri 8–16 · sat 9–17  ·  paul-lincke-ufer  ·  filter coffee, not people  ·  ';
 
 window.DRINKS = [
   ['Coffee', [['Hot Black', '3.30'], ['Hot White (Milk / Oatmilk)', '3.50'], ['Pourover', '4.50'], ['Super Size Me', '+0.50']]],
@@ -115,67 +141,101 @@ window.INSTAGRAM = 'https://instagram.com/antibarist';
 
 // Gallery (gallery.js): photos from the shoots at the counter, img/gallery/g<NNN>.webp (1400px). k = category (GALLERY_KINDS),
 // s = shoot (GALLERY_SHOOTS), c = caption (roaster, only where it's clear on the bag), w/h = size so the page doesn't jump while loading.
+// fr / mat / mc / rv = how it's framed: frame ('' = not framed), passepartout (0, 'plain', 'double', 'float'), mat colour, reveal colour
+// (double mats). written by tools/frame-gallery.py (the rules are at its top), change by hand if you disagree
 const GALLERY_KINDS = { art: 'bags & art', shelf: 'the shelf', counter: 'the counter', close: 'close up' };
 const GALLERY_SHOOTS = { a: '22 oct', b: '28 oct', c: '18 nov' };
 const GALLERY = [
-  { f: 'g001', k: 'shelf', s: 'a', c: '', w: 787, h: 1400 },
-  { f: 'g004', k: 'art', s: 'a', c: 'sey', w: 787, h: 1400 },
-  { f: 'g007', k: 'shelf', s: 'a', c: 'september + sey', w: 787, h: 1400 },
-  { f: 'g009', k: 'shelf', s: 'a', c: '', w: 1400, h: 787 },
-  { f: 'g011', k: 'art', s: 'a', c: 'september + sey', w: 787, h: 1400 },
-  { f: 'g014', k: 'shelf', s: 'b', c: 'leicht + september', w: 1400, h: 787 },
-  { f: 'g015', k: 'art', s: 'b', c: 'helm', w: 933, h: 1400 },
-  { f: 'g021', k: 'close', s: 'b', c: 'helm', w: 933, h: 1400 },
-  { f: 'g025', k: 'counter', s: 'b', c: '', w: 933, h: 1400 },
-  { f: 'g027', k: 'shelf', s: 'b', c: 'helm', w: 1400, h: 933 },
-  { f: 'g029', k: 'close', s: 'b', c: 'helm', w: 1400, h: 933 },
-  { f: 'g034', k: 'close', s: 'b', c: 'helm', w: 1400, h: 933 },
-  { f: 'g036', k: 'counter', s: 'b', c: '', w: 1400, h: 787 },
-  { f: 'g038', k: 'shelf', s: 'b', c: 'helm', w: 933, h: 1400 },
-  { f: 'g042', k: 'art', s: 'b', c: 'helm', w: 933, h: 1400 },
-  { f: 'g045', k: 'art', s: 'b', c: 'tatmara', w: 933, h: 1400 },
-  { f: 'g047', k: 'counter', s: 'b', c: '', w: 1400, h: 933 },
-  { f: 'g048', k: 'close', s: 'b', c: 'tatmara', w: 933, h: 1400 },
-  { f: 'g050', k: 'close', s: 'b', c: 'tatmara', w: 1400, h: 933 },
-  { f: 'g052', k: 'counter', s: 'b', c: '', w: 1400, h: 787 },
-  { f: 'g054', k: 'counter', s: 'b', c: '', w: 933, h: 1400 },
-  { f: 'g056', k: 'counter', s: 'b', c: '', w: 933, h: 1400 },
-  { f: 'g057', k: 'counter', s: 'b', c: '', w: 933, h: 1400 },
-  { f: 'g058', k: 'art', s: 'b', c: 'helm', w: 787, h: 1400 },
-  { f: 'g059', k: 'counter', s: 'b', c: '', w: 933, h: 1400 },
-  { f: 'g062', k: 'art', s: 'b', c: 'mulugeta', w: 933, h: 1400 },
-  { f: 'g065', k: 'art', s: 'b', c: 'mulugeta', w: 933, h: 1400 },
-  { f: 'g071', k: 'close', s: 'b', c: 'mulugeta', w: 1400, h: 933 },
-  { f: 'g074', k: 'close', s: 'b', c: 'mulugeta', w: 1400, h: 1058 },
-  { f: 'g077', k: 'close', s: 'b', c: 'mulugeta', w: 1400, h: 933 },
-  { f: 'g078', k: 'shelf', s: 'b', c: '', w: 933, h: 1400 },
-  { f: 'g081', k: 'shelf', s: 'b', c: 'leicht · tatmara · helm', w: 933, h: 1400 },
-  { f: 'g083', k: 'shelf', s: 'b', c: '', w: 933, h: 1400 },
-  { f: 'g086', k: 'counter', s: 'b', c: 'tatmara', w: 933, h: 1400 },
-  { f: 'g094', k: 'shelf', s: 'b', c: '', w: 933, h: 1400 },
-  { f: 'g096', k: 'shelf', s: 'b', c: '', w: 933, h: 1400 },
-  { f: 'g098', k: 'art', s: 'b', c: 'helm', w: 933, h: 1400 },
-  { f: 'g099', k: 'counter', s: 'c', c: '', w: 933, h: 1400 },
-  { f: 'g101', k: 'art', s: 'c', c: '', w: 1400, h: 933 },
-  { f: 'g105', k: 'art', s: 'c', c: '', w: 933, h: 1400 },
-  { f: 'g106', k: 'art', s: 'c', c: '', w: 933, h: 1400 },
-  { f: 'g109', k: 'art', s: 'c', c: '', w: 933, h: 1400 },
-  { f: 'g110', k: 'shelf', s: 'c', c: '', w: 1400, h: 933 },
-  { f: 'g113', k: 'art', s: 'c', c: 'poppy beans', w: 933, h: 1400 },
-  { f: 'g119', k: 'art', s: 'c', c: 'poppy beans', w: 933, h: 1400 },
-  { f: 'g121', k: 'shelf', s: 'c', c: '', w: 1400, h: 933 },
-  { f: 'g125', k: 'art', s: 'c', c: '', w: 933, h: 1400 },
-  { f: 'g126', k: 'art', s: 'c', c: '', w: 933, h: 1400 },
-  { f: 'g131', k: 'art', s: 'c', c: '', w: 933, h: 1400 },
-  { f: 'g132', k: 'shelf', s: 'c', c: '', w: 1400, h: 933 },
-  { f: 'g136', k: 'close', s: 'c', c: 'discovery box', w: 933, h: 1400 },
-  { f: 'g139', k: 'counter', s: 'c', c: 'discovery box', w: 1400, h: 933 },
-  { f: 'g142', k: 'close', s: 'c', c: 'bourbon aji', w: 933, h: 1400 },
-  { f: 'g144', k: 'close', s: 'c', c: 'bourbon aji', w: 933, h: 1400 },
-  { f: 'g145', k: 'close', s: 'c', c: '', w: 933, h: 1400 },
-  { f: 'g146', k: 'counter', s: 'c', c: '', w: 1400, h: 933 },
-  { f: 'g152', k: 'counter', s: 'c', c: '', w: 1400, h: 933 },
-  { f: 'g156', k: 'counter', s: 'c', c: '', w: 1400, h: 933 },
-  { f: 'g157', k: 'art', s: 'c', c: 'sey', w: 933, h: 1400 },
-  { f: 'g159', k: 'art', s: 'c', c: 'sey', w: 933, h: 1400 },
+  { f: 'g001', k: 'shelf', s: 'a', c: '', w: 787, h: 1400, fr: '' },
+  { f: 'g004', k: 'art', s: 'a', c: 'sey', w: 787, h: 1400, fr: '' },
+  { f: 'g007', k: 'shelf', s: 'a', c: 'september + sey', w: 787, h: 1400, fr: 'cherry', mat: 'plain', mc: '#D4BEBA' },
+  { f: 'g009', k: 'shelf', s: 'a', c: '', w: 1400, h: 787, fr: '' },
+  { f: 'g011', k: 'art', s: 'a', c: 'september + sey', w: 787, h: 1400, fr: 'darkbrown', mat: 'double', mc: '#F3EFE7', rv: '#9B6D4B' },
+  { f: 'g014', k: 'shelf', s: 'b', c: 'leicht + september', w: 1400, h: 787, fr: '' },
+  { f: 'g015', k: 'art', s: 'b', c: 'helm', w: 933, h: 1400, fr: '' },
+  { f: 'g021', k: 'close', s: 'b', c: 'helm', w: 933, h: 1400, fr: 'oxblood', mat: 'float', mc: '#EEEEEA' },
+  { f: 'g025', k: 'counter', s: 'b', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g027', k: 'shelf', s: 'b', c: 'helm', w: 1400, h: 933, fr: '' },
+  { f: 'g029', k: 'close', s: 'b', c: 'helm', w: 1400, h: 933, fr: 'chipped', mat: 'plain', mc: '#BCC8D1' },
+  { f: 'g034', k: 'close', s: 'b', c: 'helm', w: 1400, h: 933, fr: '' },
+  { f: 'g036', k: 'counter', s: 'b', c: '', w: 1400, h: 787, fr: '' },
+  { f: 'g038', k: 'shelf', s: 'b', c: 'helm', w: 933, h: 1400, fr: 'chippedblack', mat: 0 },
+  { f: 'g042', k: 'art', s: 'b', c: 'helm', w: 933, h: 1400, fr: 'darkbrown', mat: 0 },
+  { f: 'g045', k: 'art', s: 'b', c: 'tatmara', w: 933, h: 1400, fr: '' },
+  { f: 'g047', k: 'counter', s: 'b', c: '', w: 1400, h: 933, fr: '' },
+  { f: 'g048', k: 'close', s: 'b', c: 'tatmara', w: 933, h: 1400, fr: 'black', mat: 0 },
+  { f: 'g050', k: 'close', s: 'b', c: 'tatmara', w: 1400, h: 933, fr: '' },
+  { f: 'g052', k: 'counter', s: 'b', c: '', w: 1400, h: 787, fr: '' },
+  { f: 'g054', k: 'counter', s: 'b', c: '', w: 933, h: 1400, fr: 'black', mat: 0 },
+  { f: 'g056', k: 'counter', s: 'b', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g057', k: 'counter', s: 'b', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g058', k: 'art', s: 'b', c: 'helm', w: 787, h: 1400, fr: 'cherry', mat: 'plain', mc: '#B3CBDB' },
+  { f: 'g059', k: 'counter', s: 'b', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g062', k: 'art', s: 'b', c: 'mulugeta', w: 933, h: 1400, fr: 'alder', mat: 'double', mc: '#F3EFE7', rv: '#8E6D57' },
+  { f: 'g065', k: 'art', s: 'b', c: 'mulugeta', w: 933, h: 1400, fr: 'oak', mat: 'plain', mc: '#D6B8BA' },
+  { f: 'g071', k: 'close', s: 'b', c: 'mulugeta', w: 1400, h: 933, fr: '' },
+  { f: 'g074', k: 'close', s: 'b', c: 'mulugeta', w: 1400, h: 1058, fr: 'darkbrown', mat: 'double', mc: '#F3EFE7', rv: '#8E5767' },
+  { f: 'g077', k: 'close', s: 'b', c: 'mulugeta', w: 1400, h: 933, fr: '' },
+  { f: 'g078', k: 'shelf', s: 'b', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g081', k: 'shelf', s: 'b', c: 'leicht · tatmara · helm', w: 933, h: 1400, fr: 'black', mat: 0 },
+  { f: 'g083', k: 'shelf', s: 'b', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g086', k: 'counter', s: 'b', c: 'tatmara', w: 933, h: 1400, fr: '' },
+  { f: 'g094', k: 'shelf', s: 'b', c: '', w: 933, h: 1400, fr: 'chippedblack', mat: 0 },
+  { f: 'g096', k: 'shelf', s: 'b', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g098', k: 'art', s: 'b', c: 'helm', w: 933, h: 1400, fr: '' },
+  { f: 'g099', k: 'counter', s: 'c', c: '', w: 933, h: 1400, fr: 'black', mat: 0 },
+  { f: 'g101', k: 'art', s: 'c', c: '', w: 1400, h: 933, fr: '' },
+  { f: 'g105', k: 'art', s: 'c', c: '', w: 933, h: 1400, fr: 'cherry', mat: 'plain', mc: '#D6C8B8' },
+  { f: 'g106', k: 'art', s: 'c', c: '', w: 933, h: 1400, fr: 'oak', mat: 'double', mc: '#F8F8F5', rv: '#47859F' },
+  { f: 'g109', k: 'art', s: 'c', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g110', k: 'shelf', s: 'c', c: '', w: 1400, h: 933, fr: '' },
+  { f: 'g113', k: 'art', s: 'c', c: 'poppy beans', w: 933, h: 1400, fr: 'oxblood', mat: 'plain', mc: '#E1ADBD' },
+  { f: 'g119', k: 'art', s: 'c', c: 'poppy beans', w: 933, h: 1400, fr: 'walnut', mat: 'double', mc: '#F3EFE7', rv: '#AC395E' },
+  { f: 'g121', k: 'shelf', s: 'c', c: '', w: 1400, h: 933, fr: '' },
+  { f: 'g125', k: 'art', s: 'c', c: '', w: 933, h: 1400, fr: 'alder', mat: 'plain', mc: '#D1CDBD' },
+  { f: 'g126', k: 'art', s: 'c', c: '', w: 933, h: 1400, fr: 'cherry', mat: 'double', mc: '#F3EFE7', rv: '#8F8456' },
+  { f: 'g131', k: 'art', s: 'c', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g132', k: 'shelf', s: 'c', c: '', w: 1400, h: 933, fr: '' },
+  { f: 'g136', k: 'close', s: 'c', c: 'discovery box', w: 933, h: 1400, fr: 'chippedblack', mat: 'plain', mc: '#D1CDBD' },
+  { f: 'g139', k: 'counter', s: 'c', c: 'discovery box', w: 1400, h: 933, fr: '' },
+  { f: 'g142', k: 'close', s: 'c', c: 'bourbon aji', w: 933, h: 1400, fr: 'darkbrown', mat: 'double', mc: '#F8F8F5', rv: '#4281A3' },
+  { f: 'g144', k: 'close', s: 'c', c: 'bourbon aji', w: 933, h: 1400, fr: 'black', mat: 0 },
+  { f: 'g145', k: 'close', s: 'c', c: '', w: 933, h: 1400, fr: '' },
+  { f: 'g146', k: 'counter', s: 'c', c: '', w: 1400, h: 933, fr: '' },
+  { f: 'g152', k: 'counter', s: 'c', c: '', w: 1400, h: 933, fr: 'oxblood', mat: 'plain', mc: '#1E1D1B' },
+  { f: 'g156', k: 'counter', s: 'c', c: '', w: 1400, h: 933, fr: '' },
+  { f: 'g157', k: 'art', s: 'c', c: 'sey', w: 933, h: 1400, fr: 'chippedblack', mat: 'double', mc: '#F8F8F5', rv: '#9B854B' },
+  { f: 'g159', k: 'art', s: 'c', c: 'sey', w: 933, h: 1400, fr: 'oak', mat: 'plain', mc: '#D3C9BB' },
 ];
+
+// Frameworks frames (the shop the popup is in), drawn from Frameworks' own photos of them (img/frames/, made by tools/make-frames.py):
+// frame-<id>.jpg = the whole real frame for border-image, slice = how thick each side is in that image (top right bottom left, or one for all),
+// plank-<id>.jpg = its wood face for the shelves. w = moulding width in cm (the Potsdam frames are 2 cm, the chipped one wider),
+// url = where "buy this frame" goes on frameworksberlin.com. The gallery's photos each name one (fr, picked by tools/frame-gallery.py).
+const FRAMES = {
+  chipped: { name: 'chipped white', w: 3, slice: '86', url: 'https://www.frameworksberlin.com/en/collections/bilderrahmen' },
+  maple:   { name: 'maple', w: 2, slice: '65 66 62 60', url: 'https://www.frameworksberlin.com/en/products/potsdam-40x50-maple' },
+  alder:   { name: 'alder', w: 2, slice: '66 67 62 63', url: 'https://www.frameworksberlin.com/en/products/potsdam-40x50-alder' },
+  oak:     { name: 'oak', w: 2, slice: '64 63 63 63', url: 'https://www.frameworksberlin.com/en/products/potsdam-30x40-oak' },
+  cherry:  { name: 'cherry', w: 2, slice: '68 66 61 63', url: 'https://www.frameworksberlin.com/en/products/potsdam-30x40-cherry' },
+  walnut:  { name: 'walnut', w: 2, slice: '63 61 59 63', url: 'https://www.frameworksberlin.com/en/products/potsdam-30x40-walnut' },
+  // Frameworks' recycled-wood frames (Neukölln line). product pages not found yet: they go to the frames collection
+  oxblood:      { name: 'oxblood', w: 3.5, slice: '95', url: 'https://www.frameworksberlin.com/en/collections/bilderrahmen' },
+  darkbrown:    { name: 'dark brown', w: 4.3, slice: '136', url: 'https://www.frameworksberlin.com/en/collections/bilderrahmen' },
+  black:        { name: 'black', w: 3.2, slice: '102', url: 'https://www.frameworksberlin.com/en/collections/bilderrahmen' },
+  chippedblack: { name: 'chipped black', w: 4.4, slice: '123', url: 'https://www.frameworksberlin.com/en/collections/bilderrahmen' },
+};
+const GALLERY_FRAMES = ['walnut', 'black', 'oxblood', 'oak', 'darkbrown', 'chipped']; // photos without fr (people's own) take turns through these
+// the shelves under 'all': one wood for all (a key of FRAMES), 'mixed' = each roaster's shelf a different wood (SHELF_WOODS, in turn),
+// or 'glass' for the old tinted acrylic
+const SHELF_WOOD = 'mixed';
+const SHELF_WOODS = ['chipped', 'walnut', 'black', 'oak', 'oxblood', 'darkbrown', 'cherry', 'chippedblack'];
+
+// the gallery's wall: the visitor picks one with the round swatches under the intro (remembered in localStorage.galwall).
+// bg = the colour (also tints the frosted menu bar + chips over a photo wall), ink = text on it, img = a wall photo that
+// repeats down the page (stack the photo with a mirrored copy so it has no seam). the first one is the default
+const GALLERY_WALLS = {
+  black: { name: 'black', bg: '#000', ink: '#F7F7F5' },
+  blue:  { name: 'blue plaster', bg: '#558299', ink: '#0F1A20', img: 'img/gallery/wall-blue.webp' },
+  grey:  { name: 'frameworks grey', bg: '#DAD9D5', ink: '#111' },
+};

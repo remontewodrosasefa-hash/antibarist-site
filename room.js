@@ -128,7 +128,7 @@ function liveRoom() {
 }
 
 // ---------- state ----------
-// state: off | wait | ok | down. tab: chat | reviews | photos | messages. thread = {id, name} when a conversation is open.
+// state: off | wait | ok | down. tab: chat | events | reviews | photos | messages. thread = {id, name} when a conversation is open.
 const BR = { me: '', posts: [], dms: [], marks: [], visits: 0, peers: new Map(), state: 'off', tab: 'chat', thread: null, coffee: '', writing: false, stars: 0, draft: null };
 let roomApi = null;
 const reported = new Set(JSON.parse(localStorage.getItem('room.reported') || '[]'));
@@ -168,7 +168,8 @@ async function roomStart() {
     BR.me = await roomApi.init(roomEvent); lastMeta = ''; announce();
     const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.marks = (d.marks || []).filter(okMark); BR.visits = d.visits || 0; BR.state = 'ok';
   } catch (err) { console.warn('back room:', err); BR.state = 'down'; }
-  roomRefresh(); communityReady(); // community.js
+  roomRefresh(); // then community.js; in demo mode the room can be ready before community.js has even loaded
+  if (typeof communityReady === 'function') communityReady(); else addEventListener('DOMContentLoaded', () => communityReady(), { once: true });
 }
 
 // ---------- the cats in the room: you + everyone else who has the page open ----------
@@ -191,6 +192,7 @@ function syncRoomCats() {
     if (!c) { c = new Cat({ host: () => $('room'), floor: roomFloor }); cats.push(c); roomCats.push(c); if ($('room')) { $('room').appendChild(c.el); c.draw(); } }
     c.peer = p; dressRoomCat(c, p.name, p.look);
   }
+  syncPeeks();
 }
 // tell the others how your cat looks (name, look, headphones when the radio plays). Called whenever your cat changes.
 let lastMeta = '';
@@ -215,7 +217,7 @@ function openRoom(tab, o = {}) {
   $('backroom').innerHTML = `<div id="br">
     <div class="room" id="room"><span id="roomcount"></span></div>
     <div id="brvote"></div>
-    <div class="seg brtabs" id="brtabs">${['chat', 'reviews', 'photos', 'messages'].map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
+    <div class="seg brtabs" id="brtabs">${['chat', 'events', 'reviews', 'photos', 'messages'].map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
     <div id="brbody"></div></div>`;
   $('backroom').scrollTop = 0;
   document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'backroom'));
@@ -245,11 +247,13 @@ function roomTab(t) {
   if (BR.state !== 'ok') { b.innerHTML = `<p class="brnote">${BR.state === 'down' ? "can't reach the back room right now. try again in a bit." : 'opening the back room'}</p>`; return; }
   const T = BR.tab;
   b.innerHTML = T === 'chat' ? `<div class="chat" id="brlist"></div>${sendBox('brsay', 'say something')}`
+    : T === 'events' ? `<div id="evlist"></div>` // community.js: who's going
     : T === 'reviews' ? `<div id="brtop"></div><div id="brlist"></div>`
     : T === 'photos' ? `${nameGate() || `<label class="add wide">share a photo of a bag<input type="file" accept="image/*" id="brpick" hidden></label>`}<div id="brdraft"></div><div class="wall" id="brlist"></div>`
     : `<div id="brlist"></div>${BR.thread ? sendBox('brdm', 'message ' + BR.thread.name) : ''}`;
   if (T === 'reviews') reviewTop();
   if (T === 'photos') drawDraft();
+  if (T === 'events') return drawEvents();
   wireForms(); roomList();
   if (T === 'chat' || BR.thread) toBottom();
   if (BR.thread) markRead(BR.thread.id);
@@ -268,7 +272,7 @@ function roomRefresh() {
   badge(); if (!$('br') || !roomOn()) return;
   roomCount(); drawVote();
   const s = sbox(), near = s.scrollHeight - s.scrollTop - s.clientHeight < 120;
-  if ($('brlist')) roomList(); else roomTab();
+  if (BR.tab === 'events') drawEvents(); else if ($('brlist')) roomList(); else roomTab();
   if (near && (BR.tab === 'chat' || BR.thread)) toBottom();
 }
 const toBottom = () => requestAnimationFrame(() => { const s = sbox(); s.scrollTop = s.scrollHeight; });
@@ -444,4 +448,51 @@ function roomCoffeeLine(c) {
 function roomCoffeeWire(c) { $('revs').onclick = e => { e.stopPropagation(); roomCoffeeOpen(c); }; drawDrank(); } // + "I had this", community.js
 function roomCoffeeOpen(c) { openRoom('reviews', { coffee: ckey(c), write: !reviewsOf(ckey(c)).length }); }
 
+// ---------- main page: other people's cats, see-through, walking along the ticker ----------
+// Only your own cat is solid on the main page. Up to PEEK_MAX of the others (real people with the page open, same presence as
+// the back room strip) stand on the ticker at half opacity, behind the buttons and the card (so they never block a tap):
+// they sit, look around and stroll a bit. Tap one = name + throw a bean / message, like in the back room.
+const PEEK_MAX = 3;
+const peeks = [];
+// DEMO ONLY: with no back room server (room-config.js empty) 3 made-up visitors fill the spots, so you can see how it looks
+// without opening lots of tabs. They go away by themselves once room-config.js is filled in (ROOM_LIVE)
+const DEMO_PEEKS = ROOM_LIVE ? [] : ['mila', 'jonas', 'kemal'].map(name => ({ id: 'demo-' + name, name, look: cleanLook(randomLook()), mix: '', reg: false }));
+function syncPeeks() {
+  const want = [...BR.peers.values()].sort((a, b) => a.id.localeCompare(b.id)).concat(DEMO_PEEKS).slice(0, PEEK_MAX);
+  for (let i = peeks.length - 1; i >= 0; i--) { const c = peeks[i];
+    if (!want.some(p => p.id === c.peer.id)) { c.el.remove(); peeks.splice(i, 1); cats.splice(cats.indexOf(c), 1); } }
+  for (const p of want) {
+    let c = peeks.find(c => c.peer.id === p.id);
+    if (!c) { c = new Cat({ host: () => $('peeks') }); c.peer = p; c.pk = { st: 'new', t: 0, x: 0 };
+      $('peeks').appendChild(c.el); cats.push(c); peeks.push(c); }
+    c.peer = p; dressRoomCat(c, p.name, p.look); c.el.setAttribute('aria-label', `${p.name} is here too`);
+  }
+}
+const peekFree = (c, x, w) => peeks.every(o => o === c || o.pk.st === 'new' || Math.abs(o.pk.x - x) > w + 12);
+// a spot along the bottom for a cat of width w, not on top of another one
+function peekX(c, w, near) {
+  for (let n = 0; n < 20; n++) { const x = near != null ? near + (40 + Math.random() * 110) * (Math.random() < .5 ? -1 : 1) : 8 + Math.random() * (innerWidth - 16 - w);
+    if (x >= 8 && x <= innerWidth - 8 - w && peekFree(c, x, w)) return x; }
+  return null;
+}
+const peekSit = c => c.sp.play(c.look.kind === 'kitten' ? [['look', 0], ['sat', Infinity]] : [['idle', Infinity]]);
+let peekLast = performance.now();
+(function peekLoop(t) {
+  const dt = Math.min(60, t - peekLast); peekLast = t; requestAnimationFrame(peekLoop);
+  if (!peeks.length || roomOn() || galOn() || document.hidden) return;
+  const H = $('peeks').offsetHeight;
+  for (const c of peeks) {
+    const k = c.pk, w = c.w; if (!w) continue;
+    if (!c.paused) k.t -= dt;
+    if (k.st === 'new') { const x = peekX(c, w); if (x != null) { k.x = x; k.st = 'sit'; k.t = 2000 + Math.random() * 5000; c.el.classList.toggle('flip', Math.random() < .5); peekSit(c); c.el.classList.add('in'); } }
+    else if (k.st === 'sit' && k.t <= 0) { const to = peekX(c, w, k.x);
+      if (to != null) { k.st = 'walk'; k.to = to; c.el.classList.toggle('flip', to < k.x); c.sp.play([['walk', Infinity]]); } else k.t = 2000; }
+    else if (k.st === 'walk' && !c.paused) { k.x += Math.sign(k.to - k.x) * Math.min(26 * dt / 1000, Math.abs(k.to - k.x));
+      if (Math.abs(k.to - k.x) < .5) { k.st = 'sit'; k.t = 3000 + Math.random() * 6000; peekSit(c); } }
+    c.el.style.transform = `translate(${k.x.toFixed(1)}px, ${(H - c.el.offsetHeight).toFixed(1)}px)`;
+    c.sp.step(dt);
+  }
+})(peekLast);
+
 setTimeout(roomStart, ROOM_LIVE ? 600 : 0);
+if (DEMO_PEEKS.length) setTimeout(syncPeeks, 0);

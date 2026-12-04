@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
-/* desktop: open desktop.html, which shows this page inside a phone-sized frame. screen.width, not innerWidth: phones report 980px until the viewport tag applies */
-if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)location.replace('desktop.html'+location.search+location.hash);
+/* wider than 789px (tablets, desktop): open desktop.html, which shows this page inside a phone-sized frame. screen.width, not innerWidth: phones report 980px until the viewport tag applies */
+if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>789)location.replace('desktop.html'+location.search+location.hash);
 </script>
 <title>Antibarist</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,16 +15,15 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)locat
 </head>
 <body>
 
-<!-- loading screen: Hoa's sticker cat draws itself, plus what this is (here, not data.js, so it shows before any script runs). app.js loader() removes it -->
-<div class="loader" id="loader" aria-hidden="true"><div class="logo"></div><p><small>antibarist</small><b>what's on the shelf right now</b>the coffee bags in stock at hoa's popup inside frameworks, kreuzberg.</p></div>
+<!-- loading screen: just Hoa's sticker cat drawing itself (the intro video on the shelves says what this is). app.js loader() removes it -->
+<div class="loader" id="loader" aria-hidden="true"><div class="logo"></div></div>
 
 <!-- menu (words are placeholders for Hoa's handwriting) -->
 <header class="top">
   <nav class="menuline" id="menuline">
-    <!-- the menu scrolls sideways: equal gaps, Gallery peeks in cut off at the right edge (menuGap() in app.js) -->
+    <!-- equal gaps over the full width; too tight = the words get a bit smaller (menuGap() in app.js). Events are a back room tab -->
     <div class="words" id="words">
       <a href="#" class="w on" data-go="roasters">Roasters</a>
-      <a href="#" class="w" data-go="events">Events</a>
       <a href="#" class="w" data-go="backroom">Back room</a>
       <a href="#" class="w" data-go="gallery">Gallery</a>
     </div>
@@ -43,11 +42,17 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)locat
 <main class="stage" id="stage"><div class="track" id="track"></div></main>
 <main class="table" id="table" aria-label="all roasters"></main>
 <div class="selhead" id="selhead"></div>
-<div class="viewsw" id="viewsw" role="group" aria-label="how to show all roasters" hidden>
+<!-- the Google rating (RATING in data.js), left of the view switch. Tap = the Maps page with the reviews and the route -->
+<a class="rating" id="rating" href="https://www.google.com/maps/search/?api=1&amp;query=Antibarist+x+Frameworks+Coffee+POP+UP%2C+Mariannenstra%C3%9Fe+26%2C+10999+Berlin" target="_blank" rel="noopener" hidden></a>
+<!-- while a filter is on, the rating makes way for what's picked + a clear button (origins() in app.js) -->
+<div class="fsum" id="fsum" hidden></div>
+<div class="viewsw" id="viewsw" role="group" aria-label="how to show the roasters" hidden>
   <button data-v="shelves" aria-label="shelves"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><rect x="1" y="1" width="3.5" height="5" fill="currentColor"/><rect x="6.25" y="1" width="3.5" height="5" fill="currentColor"/><rect x="11.5" y="1" width="3.5" height="5" fill="currentColor"/><path d="M0 7.5h16" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="3.5" height="4" fill="currentColor" opacity=".5"/><rect x="6.25" y="9" width="3.5" height="4" fill="currentColor" opacity=".5"/><rect x="11.5" y="9" width="3.5" height="4" fill="currentColor" opacity=".5"/></svg>shelves</button>
-  <button data-v="flow" aria-label="swipe"><svg width="18" height="14" viewBox="0 0 18 14" fill="none"><rect x="5.5" y="1" width="7" height="12" fill="currentColor"/><path d="M3.5 3v8M1 4.5v5M14.5 3v8M17 4.5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>swipe</button>
+  <button data-v="listen" aria-label="coffee + music"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="7" r="2" fill="currentColor"/><circle cx="7" cy="3.2" r="1" fill="currentColor"/></svg>coffee + music</button>
 </div>
 <div class="street" id="street"></div>
+<!-- up to 3 other people who have the page open, peeking up from behind the ticker (room.js) -->
+<div class="peeks" id="peeks"></div>
 <div class="controls" id="controls"></div>
 <div class="ticker"><span id="tick"></span></div>
 <div class="card" id="card"></div>
@@ -56,6 +61,8 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)locat
 <section class="page" id="backroom" aria-label="back room"></section>
 <!-- the gallery: every bag photo on one page (gallery.js) -->
 <section class="page" id="gallery" aria-label="gallery"></section>
+<!-- coffee + music: one coffee at a time, turn the dial (listen.js) -->
+<section class="listen" id="listen" role="dialog" aria-modal="true" aria-label="coffee and music" aria-hidden="true"></section>
 
 <!-- one coffee, full screen. colour comes from its flavour notes -->
 <div class="coffee" id="coffee" role="dialog" aria-modal="true" aria-label="coffee"></div>
@@ -73,5 +80,6 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>=900)locat
 <script src="room.js"></script>
 <script src="community.js"></script>
 <script src="gallery.js"></script>
+<script src="listen.js"></script>
 </body>
 </html>
