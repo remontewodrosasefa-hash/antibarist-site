@@ -119,7 +119,9 @@ function drawTable() {
   const ARR = d => `<svg width="9" height="14" viewBox="0 0 9 14" fill="none"><path d="${d ? 'M2 1l6 6-6 6' : 'M7 1L1 7l6 6'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   // the intro on top: a square video of Hoa at the counter (for people who find us on Google and don't know him yet).
   // Only with no filter on (then you're looking for a coffee). It scrolls away with the shelves
-  const intro = Object.values(filter).some(Boolean) ? '' : `<figure class="intro"><video src="img/intro/${drawTable.full ? 'hoa-full.mp4" loop' : 'hoa.mp4"'} poster="img/intro/hoa.jpg" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+  // Always there, also with a filter on (Remon, Dec 2026: it used to vanish, which looked broken); a pick glides the page down to the results instead
+  const prevTop = el.scrollTop;
+  const intro = `<figure class="intro"><video src="img/intro/${drawTable.full ? 'hoa-full.mp4" loop' : 'hoa.mp4"'} poster="img/intro/hoa.jpg" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
     <figcaption><small>Antibarist x Frameworks Coffee POP UP</small><b>filter coffee, not people</b><a class="rating irate" href="${$('rating').href}" target="_blank" rel="noopener" aria-label="${RATING_LABEL()}">${ratingHTML()}</a></figcaption></figure>`;
   document.body.classList.toggle('hasintro', !!intro);
   const shelves = list.map((r, i) => {
@@ -136,7 +138,10 @@ function drawTable() {
     </section>`;
   });
   // a small line over the shelves, on the landing page (Remon, Dec 2026: it used to be the big headline)
-  el.innerHTML = intro + (intro ? '<p class="shead">what\'s on the shelf right now</p>' : '') + shelves.join('');
+  // over the shelves: "what's on the shelf right now", or with a filter on what's picked + ✕ (clears it, like "all")
+  const picks = [filter.taste, filter.country, filter.process].filter(Boolean).join(' · ');
+  el.innerHTML = intro + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '<p class="shead">what\'s on the shelf right now</p>') + `<div class="slist">${shelves.join('')}</div>`; // .slist: tall enough to scroll the video away
+  const clr = el.querySelector('.sclr'); if (clr) clr.onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; drawTable.toRes = true; build(); };
   el.querySelectorAll('.sname').forEach(b => b.onclick = () => pick(roaster(b.dataset.r)));
   el.querySelectorAll('.sopen, .stag, .splay').forEach(b => b.onclick = () => openCoffee(+b.dataset.j, roaster(b.dataset.r)));
   el.querySelectorAll('.sarr').forEach(b => b.onclick = () => { const row = b.closest('.shelf').querySelector('.srow'); row.classList.add('touched'); row.scrollBy({ left: +b.dataset.d * row.clientWidth * .7, behavior: 'smooth' }); });
@@ -151,13 +156,27 @@ function drawTable() {
   // the intro plays the 13 s cut once, then the whole reel (1.9 MB, only loaded then), looping
   const iv = el.querySelector('.intro video');
   if (iv && !drawTable.full) iv.onended = () => { drawTable.full = true; iv.src = 'img/intro/hoa-full.mp4'; iv.loop = true; iv.play().catch(() => {}); };
-  if (drawTable.deal) { el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal'); el.scrollTop = 0; drawTable.deal = false; }
+  if (drawTable.deal) { el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal');
+    if (drawTable.toRes) toResults(el, prevTop); else el.scrollTop = 0; drawTable.deal = drawTable.toRes = false; }
   // every row starts at its first bag (also once the slide-in is over, in case the browser moved it)
   const home = () => el.querySelectorAll('.srow:not(.touched)').forEach(r => r.scrollLeft = 0);
   home(); setTimeout(home, 1100);
   shelfNudge(el);
 }
 
+// a filter pick: the results start right under the chips (the video scrolled up under the menu). From the first screen
+// it glides down; already further down = straight there. .slist has a min-height so a short list can still scroll that far
+function toResults(el, from) {
+  const v = el.querySelector('.intro'); if (!v) return;
+  const to = Math.max(0, v.offsetHeight - $('menuline').getBoundingClientRect().bottom);
+  cancelAnimationFrame(toResults.raf);
+  if (from < to - 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // our own glide (sine ease in-out, 520 ms): a finger on the page stops it
+    el.scrollTop = from; const t0 = performance.now(), stop = () => cancelAnimationFrame(toResults.raf);
+    el.addEventListener('touchstart', stop, { once: true, passive: true }); el.addEventListener('wheel', stop, { once: true, passive: true });
+    const step = t => { const k = Math.min(1, (t - t0) / 520); el.scrollTop = from + (to - from) * (1 - Math.cos(Math.PI * k)) / 2; if (k < 1) toResults.raf = requestAnimationFrame(step); };
+    toResults.raf = requestAnimationFrame(step);
+  } else el.scrollTop = to;
+}
 // a shelf tag for a roaster with one coffee on the shelf: fills the rest of the plank with what's in the bag. tap = the coffee's page
 function shelfTag(r, c, j) {
   const meta = [c.o, c.proc].filter(Boolean).join(' · ');
@@ -589,7 +608,7 @@ function origins(hide) {
   if (filtered()) {
     const f = filter;
     fs.innerHTML = `<b>${[f.taste, f.country, f.process].filter(Boolean).join(' · ')}</b><button aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>`;
-    fs.querySelector('button').onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; build(); };
+    fs.querySelector('button').onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; drawTable.toRes = true; build(); };
   }
   const keep = el.scrollLeft; // re-drawing must not jump the row back to the start
   const n = {}; COFFEES.forEach(c => c.o && c.o !== 'Blend' && (n[c.o.toLowerCase()] = (n[c.o.toLowerCase()] || 0) + 1));
@@ -612,7 +631,7 @@ function origins(hide) {
       const undo = filter[g] === v; // tapping the lit chip again = undo it
       filter = { ...filter, [g]: undo ? null : v }; hit('filter', { group: g, value: undo ? 'none' : v });
     }
-    allOn = !filtered(); drawTable.deal = table; build();
+    allOn = !filtered(); drawTable.deal = table; drawTable.toRes = true; build();
     if (table) setTimeout(() => me.hopTo(...shelfSpot()), 900); // your cat jumps up onto a shelf
   });
 }
@@ -626,17 +645,15 @@ function ratingHTML() {
   return `<span class="stars"><svg class="bg" width="50" height="10" viewBox="0 0 50 10">${row}</svg><span style="width:${pct}%"><svg width="50" height="10" viewBox="0 0 50 10">${row}</svg></span></span><b>${RATING.stars.toFixed(1)}</b><span>${RATING.count} on google</span><svg class="go" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1.5 6.5l5-5M2.5 1.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; // ↗ = opens google maps
 }
 const RATING_LABEL = () => `rated ${RATING.stars.toFixed(1)} out of 5 from ${RATING.count} google reviews. open on google maps`;
-// dark mode (Dec 2026, for now picked in the cat sheet): light (default) · dark · like my phone. Saved in localStorage.theme.
+// dark mode (Dec 2026, picked in the cat sheet): light (default) · dark. Only dark if you pick it, whatever the phone uses (Remon). Saved in localStorage.theme.
 // Dark = the black colours of a roaster's page everywhere but the back room (stays light) and the gallery (its own wall)
 const DARK_WOODS = ['black', 'chippedblack', 'darkbrown'];
-const darkPhone = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
-  const t = localStorage.getItem('theme') || 'light', dark = t === 'dark' || (t === 'phone' && darkPhone.matches);
+  const t = localStorage.getItem('theme') || 'light', dark = t === 'dark'; // an old 'phone' choice = light
   if (dark === document.body.classList.contains('dark')) return;
   document.body.classList.toggle('dark', dark);
   if (document.body.classList.contains('ontable')) drawTable(); // other woods on the shelves
 }
-darkPhone.addEventListener('change', applyTheme);
 applyTheme();
 function viewSwitch() {
   const el = $('viewsw'); el.hidden = true; // gone (Remon, Dec 2026): coffee + music is the pill bottom left on the shelves
@@ -1224,9 +1241,9 @@ function catSheet() {
     <h3>wearing</h3><div class="tiles" data-k="wear">${Object.keys(WEAR).map(w => `<button data-v="${w}"${(WEAR[w] || {}).regular ? ' data-lock' : ''}><canvas></canvas><span>${w}</span></button>`).join('')}</div>
     <h3 id="tinth">wear colour</h3>${sw('tint', COLOURS)}
     <div class="two"><div><h3>size</h3>${seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L']])}</div><div><h3>walk</h3>${seg('pace', [['lazy', 'lazy'], ['normal', 'normal'], ['zoomy', 'zoomy']])}</div></div>
-    <h3>page</h3><div class="seg themeseg" id="theme">${[['light', 'light'], ['dark', 'dark'], ['phone', 'like my phone']].map(([v, l]) => `<button data-t="${v}">${l}</button>`).join('')}</div>
+    <h3>page</h3><div class="seg themeseg" id="theme">${[['light', 'light'], ['dark', 'dark']].map(([v, l]) => `<button data-t="${v}">${l}</button>`).join('')}</div>
     <div class="catdone"><button class="add" id="catok">done</button></div></div>`);
-  const themeOn = () => $('theme').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === (localStorage.getItem('theme') || 'light')));
+  const themeOn = () => $('theme').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light')));
   $('theme').querySelectorAll('button').forEach(b => b.onclick = () => { localStorage.setItem('theme', b.dataset.t); hit('theme', { theme: b.dataset.t }); applyTheme(); themeOn(); });
   themeOn();
   const box = $('catsheet');
