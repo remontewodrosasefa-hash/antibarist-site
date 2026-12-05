@@ -545,7 +545,6 @@ function openProfile(id, name, edit) {
   const photos = posts.filter(p => p.kind === 'photo' && roomApi.url(p.photo)).reverse();
   const revs = posts.filter(p => p.kind === 'review' && coffeeBy(p.coffee)).reverse(), said = posts.filter(p => p.kind === 'chat').reverse();
   const going = live ? BR.marks.filter(m => m.author === id && m.kind === 'going').map(m => EVENTS.find(e => e.id === m.ref)).filter(Boolean) : [];
-  const ids = new Set(posts.map(p => p.id)), likes = live ? BR.marks.filter(m => m.kind === 'react' && m.ref.endsWith('|like') && ids.has(m.ref.split('|')[0])).length : 0;
   const stamps = live ? new Set(BR.marks.filter(m => m.kind === 'drank' && m.author === id && coffeeBy(m.ref)).map(m => m.ref)).size : 0;
   const meta = [mine ? 'this is you' : peer ? 'here now' : '', (mine ? isRegular() : peer && peer.reg) ? 'regular' : '', peer && peer.mix ? 'listening to ' + peer.mix : ''].filter(Boolean).join(' · ');
   const fav = coffeeBy(pf.fav), facts = [pf.brew ? `<span>brews with <b>${esc(brewName(pf.brew))}</b></span>` : '', fav ? `<span>favourite <b>${esc(coffeeName(fav))}</b></span>` : ''].filter(Boolean);
@@ -558,7 +557,7 @@ function openProfile(id, name, edit) {
   sheet(`<div class="prof" id="prof"><div class="pfcat"><canvas id="pfcv"></canvas></div><h2>${esc(nm)}</h2>
     ${pf.bio && !edit ? `<p class="pbio">${esc(pf.bio)}</p>` : ''}${meta ? `<div class="pmeta">${esc(meta)}</div>` : ''}
     ${facts.length && !edit ? `<div class="pfacts">${facts.join('')}</div>` : ''}
-    ${edit ? editor : `<div class="pstats"><span><b>${posts.filter(p => p.kind !== 'reply').length}</b>posts</span><span><b>${stamps}</b>stamps</span><span><b>${likes}</b>likes</span></div>
+    ${edit ? editor : `<div class="pstats"><span><b>${posts.filter(p => p.kind !== 'reply').length}</b>posts</span><span><b>${stamps}</b>stamps</span></div>
     <div class="row prow">${mine ? `<button class="add" data-pf="edit">edit profile</button><button class="dice" data-pf="dress">dress up</button>`
       : `<button class="add" data-pf="dm">message</button>${peer ? `<button class="dice" data-pf="bean">throw a bean</button>` : ''}`}</div>`}
     ${live && !edit ? stampCard(id, mine) : ''}
