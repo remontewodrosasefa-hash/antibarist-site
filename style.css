@@ -139,6 +139,8 @@ body:not(.ontable):not(.coffees) .stage{top:calc(var(--top) + var(--sat) + 48px)
 .cflogo{position:relative;z-index:1;display:block;width:calc(var(--cw) * .7);height:calc(var(--cw) * .3);object-fit:contain;object-position:left top}
 .cfs{width:calc(var(--cw) * .06);background:var(--side)}
 /* a coffee's box: its real bag photo fills the front; a cut-out stands on the coffee's flavour colours */
+.cfmys{position:absolute;z-index:1;left:16px;right:16px;bottom:14px;font:500 10px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.cfmys small{display:block;font:inherit;opacity:.6}
 .cff.ph{padding:0}
 .cff.ph::after{display:none}
 .cfcap .cfr{font:inherit;color:inherit;text-transform:inherit;text-decoration:underline;text-underline-offset:2px;padding:6px 2px;margin:-6px 0}

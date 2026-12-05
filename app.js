@@ -194,12 +194,14 @@ function boxLook(r) {
 const BLEED = ['friedhats'];
 const ROASTER_BLACK = true; // the roaster's card is black (Remon, 5 Dec 2026); false = its flavour gradient (boxLook)
 // on it the roaster's own logo in white (r.logo, Remon 5 Dec 2026), else its name in type
+// the Mystery Pick's box lists the roasters its bag can come from (Remon, Dec 2026: `from` in data.js)
+const mysFrom = r => (coffeesOf(r.id).find(c => c.from) || {}).from;
 function flowHTML(list, has) {
   const box = (attrs, label, front, L) => `<div class="cfi" ${attrs}><button class="cfbox" aria-label="${esc(label)}" style="--bg:${L.bg};--side:${L.side};--bink:${L.ink}${L.fl ? `;--fl:${L.fl}` : ''}">${front}<i class="cfs r"></i><i class="cfs l"></i></button></div>`;
   const ARR = '<svg width="9" height="14" viewBox="0 0 9 14" fill="none"><path d="M2 1l6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   return list.map((r, i) => { const L = boxLook(r);
     return `<section class="cfsec" data-r="${r.id}" style="--i:${i}"><header><button class="sname" data-r="${r.id}">${esc(r.name)}<span>${ARR}</span></button><i class="drk" data-drk="r:${r.id}"></i></header>
-    <div class="cfrow">${box(`data-r="${r.id}"`, r.name, `<span class="cff">${r.logo && (ROASTER_BLACK || L.ink === '#fff') ? `<img class="cflogo" src="${r.logo}" alt="">` : `<b>${esc(r.name.toLowerCase())}.</b>`}</span>`, ROASTER_BLACK ? { bg: '#111', side: '#2c2c2a', ink: '#fff', fl: .07 } : L)
+    <div class="cfrow">${box(`data-r="${r.id}"`, r.name, `<span class="cff">${r.logo && (ROASTER_BLACK || L.ink === '#fff') ? `<img class="cflogo" src="${r.logo}" alt="">` : `<b>${esc(r.name.toLowerCase())}.</b>`}${mysFrom(r) ? `<span class="cfmys"><small>from</small>${mysFrom(r).map(esc).join('<br>')}</span>` : ''}</span>`, ROASTER_BLACK ? { bg: '#111', side: '#2c2c2a', ink: '#fff', fl: .07 } : L)
       + coffeesOf(r.id).map((c, j) => [c, j]).filter(([c]) => has(c)).map(([c, j]) => {
         const img = c.img || r.img, cut = img.includes('/cut/'), C = coffeeColours(c), end = C.cs[C.cs.length - 1];
         return box(`data-r="${r.id}" data-j="${j}"`, c.n, `<span class="cff ph" style="background:${cut ? `url('${img.replace('/cut/', '/cut/trim/')}') ${BLEED.includes(r.id) ? 'center calc(var(--cw) * .07)/auto 118%' : 'center bottom 8%/auto 84%'} no-repeat,${C.bg}` : `url('${img}') center/cover no-repeat #fff`}"></span>`,
@@ -216,7 +218,7 @@ function flowRow(sec) {
   let mid = -1;
   // under the middle box: the roaster's box = how many coffees; a coffee = its name (· variety for Liquid Dream) + origin
   const caption = i => { if (i === mid) return; mid = i; const it = items[i];
-    if (it.dataset.j == null) cap.innerHTML = `<b>${esc(r.name)}</b><small>${plural(coffeesOf(r.id).filter(passes).length, 'coffee')}</small>`;
+    if (it.dataset.j == null) cap.innerHTML = `<b>${esc(r.name)}</b><small>${mysFrom(r) ? 'from ' + plural(mysFrom(r).length, 'roaster') : plural(coffeesOf(r.id).filter(passes).length, 'coffee')}</small>`;
     else { const c = coffeesOf(r.id)[+it.dataset.j]; cap.innerHTML = `<b>${esc(c.n)}${c.v && r.id === 'liquiddream' ? ` (${esc(c.v)})` : ''}</b><small>${c.from ? 'from ' + c.from.map(esc).join(', ') : esc(c.o ? c.o.toLowerCase() : 'origin tbc')}</small>`; }
     items.forEach((x, j) => x.classList.toggle('mid', j === i)); };
   // like Remon's mock: the boxes stand side by side with a gap; the one at the left (where the row snaps) faces you,
