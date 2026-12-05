@@ -268,7 +268,8 @@ function openRoom(tab, o = {}) {
   if (location.hash !== '#backroom') { history.pushState(null, '', '#backroom'); roomPushed = true; }
   document.body.classList.add('inroom');
   $('backroom').innerHTML = `<div id="br">
-    <div class="room" id="room"><span id="roomcount"></span><button class="dressp rdress" id="rdress" aria-label="your profile">${DRESS_ICON}<span>you</span></button></div>
+    <button class="rdress" id="rdress" aria-label="you: your profile and your cat">${DRESS_ICON}<span><b>you</b><small>your profile + dress up your cat</small></span><i aria-hidden="true">›</i></button>
+    <div class="room" id="room"><span id="roomcount"></span></div>
     <div id="brvote"></div>
     <div class="seg brtabs" id="brtabs">${TABS.map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
     <div id="brbody"></div></div>`;
