@@ -373,6 +373,7 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .sheetbox h3{font:500 11px var(--mono);text-transform:uppercase;color:var(--mute);margin:16px 0 4px}
 .ln{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e4e4e0}
 .ln span:last-child{font-family:var(--mono)}
+.room.many .cat{--k:1.5}.room.crowd .cat{--k:1.15} /* busy: smaller cats so everyone fits (roomCrowd() in room.js) */
 .room{position:relative;height:84px;border-bottom:1.5px solid var(--ink);margin-bottom:14px}
 .room .cat .tag{top:auto;bottom:calc(100% - 14px);margin:0}
 .room{padding-top:0}

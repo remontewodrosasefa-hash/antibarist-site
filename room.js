@@ -192,8 +192,11 @@ function syncRoomCats() {
     if (!c) { c = new Cat({ host: () => $('room'), floor: roomFloor }); cats.push(c); roomCats.push(c); if ($('room')) { $('room').appendChild(c.el); c.draw(); } }
     c.peer = p; dressRoomCat(c, p.name, p.look);
   }
-  syncPeeks();
+  roomCrowd(); syncPeeks();
 }
+// every visitor gets a cat in the strip, no limit (Remon, Dec 2026): when it gets busy the cats get smaller so they all fit
+function roomCrowd() { const el = $('room'), n = roomCats.length; if (!el) return;
+  el.classList.toggle('many', n > 5 && n <= 9); el.classList.toggle('crowd', n > 9); }
 // tell the others how your cat looks (name, look, headphones when the radio plays). Called whenever your cat changes.
 let lastMeta = '';
 function announce() {
@@ -221,7 +224,7 @@ function openRoom(tab, o = {}) {
     <div id="brbody"></div></div>`;
   $('backroom').scrollTop = 0;
   document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'backroom'));
-  roomCats.forEach(c => { $('room').appendChild(c.el); c.draw(); });
+  roomCats.forEach(c => { $('room').appendChild(c.el); c.draw(); }); roomCrowd();
   $('brtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { BR.thread = null; BR.writing = false; roomTab(b.dataset.t); } };
   $('brbody').onclick = roomAct;
   $('rdress').onclick = catSheet;
