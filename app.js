@@ -1,3 +1,4 @@
+window.hit = window.hit || (() => {}); // track.js defines it; if that file ever fails to load, clicks must still work
 // Antibarist roasters page. Reads data.js. No build step needed.
 const $ = id => document.getElementById(id);
 const stage = $('stage'), track = $('track');

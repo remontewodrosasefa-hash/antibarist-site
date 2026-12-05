@@ -64,8 +64,11 @@ def main():
     # the site page
     html = (ROOT / 'index.html').read_text()
     html = rewrite(html)
-    html = re.sub(r'(src|href)="(?!ab_)([\w\-]+\.(?:js|css))"', lambda m: f'{m.group(1)}="{P}{m.group(2)}?v={ver[m.group(2)]}"', html)
-    html = html.replace(f'href="{flat("fonts/fonts.css")}"', f'href="{flat("fonts/fonts.css")}?v={ver["fonts/fonts.css"]}"')
+    # scripts + styles by their full address (Shopify's asset_url, versioned), not relative to <base>: some browsers
+    # fetched them from the page's own folder (404) and then nothing worked (Remon, Dec 2026, desktop)
+    full = lambda n: '{% endraw %}https:{{ \'' + n + '\' | asset_url }}{% raw %}'
+    html = re.sub(r'(src|href)="(?!ab_)([\w\-]+\.(?:js|css))"', lambda m: f'{m.group(1)}="{full(P + m.group(2))}"', html)
+    html = html.replace(f'href="{flat("fonts/fonts.css")}"', f'href="{full(flat("fonts/fonts.css"))}"')
     html = re.sub(r'<title>.*?</title>\n?', '', html)
     html = html.replace("location.replace('desktop.html'+location.search+location.hash)",
                         "location.replace(abDesk())")
@@ -87,7 +90,7 @@ def main():
 
 # put into the site's <head> (Liquid): files come from the theme's assets folder, links/addresses stay on this shop
 HEAD = '''
-<base href="{{ 'ab_app.js' | asset_url | split: 'ab_app.js' | first }}">
+<base href="https:{{ 'ab_app.js' | asset_url | split: 'ab_app.js' | first }}">
 <title>Antibarist · filter coffee, not people</title>
 <meta name="description" content="Hoa's coffee popup inside Frameworks Berlin. See what's on the shelf right now, reserve a bag, pick it up at the counter.">
 <meta property="og:type" content="website">

@@ -77,7 +77,7 @@ function localRoom() {
 
 // ---------- live backend: Supabase (tables, rules and the photo bucket are in supabase/backroom.sql) ----------
 function liveRoom() {
-  let sb, ch, id, meta = null, joined = false;
+  let sb, ch, id, meta = null, joined = false, noLook = false;
   const lib = () => new Promise((ok, no) => {
     if (window.supabase) return ok();
     const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = no; document.head.append(s);
@@ -109,7 +109,11 @@ function liveRoom() {
       if (v.error) throw v.error;
       return { posts: must(p).reverse(), dms: must(d).reverse(), marks: must(m), visits: v.count || 0 };
     },
-    async post(row) { return must(await sb.from('posts').insert(row).select().single()); },
+    async post(row) { // the cat's look rides along (avatars, profiles). Database not updated yet = send it without
+      if (noLook) delete row.look;
+      const r = await sb.from('posts').insert(row).select().single();
+      if (r.error && row.look && /look/.test(r.error.message || '')) { noLook = true; delete row.look; return must(await sb.from('posts').insert(row).select().single()); }
+      return must(r); },
     async photo(cv) {
       const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .82)), path = `${id}/${Date.now()}.jpg`;
       must(await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' })); return path;
@@ -124,16 +128,24 @@ function liveRoom() {
     async unmark(mid) { must(await sb.from('marks').delete().eq('id', mid)); },
     async checkin(code) { return must(await sb.rpc('check_in', { code })); }, // the code lives in the database, nobody can read it
     boop(b) { if (ch) ch.send({ type: 'broadcast', event: 'boop', payload: b }); },
+    // Telegram pings (supabase/functions/telegram): a one-time token, the bot links it to your Telegram chat on /start <token>
+    async pingState() { const r = await sb.from('pings').select('chat_id').maybeSingle(); return !r.error && !!(r.data && r.data.chat_id); },
+    async pingLink() { const token = uid().replace(/-/g, ''); must(await sb.from('pings').upsert({ token }, { onConflict: 'author' })); return token; },
+    async pingOff() { must(await sb.from('pings').delete().eq('author', id)); },
   };
 }
 
 // ---------- state ----------
 // state: off | wait | ok | down. tab: chat | events | reviews | photos | messages. thread = {id, name} when a conversation is open.
-const BR = { me: '', posts: [], dms: [], marks: [], visits: 0, peers: new Map(), state: 'off', tab: 'chat', thread: null, coffee: '', writing: false, stars: 0, draft: null };
+// post = id of the post that's open (its page with all replies). seenAt = when you last looked at the feed, before this visit
+const BR = { me: '', posts: [], dms: [], marks: [], visits: 0, peers: new Map(), state: 'off', tab: 'feed', thread: null, post: null, coffee: '', writing: false, stars: 0, draft: null,
+  more: 0, seenAt: '', ping: false };
 let roomApi = null;
 const reported = new Set(JSON.parse(localStorage.getItem('room.reported') || '[]'));
-const okPost = p => p && p.id && ['chat', 'review', 'photo'].includes(p.kind) && !reported.has(p.id);
+const okPost = p => p && p.id && ['chat', 'review', 'photo', 'reply'].includes(p.kind) && !reported.has(p.id) && (p.kind !== 'reply' || !!p.parent);
 const postsOf = k => BR.posts.filter(p => p.kind === k && okPost(p));
+const repliesOf = id => BR.posts.filter(p => p.kind === 'reply' && p.parent === id && okPost(p));
+const postBy = id => BR.posts.find(p => p.id === id && okPost(p));
 const reviewsOf = key => postsOf('review').filter(p => p.coffee === key && p.stars >= 1 && p.stars <= 5);
 const unread = () => BR.dms.filter(d => d.to_id === BR.me && !d.read).length;
 
@@ -152,9 +164,11 @@ function roomEvent(e) {
   else if (e.t === 'marks') { const old = new Set(BR.marks.map(m => m.id)); BR.marks = e.list.filter(okMark); BR.marks.forEach(m => old.has(m.id) || heardMark(m)); }
   else if (e.t === 'unmark') BR.marks = BR.marks.filter(m => m.id !== e.id);
   else if (e.t === 'resync') return roomResync();
-  else if (e.t === 'post') addPost(e.row);
+  else if (e.t === 'post') { const fresh = !BR.posts.some(p => p.id === e.row.id); addPost(e.row);
+    const par = e.row.kind === 'reply' && postBy(e.row.parent);
+    if (fresh && par && par.author === BR.me && e.row.author !== BR.me && BR.post !== par.id) toast(`${cleanName(e.row.name) || 'someone'} replied to your ${postWord(par)}`); }
   else if (e.t === 'posts') BR.posts = e.list.filter(okPost);
-  else if (e.t === 'del') BR.posts = BR.posts.filter(p => p.id !== e.id);
+  else if (e.t === 'del') BR.posts = BR.posts.filter(p => p.id !== e.id && p.parent !== e.id);
   else if (e.t === 'peers') { BR.peers = new Map(e.list.map(cleanPeer).map(p => [p.id, p])); syncRoomCats(); radioUI(); }
   else if (e.t === 'dm') {
     if (BR.dms.some(d => d.id === e.row.id)) return;
@@ -179,6 +193,7 @@ async function roomStart() {
   try {
     BR.me = await roomApi.init(roomEvent); lastMeta = ''; announce();
     const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.marks = (d.marks || []).filter(okMark); BR.visits = d.visits || 0; BR.state = 'ok';
+    if (RC.bot && roomApi.pingState) BR.ping = await roomApi.pingState().catch(() => false);
   } catch (err) { console.warn('back room:', err); BR.state = 'down'; }
   roomRefresh(); // then community.js; in demo mode the room can be ready before community.js has even loaded
   if (typeof communityReady === 'function') communityReady(); else addEventListener('DOMContentLoaded', () => communityReady(), { once: true });
