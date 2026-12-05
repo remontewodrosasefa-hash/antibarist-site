@@ -102,13 +102,17 @@ HEAD = '''
 <link rel="canonical" href="{{ shop.url }}">
 <link rel="icon" href="{{ 'ab_img_cat.png' | asset_url }}">
 <script>
-window.SHOP_FORM = location.origin + '/contact';
+// inside the desktop phone frame the page is an iframe srcdoc (address about:srcdoc): its shop is the frame's parent
+var AB_SD = location.protocol === 'about:';
+window.SHOP_FORM = (AB_SD ? parent.location.origin : location.origin) + '/contact';
 window.AB_VIEW = {{ template.suffix | json }};
 // wide screens: the phone frame page (index.desktop.liquid), keeping ?test= / ?here= and #backroom
 function abDesk() { var p = new URLSearchParams(location.search); p.delete('view'); p.set('view', 'desktop'); if (AB_VIEW) p.set('site', AB_VIEW); return location.pathname + '?' + p + location.hash; }
 // with <base> on the assets folder, relative addresses ("#gallery") would point there: keep history on this page's address
 ['pushState', 'replaceState'].forEach(function (k) { var f = history[k]; history[k] = function (s, t, u) {
-  if (typeof u === 'string' && !/^[a-z]+:/i.test(u)) u = new URL(u, location.href).href; return f.call(history, s, t, u); }; });
+  if (typeof u === 'string') { if (AB_SD) { var h = u.indexOf('#'); u = 'about:srcdoc' + (h < 0 ? '' : u.slice(h)); } // in the frame only #… can change
+    else if (!/^[a-z]+:/i.test(u)) u = new URL(u, location.href).href; }
+  return f.call(history, s, t, u); }; });
 </script>
 '''
 
@@ -123,9 +127,10 @@ DESK_JS = '''<script>
     history.replaceState(null, '', clean);
     var q = new URLSearchParams(p); if (site) q.set('view', site);
     fetch(location.pathname + (String(q) ? '?' + q : ''), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
-      var f = document.getElementById('phone'), d = f.contentDocument; d.open();
-      f.contentWindow.history.replaceState(null, '', location.href); // keep #backroom etc. (document.open drops it)
-      d.write(html); d.close();
+      // a normal frame page (srcdoc), not written in with document.open (Remon, Dec 2026: on desktop no click did anything).
+      // its address is about:srcdoc, so #backroom etc. are handed over before the page's own scripts run
+      var start = '<script>' + (location.hash ? 'history.replaceState(null, "", "about:srcdoc" + ' + JSON.stringify(location.hash) + ');' : '') + '<\\/script>';
+      document.getElementById('phone').srcdoc = html.replace(/<head>/i, '<head>' + start);
     });
   }
 </script>'''

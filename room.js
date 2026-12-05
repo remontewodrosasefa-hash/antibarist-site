@@ -266,7 +266,7 @@ function roomTab(t) {
     : T === 'events' ? `<div id="evlist"></div>` // community.js: who's going
     : T === 'reviews' ? `<div id="brtop"></div><div id="brlist"></div>`
     : T === 'photos' ? `${nameGate() || `<label class="add wide">share a photo of a bag<input type="file" accept="image/*" id="brpick" hidden></label>`}<div id="brdraft"></div><div class="wall" id="brlist"></div>`
-    : `<div id="brlist"></div>${BR.thread ? sendBox('brdm', 'message ' + BR.thread.name) : ''}`;
+    : `<div id="brlist"${BR.thread ? ' class="dmlist"' : ''}></div>${BR.thread ? sendBox('brdm', 'message ' + BR.thread.name) : ''}`;
   if (T === 'reviews') reviewTop();
   if (T === 'photos') drawDraft();
   if (T === 'events') return drawEvents();
