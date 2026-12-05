@@ -5,4 +5,5 @@
 window.ROOM_CONFIG = {
   url: 'https://oslqgxnihrzfrfdjpkhh.supabase.co',
   key: 'sb_publishable_dlrJe1w5IktjFs76zyt5TQ_9TW8sHBH',  // the publishable key (public on purpose: the rules in backroom.sql protect the data)
+  bot: '',  // telegram pings: the bot's username without @ (setup in supabase/functions/telegram/index.ts). Empty = no "get a ping on telegram"
 };

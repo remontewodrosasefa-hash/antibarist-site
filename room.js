@@ -182,7 +182,10 @@ function roomEvent(e) {
 // while the back room is open (Remon, Dec 2026: messages only showed after a refresh)
 async function roomResync() {
   if (!roomApi || BR.state !== 'ok' || roomResync.busy) return; roomResync.busy = true;
-  try { const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.marks = (d.marks || []).filter(okMark); roomRefresh(); }
+  try { const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.marks = (d.marks || []).filter(okMark);
+    if (RC.bot && roomApi.pingState) { const was = BR.ping; BR.ping = await roomApi.pingState().catch(() => was);
+      if (BR.ping !== was) { document.querySelectorAll('.pingl').forEach(b => { b.outerHTML = pingLine(); }); if (BR.ping) toast("telegram pings are on"); } }
+    roomRefresh(); }
   catch (err) { console.warn('back room resync:', err); }
   roomResync.busy = false;
 }
@@ -194,6 +197,7 @@ async function roomStart() {
     BR.me = await roomApi.init(roomEvent); lastMeta = ''; announce();
     const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.marks = (d.marks || []).filter(okMark); BR.visits = d.visits || 0; BR.state = 'ok';
     if (RC.bot && roomApi.pingState) BR.ping = await roomApi.pingState().catch(() => false);
+    if (!localStorage.getItem('room.seen')) localStorage.setItem('room.seen', new Date().toISOString()); // "new for you" counts from your first visit
   } catch (err) { console.warn('back room:', err); BR.state = 'down'; }
   roomRefresh(); // then community.js; in demo mode the room can be ready before community.js has even loaded
   if (typeof communityReady === 'function') communityReady(); else addEventListener('DOMContentLoaded', () => communityReady(), { once: true });
@@ -236,23 +240,29 @@ function announce() {
 const dressMe = me.dress.bind(me); me.dress = () => { dressMe(); announce(); };
 
 // ---------- the page (under the menu, own address #backroom so the phone's back button closes it) ----------
+// Tabs (Dec 2026, to feel like a real social app): feed = chat lines + bag photos + what people do (had a coffee, going to an
+// event), newest first. events and reviews stay their own tabs. messages = private threads (+ telegram pings).
+// Every post (feed, photo, review) has a like and replies; tap it = its own page with all the replies.
+// Tap anyone's name, avatar or cat = their profile.
 let roomPushed = false;
+const TABS = ['feed', 'events', 'reviews', 'messages'];
 function openRoom(tab, o = {}) {
-  if (tab) { BR.tab = tab; BR.thread = o.thread || null; }
+  if (tab) { BR.tab = tab; BR.thread = o.thread || null; BR.post = o.post || null; }
   if ('coffee' in o) BR.coffee = o.coffee;
   BR.writing = !!o.write;
+  if (!roomOn()) { BR.seenAt = localStorage.getItem('room.seen') || new Date().toISOString(); BR.more = 0; } // "new for you" = since your last visit, kept for this one
   closeCoffee(); closePop(); $('sheet').classList.remove('on');
   if (location.hash !== '#backroom') { history.pushState(null, '', '#backroom'); roomPushed = true; }
   document.body.classList.add('inroom');
   $('backroom').innerHTML = `<div id="br">
     <div class="room" id="room"><span id="roomcount"></span><button class="dressp rdress" id="rdress" aria-label="customize your cat">${DRESS_ICON}<span>dress up</span></button></div>
     <div id="brvote"></div>
-    <div class="seg brtabs" id="brtabs">${['chat', 'events', 'reviews', 'photos', 'messages'].map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
+    <div class="seg brtabs" id="brtabs">${TABS.map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
     <div id="brbody"></div></div>`;
   $('backroom').scrollTop = 0;
   document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'backroom'));
   roomCats.forEach(c => { $('room').appendChild(c.el); c.draw(); }); roomCrowd();
-  $('brtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { BR.thread = null; BR.writing = false; roomTab(b.dataset.t); } };
+  $('brtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { BR.thread = null; BR.post = null; BR.writing = false; roomTab(b.dataset.t); sbox().scrollTop = 0; } };
   $('brbody').onclick = roomAct;
   $('rdress').onclick = catSheet;
   syncRoomCats(); roomCount(); badge(); drawVote(); roomTab();
@@ -269,6 +279,11 @@ const openThread = p => openRoom('messages', { thread: { id: p.id, name: p.name 
 const viewing = id => roomOn() && $('br') && BR.tab === 'messages' && BR.thread && BR.thread.id === id;
 const nameGate = stick => MYCAT.name !== 'you' ? '' : `<form class="compose${stick ? ' stick' : ''}" id="brname"><input id="brnm" maxlength="12" placeholder="your name first" autocomplete="off" required><button class="pill big">ok</button></form>`;
 const sendBox = (id, ph) => nameGate(true) || `<form class="compose stick" id="${id}"><input maxlength="600" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="send"><button class="pill big">send</button></form>`;
+const CAM = `<svg width="20" height="18" viewBox="0 0 20 18" fill="none"><path d="M2 5.5h3.5L7 3h6l1.5 2.5H18v10H2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const HEART = on => `<svg width="16" height="15" viewBox="0 0 16 15" aria-hidden="true"><path d="M8 13.4S1.4 9.5 1.4 5a3.3 3.3 0 0 1 6.6-1.6A3.3 3.3 0 0 1 14.6 5c0 4.5-6.6 8.4-6.6 8.4z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const BUBBLE = `<svg width="16" height="15" viewBox="0 0 16 15" fill="none" aria-hidden="true"><path d="M2 2.5h12v7.5H7l-3.5 3v-3H2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const clip = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+const postWord = p => ({ chat: 'post', photo: 'photo', review: 'review', reply: 'reply' })[p.kind] || 'post';
 
 function roomTab(t) {
   if (t && t !== BR.tab) hit('room_tab', { tab: t });
@@ -276,17 +291,17 @@ function roomTab(t) {
   document.querySelectorAll('#brtabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === BR.tab));
   const b = $('brbody'); if (!b) return;
   if (BR.state !== 'ok') { b.innerHTML = `<p class="brnote">${BR.state === 'down' ? "can't reach the back room right now. try again in a bit." : 'opening the back room'}</p>`; return; }
-  const T = BR.tab;
-  b.innerHTML = T === 'chat' ? `<div class="chat" id="brlist"></div>${sendBox('brsay', 'say something')}`
+  const T = BR.tab, P = BR.post && postBy(BR.post); if (!P) BR.post = null;
+  b.innerHTML = P ? `<div id="brlist" class="dmlist"></div>${sendBox('brre', 'reply to ' + (P.author === BR.me ? 'your ' + postWord(P) : nameFor(P.author, P.name)))}`
+    : T === 'feed' ? `<div id="brtop"></div><div id="brdraft"></div><div id="brlist"></div>`
     : T === 'events' ? `<div id="evlist"></div>` // community.js: who's going
     : T === 'reviews' ? `<div id="brtop"></div><div id="brlist"></div>`
-    : T === 'photos' ? `${nameGate() || `<label class="add wide">share a photo of a bag<input type="file" accept="image/*" id="brpick" hidden></label>`}<div id="brdraft"></div><div class="wall" id="brlist"></div>`
     : `<div id="brlist"${BR.thread ? ' class="dmlist"' : ''}></div>${BR.thread ? sendBox('brdm', 'message ' + BR.thread.name) : ''}`;
-  if (T === 'reviews') reviewTop();
-  if (T === 'photos') drawDraft();
-  if (T === 'events') return drawEvents();
+  if (!P && T === 'feed') { feedTop(); drawDraft(); }
+  if (!P && T === 'reviews') reviewTop();
+  if (!P && T === 'events') return drawEvents();
   wireForms(); roomList();
-  if (T === 'chat' || BR.thread) toBottom();
+  if (BR.thread) toBottom();
   if (BR.thread) markRead(BR.thread.id);
 }
 function roomCount() {
@@ -295,54 +310,134 @@ function roomCount() {
   el.textContent = (n ? `${n + 1} here · tap a cat to say hi` : 'just you right now') + (n && l ? ` · ${l} listening` : '') + (ROOM_LIVE ? '' : ' · demo');
 }
 function badge() {
-  const n = unread();
-  document.querySelector('.w[data-go=backroom]').classList.toggle('dot', n > 0);
-  const i = document.querySelector('#brtabs [data-t=messages] i'); if (i) { i.textContent = n || ''; i.classList.toggle('on', n > 0); }
+  const n = unread(), f = BR.state === 'ok' ? newForYou() : 0;
+  document.querySelector('.w[data-go=backroom]').classList.toggle('dot', n + f > 0);
+  [['messages', n], ['feed', f]].forEach(([t, k]) => { const i = document.querySelector(`#brtabs [data-t=${t}] i`); if (i) { i.textContent = k || ''; i.classList.toggle('on', k > 0); } });
 }
 function roomRefresh() {
   badge(); if (!$('br') || !roomOn()) return;
   roomCount(); drawVote();
   const s = sbox(), near = s.scrollHeight - s.scrollTop - s.clientHeight < 120;
-  if (BR.tab === 'events') drawEvents(); else if ($('brlist')) roomList(); else roomTab();
-  if (near && (BR.tab === 'chat' || BR.thread)) toBottom();
+  if (BR.tab === 'events' && !BR.post) drawEvents(); else if ($('brlist')) roomList(); else roomTab();
+  if (near && (BR.thread || BR.post)) toBottom();
 }
 const toBottom = () => requestAnimationFrame(() => { const s = sbox(); s.scrollTop = s.scrollHeight; });
 
+// ---------- people: name + cat for anyone, even when they're not here right now ----------
+// their cat = the look they're showing now (here), else the one saved with their latest post or tick, else a cat made from their id
+// (always the same one), so everyone has a face
+const SEEDED = new Map();
+function seedLook(id) {
+  if (SEEDED.has(id)) return SEEDED.get(id);
+  let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const r = Math.random; Math.random = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let L; try { L = cleanLook(randomLook()); } finally { Math.random = r; }
+  SEEDED.set(id, L); return L;
+}
+const latestBy = id => { let best = null; for (const x of BR.posts) if (x.author === id && (!best || x.created_at > best.created_at)) best = x;
+  for (const x of BR.marks) if (x.author === id && x.look && (!best || x.created_at > best.created_at)) best = x; return best; };
+function lookFor(id) {
+  if (id === BR.me) return me.look;
+  const pr = BR.peers.get(id); if (pr) return pr.look;
+  let best = null; for (const x of BR.posts.concat(BR.marks)) if (x.author === id && x.look && (!best || x.created_at > best.created_at)) best = x;
+  return best ? cleanLook(best.look) : seedLook(id);
+}
+function nameFor(id, fallback) {
+  if (id === BR.me) return MYCAT.name === 'you' ? 'you' : MYCAT.name;
+  const pr = BR.peers.get(id); if (pr && pr.name !== 'guest') return pr.name;
+  const l = latestBy(id); return cleanName((l && l.name) || fallback) || 'guest';
+}
+const avatar = (id, name, via) => via ? `<span class="av tg" aria-hidden="true">tg</span>`
+  : `<button class="av" data-act="profile" data-id="${esc(id)}" data-name="${esc(name || '')}" aria-label="${id === BR.me ? 'your profile' : esc(name || 'their') + "'s profile"}"><canvas data-who="${esc(id)}"></canvas></button>`;
+// an avatar = their cat's face: the sprite drawn big in a circle, centred on the head (head anchors from cats-data.js)
+function paintAvatars(el) {
+  el.querySelectorAll('canvas[data-who]').forEach(cv => {
+    const sp = new Sprite(lookFor(cv.dataset.who), cv); sp.still();
+    const S = SPR[sp.kind], an = sp.kind === 'kitten' ? S.anchor : S.anchor[sp.look.coat] || [], [hx, ay, fx] = an[sp.f] || [S.w / 2, 2, S.w / 2], ax = hx, box = cv.parentElement.clientWidth || 36, k = box / 17;
+    cv.style.width = cv.width * k + 'px'; cv.style.left = box / 2 - (ax + 2) * k + 'px'; cv.style.top = box / 2 - (ay + PAD + (sp.kind === 'kitten' ? 6 : 4)) * k + 'px';
+  });
+}
+const who = p => p.via === 'telegram' ? `<b class="nm tgn">${esc(p.name)}</b><small>telegram</small>`
+  : `<button class="nm" data-act="profile" data-id="${esc(p.author)}" data-name="${esc(p.name)}">${p.author === BR.me ? 'you' : esc(p.name)}</button>`;
+
 // ---------- lists ----------
-const who = p => p.via === 'telegram' ? `${esc(p.name)} · telegram` : p.author === BR.me ? 'you' : `<button class="nm" data-act="dm" data-id="${esc(p.author)}" data-name="${esc(p.name)}">${esc(p.name)}</button>`;
-const byline = p => `<div class="by">${who(p)} · ${ago(p.created_at)} · ${p.author === BR.me
-  ? `<button data-act="del" data-id="${esc(p.id)}">delete</button>` : `<button data-act="report" data-id="${esc(p.id)}">report</button>`}</div>`;
+// one post (chat line, photo, review or reply): avatar, name, time, what they said, like + replies
+function card(p, o = {}) {
+  const k = coffeeBy(p.coffee), mine = p.author === BR.me, rp = p.kind === 'reply', img = p.kind === 'photo' && roomApi.url(p.photo);
+  const likes = marksOf('react', p.id + '|like'), liked = likes.some(m => m.author === BR.me), rs = rp ? [] : repliesOf(p.id);
+  return `<article class="post${rp ? ' rp' : ''}${o.open ? ' open' : ''}">${avatar(p.author, p.name, p.via)}<div class="pb">
+    <div class="ph">${who(p)}<span>${ago(p.created_at)}</span></div>
+    ${p.kind === 'review' && k ? `<div class="rh"><b>${esc(coffeeName(k))}</b><span class="cupsm" title="${RATE[p.stars]}">${cupsText(p.stars)}</span></div><div class="rk">${esc(roaster(k.r).name)} · ${RATE[p.stars]}</div>` : ''}
+    ${p.body ? `<p>${esc(p.body)}</p>` : ''}
+    ${img ? `<button class="pimg" data-act="photo" data-id="${esc(p.id)}"><img src="${img}" alt="${esc(p.body || 'a bag of coffee')}" loading="lazy"></button>${k ? `<div class="rk">${esc(roaster(k.r).name + ' · ' + coffeeName(k))}</div>` : ''}` : ''}
+    <div class="acts"><button data-act="like" data-id="${esc(p.id)}" class="${liked ? 'on' : ''}" aria-pressed="${liked}" aria-label="like" title="${esc(likes.map(m => m.author === BR.me ? 'you' : m.name).join(', '))}">${HEART(liked)}<span>${likes.length || ''}</span></button>
+      ${rp ? '' : `<button data-act="open" data-id="${esc(p.id)}" aria-label="reply">${BUBBLE}<span>${rs.length || 'reply'}</span></button>`}
+      ${mine ? `<button class="sm" data-act="del" data-id="${esc(p.id)}">delete</button>` : p.via ? '' : `<button class="sm" data-act="report" data-id="${esc(p.id)}">report</button>`}</div>
+    ${o.preview && rs.length ? `<button class="rpv" data-act="open" data-id="${esc(p.id)}">${rs.slice(-2).map(r => `<span><b>${r.author === BR.me ? 'you' : esc(r.name)}</b> ${esc(clip(r.body, 90))}</span>`).join('')}${rs.length > 2 ? `<small>see all ${rs.length} replies</small>` : ''}</button>` : ''}
+  </div></article>`;
+}
+// a small grey line in the feed for things people do without posting
+function actLine(m) {
+  const k = m.kind === 'drank' && coffeeBy(m.ref), e = m.kind === 'going' && EVENTS.find(x => x.id === m.ref);
+  const what = k ? `had the <b>${esc(coffeeName(k))}</b> from ${esc(roaster(k.r).name)}` : `is going to <b>${esc(e.name)}</b>`;
+  return `<div class="act">${avatar(m.author, m.name)}<p>${who({ author: m.author, name: m.name })} ${what} <span>· ${ago(m.created_at)}</span></p></div>`;
+}
+const FEED_ACTS = 14 * 864e5; // "had this" + "going" show in the feed for two weeks
+function feedItems() {
+  const posts = BR.posts.filter(p => okPost(p) && (p.kind === 'chat' || (p.kind === 'photo' && roomApi.url(p.photo))));
+  const acts = BR.marks.filter(m => ((m.kind === 'drank' && coffeeBy(m.ref)) || (m.kind === 'going' && EVENTS.some(e => e.id === m.ref))) && Date.now() - new Date(m.created_at) < FEED_ACTS);
+  return posts.map(p => ({ t: p.created_at, p })).concat(acts.map(m => ({ t: m.created_at, m }))).sort((a, b) => b.t.localeCompare(a.t));
+}
+// likes and replies on your posts, newest first
+function forYou() {
+  const mine = new Set(BR.posts.filter(p => p.author === BR.me).map(p => p.id));
+  const rs = BR.posts.filter(p => p.kind === 'reply' && mine.has(p.parent) && p.author !== BR.me && okPost(p))
+    .map(p => ({ t: p.created_at, name: p.name, pid: p.parent, txt: `replied: "${clip(p.body, 60)}"` }));
+  const ls = BR.marks.filter(m => m.kind === 'react' && m.author !== BR.me && m.ref.endsWith('|like') && mine.has(m.ref.split('|')[0]))
+    .map(m => { const p = postBy(m.ref.split('|')[0]); return p && { t: m.created_at, name: m.name, pid: p.kind === 'reply' ? p.parent : p.id, txt: `liked your ${postWord(p)}` }; }).filter(Boolean);
+  return rs.concat(ls).sort((a, b) => b.t.localeCompare(a.t));
+}
+const newForYou = () => { const s = localStorage.getItem('room.seen') || ''; return s ? forYou().filter(x => x.t > s).length : 0; };
+function forYouBox() {
+  const l = forYou().filter(x => x.t > BR.seenAt); if (!l.length) return '';
+  return `<div class="foryou"><h4>new for you</h4>${l.slice(0, 5).map(x => `<button data-act="open" data-id="${esc(x.pid)}"><span><b>${esc(cleanName(x.name) || 'someone')}</b> ${esc(x.txt)}</span><small>${ago(x.t)}</small></button>`).join('')}</div>`;
+}
+function feedTop() {
+  const el = $('brtop'); if (!el) return;
+  el.innerHTML = nameGate() || `<form class="compose feedsay" id="brsay"><input maxlength="600" placeholder="say something" autocomplete="off" enterkeyhint="send">
+    <label class="phbtn" aria-label="share a photo of a bag">${CAM}<input type="file" accept="image/*" id="brpick" hidden></label><button class="pill big">post</button></form>`;
+  wireForms();
+}
 function roomList() {
   const el = $('brlist'); if (!el) return;
   const T = BR.tab;
-  if (T === 'chat') {
-    const list = postsOf('chat').slice(-150);
-    el.innerHTML = list.length ? list.map(p => `<div class="msg${p.author === BR.me ? ' mine' : ''}">${byline(p)}<p>${esc(p.body)}</p>${reacts(p)}</div>`).join('')
-      : `<p class="brnote">nobody's said anything yet. say hi.</p>`;
+  if (BR.post) {
+    const p = postBy(BR.post); if (!p) { BR.post = null; return roomTab(); }
+    const rs = repliesOf(p.id);
+    el.innerHTML = `<div class="thead"><button class="nm" data-act="back">← ${T === 'reviews' ? 'reviews' : 'feed'}</button></div>${card(p, { open: true })}
+      <div class="replies">${rs.length ? rs.map(r => card(r)).join('') : `<p class="brnote">no replies yet.</p>`}</div>`;
+  } else if (T === 'feed') {
+    const items = feedItems(), n = 40 + BR.more;
+    el.innerHTML = forYouBox() + (items.length ? items.slice(0, n).map(x => x.p ? card(x.p, { preview: true }) : actLine(x.m)).join('')
+      + (items.length > n ? `<button class="dice wide more" data-act="more">show older</button>` : '') : `<p class="brnote">nothing here yet. say hi, or share a photo of a bag.</p>`);
+    localStorage.setItem('room.seen', new Date().toISOString()); badge();
   } else if (T === 'reviews') {
     let list = postsOf('review').filter(p => coffeeBy(p.coffee) && p.stars >= 1 && p.stars <= 5).reverse();
     const c = coffeeBy(BR.coffee); if (c) list = list.filter(p => p.coffee === BR.coffee);
     const avg = list.length ? list.reduce((a, p) => a + p.stars, 0) / list.length : 0;
     el.innerHTML = (c ? `<div class="chips brfilter"><button class="on" data-act="unfilter">${esc(coffeeName(c))} ✕</button>${list.length ? `<span class="cupsm">${cupsText(avg)}</span>` : ''}</div>` : '')
-      + (list.length ? list.map(p => { const k = coffeeBy(p.coffee);
-        return `<div class="rev"><div class="rk">${esc(roaster(k.r).name)}</div><div class="rh"><b>${esc(coffeeName(k))}</b><span class="cupsm" title="${RATE[p.stars]}">${cupsText(p.stars)}</span></div>${p.body ? `<p>${esc(p.body)}</p>` : ''}${byline(p)}${reacts(p)}</div>`; }).join('')
-      : `<p class="brnote">no reviews${c ? ' for this one' : ''} yet. tried it? tell people what you thought.</p>`);
-  } else if (T === 'photos') {
-    const list = postsOf('photo').filter(p => roomApi.url(p.photo)).reverse();
-    el.innerHTML = list.length ? list.map(p => { const k = coffeeBy(p.coffee);
-      return `<figure><button data-act="photo" data-id="${esc(p.id)}"><img src="${roomApi.url(p.photo)}" alt="${esc(p.body || 'a bag of coffee')}" loading="lazy"></button>
-        <figcaption>${p.body ? esc(p.body) : ''}<span>${k ? esc(coffeeName(k)) + ' · ' : ''}${p.author === BR.me ? 'you' : esc(p.name)}</span></figcaption></figure>`; }).join('')
-      : `<p class="brnote">no photos yet. got a bag with a nice cover? show it.</p>`;
+      + (list.length ? list.map(p => card(p, { preview: true })).join('') : `<p class="brnote">no reviews${c ? ' for this one' : ''} yet. tried it? tell people what you thought.</p>`);
   } else if (BR.thread) {
     const t = BR.thread, list = BR.dms.filter(d => (d.author === t.id && d.to_id === BR.me) || (d.author === BR.me && d.to_id === t.id));
-    el.innerHTML = `<div class="thead"><button class="nm" data-act="inbox">← all messages</button><span><b>${esc(t.name)}</b>${BR.peers.has(t.id) ? '<small>here now</small>' : ''}</span></div>
+    el.innerHTML = `<div class="thead"><button class="nm" data-act="inbox">← all messages</button><button class="thwho" data-act="profile" data-id="${esc(t.id)}" data-name="${esc(t.name)}"><span class="av"><canvas data-who="${esc(t.id)}"></canvas></span><b>${esc(t.name)}</b>${BR.peers.has(t.id) ? '<small>here now</small>' : ''}</button></div>
       <div class="thread">${list.length ? list.map(d => `<div class="bub${d.author === BR.me ? ' mine' : ''}">${esc(d.body)}<small>${ago(d.created_at)}</small></div>`).join('')
         : `<p class="brnote">say hi to ${esc(t.name)}. only the two of you see this.</p>`}</div>`;
   } else {
     const th = threads();
-    el.innerHTML = th.length ? th.map(t => `<button class="th" data-act="dm" data-id="${esc(t.id)}" data-name="${esc(t.name)}"><span><b>${esc(t.name)}</b>${BR.peers.has(t.id) ? ' <small>here now</small>' : ''}<p>${t.last.author === BR.me ? 'you: ' : ''}${esc(t.last.body)}</p></span><span class="tm">${ago(t.last.created_at)}${t.unread ? '<i></i>' : ''}</span></button>`).join('')
-      : `<p class="brnote">no messages yet. tap a cat up there, or someone's name, to write to them.</p>`;
+    el.innerHTML = pingLine() + (th.length ? th.map(t => `<button class="th" data-act="dm" data-id="${esc(t.id)}" data-name="${esc(t.name)}"><span class="av"><canvas data-who="${esc(t.id)}"></canvas></span><span><b>${esc(t.name)}</b>${BR.peers.has(t.id) ? ' <small>here now</small>' : ''}<p>${t.last.author === BR.me ? 'you: ' : ''}${esc(t.last.body)}</p></span><span class="tm">${ago(t.last.created_at)}${t.unread ? '<i></i>' : ''}</span></button>`).join('')
+      : `<p class="brnote">no messages yet. tap a cat up there, or someone's name, to write to them.</p>`);
   }
+  paintAvatars(el);
 }
 function threads() {
   const m = new Map();
@@ -363,17 +458,32 @@ async function roomAct(e) {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act, id = a.dataset.id;
   if (act === 'dm') { BR.thread = { id, name: a.dataset.name }; roomTab('messages'); }
+  else if (act === 'profile') openProfile(id, a.dataset.name);
+  else if (act === 'open') openPost(id);
+  else if (act === 'back') { BR.post = null; roomTab(); }
+  else if (act === 'like') like(id);
+  else if (act === 'more') { BR.more += 40; roomList(); }
+  else if (act === 'ping') pingToggle();
   else if (act === 'inbox') { BR.thread = null; roomTab(); }
   else if (act === 'unfilter') { BR.coffee = ''; roomList(); }
   else if (act === 'photo') lightbox(id);
   else if (act === 'del') delPost(id);
   else if (act === 'report') reportPost(id);
   else if (act === 'write') { BR.writing = true; reviewTop(); }
-  else if (act === 'react') react(id, a.dataset.w);
+}
+// a post's own page: the post, all its replies (oldest first), a reply box at the bottom
+function openPost(id) {
+  const p = postBy(id); if (!p) return;
+  if (p.kind === 'reply') return openPost(p.parent);
+  if (roomOn() && BR.post === id) { const i = $('brre') && $('brre').querySelector('input'); if (i) i.focus(); return; }
+  hit('post_open', { kind: p.kind });
+  const tab = p.kind === 'review' ? 'reviews' : 'feed';
+  if (!roomOn()) openRoom(tab, { post: id }); else { BR.thread = null; BR.post = id; BR.tab = tab; roomTab(); }
+  sbox().scrollTop = 0;
 }
 async function delPost(id) {
   if (!confirm('delete this?')) return;
-  try { await roomApi.del(id); BR.posts = BR.posts.filter(p => p.id !== id); roomRefresh(); } catch (err) { toast("couldn't delete. try again"); }
+  try { await roomApi.del(id); BR.posts = BR.posts.filter(p => p.id !== id && p.parent !== id); if (BR.post === id) { BR.post = null; roomTab(); } roomRefresh(); } catch (err) { toast("couldn't delete. try again"); }
 }
 async function reportPost(id) {
   if (!confirm('report this to Hoa? it disappears for you now.')) return;
@@ -381,9 +491,62 @@ async function reportPost(id) {
   roomApi.report(id).catch(() => {}); toast('thanks. Hoa will have a look'); roomRefresh();
 }
 
+// ---------- profiles: tap a name, an avatar or a cat ----------
+// their cat, what they've had, where they're going, their photos, reviews and posts. Message + throw a bean (if here) from here
+function openProfile(id, name) {
+  if (!id) return; closePop();
+  const mine = id === BR.me, peer = BR.peers.get(id), nm = mine ? nameFor(id) : nameFor(id, name), live = BR.state === 'ok';
+  const posts = live ? BR.posts.filter(p => p.author === id && okPost(p)) : [];
+  const photos = posts.filter(p => p.kind === 'photo' && roomApi.url(p.photo)).reverse();
+  const revs = posts.filter(p => p.kind === 'review' && coffeeBy(p.coffee)).reverse(), said = posts.filter(p => p.kind === 'chat').reverse();
+  const mk = live ? BR.marks.filter(m => m.author === id) : [];
+  const had = mk.filter(m => m.kind === 'drank' && coffeeBy(m.ref)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const going = mk.filter(m => m.kind === 'going').map(m => EVENTS.find(e => e.id === m.ref)).filter(Boolean);
+  const ids = new Set(posts.map(p => p.id)), likes = live ? BR.marks.filter(m => m.kind === 'react' && m.ref.endsWith('|like') && ids.has(m.ref.split('|')[0])).length : 0;
+  const meta = [mine ? 'this is you' : peer ? 'here now' : '', (mine ? isRegular() : peer && peer.reg) ? 'regular' : '', peer && peer.mix ? 'listening to ' + peer.mix : ''].filter(Boolean).join(' · ');
+  sheet(`<div class="prof" id="prof"><div class="pfcat"><canvas id="pfcv"></canvas></div><h2>${esc(nm)}</h2>${meta ? `<div class="pmeta">${esc(meta)}</div>` : ''}
+    <div class="pstats"><span><b>${posts.filter(p => p.kind !== 'reply').length}</b>posts</span><span><b>${had.length}</b>coffees had</span><span><b>${likes}</b>likes</span></div>
+    <div class="row prow">${mine ? `<button class="add" data-pf="dress">dress up your cat</button>`
+      : `<button class="add" data-pf="dm">message</button>${peer ? `<button class="dice" data-pf="bean">throw a bean</button>` : ''}`}</div>
+    ${mine ? pingLine() : ''}
+    ${had.length ? `<h3>had</h3><div class="pchips">${had.map(m => { const k = coffeeBy(m.ref); return `<span>${esc(coffeeName(k))} <small>${esc(roaster(k.r).name)}</small></span>`; }).join('')}</div>` : ''}
+    ${going.length ? `<h3>going to</h3>${going.map(e => `<div class="ln"><span>${esc(e.name)}</span><span>${esc(e.date)}</span></div>`).join('')}` : ''}
+    ${photos.length ? `<h3>photos</h3><div class="pgrid">${photos.slice(0, 9).map(p => `<button data-pf="open" data-id="${esc(p.id)}"><img src="${roomApi.url(p.photo)}" alt="${esc(p.body || 'a bag of coffee')}" loading="lazy"></button>`).join('')}</div>` : ''}
+    ${revs.length ? `<h3>reviews</h3>${revs.slice(0, 5).map(p => `<button class="ln" data-pf="open" data-id="${esc(p.id)}"><span>${esc(coffeeName(coffeeBy(p.coffee)))}</span><span class="cupsm">${cupsText(p.stars)}</span></button>`).join('')}` : ''}
+    ${said.length ? `<h3>said</h3>${said.slice(0, 5).map(p => `<button class="pline" data-pf="open" data-id="${esc(p.id)}"><span>${esc(clip(p.body, 120))}</span><small>${ago(p.created_at)}</small></button>`).join('')}` : ''}
+    ${!posts.length && !had.length && !going.length ? `<p class="rnote">${mine ? 'nothing yet. what you post, review and tick in the back room shows here.' : 'nothing posted yet. say hi?'}</p>` : ''}</div>`);
+  new Sprite(lookFor(id), $('pfcv')).still();
+  hit('profile', { mine });
+  $('prof').onclick = e => {
+    const a = e.target.closest('[data-pf],[data-act=ping]'); if (!a) return;
+    if (a.dataset.act === 'ping') return pingToggle();
+    const f = a.dataset.pf, close = () => $('sheet').classList.remove('on');
+    if (f === 'dress') catSheet();
+    else if (f === 'dm') { close(); openThread({ id, name: nm }); }
+    else if (f === 'bean') { close(); sendBoop(peer, 'bean'); }
+    else if (f === 'open') { close(); openPost(a.dataset.id); }
+  };
+}
+
+// ---------- telegram pings: a message in telegram when someone writes to you or replies (supabase/functions/telegram) ----------
+// (a phone notification from the site itself would need a service worker, which a Shopify store can't serve)
+const pingLine = () => RC.bot && ROOM_LIVE && BR.state === 'ok' ? `<button class="pingl${BR.ping ? ' on' : ''}" data-act="ping"><span>${BR.ping ? 'telegram pings are on' : 'get a ping on telegram when someone writes to you or replies'}</span><small>${BR.ping ? 'turn off' : 'turn on'}</small></button>` : '';
+async function pingToggle() {
+  if (!roomUp()) return;
+  try {
+    if (BR.ping) { await roomApi.pingOff(); BR.ping = false; hit('ping', { on: 'no' }); toast('telegram pings off'); }
+    else {
+      const w = window.open('', '_blank'), token = await roomApi.pingLink(), url = `https://t.me/${encodeURIComponent(RC.bot)}?start=${token}`;
+      if (w) w.location.href = url; else location.href = url;
+      hit('ping', { on: 'yes' }); toast('in telegram, tap start');
+    }
+  } catch (err) { console.warn(err); toast("didn't work. try again"); }
+  document.querySelectorAll('.pingl').forEach(b => { b.outerHTML = pingLine(); });
+}
+
 // ---------- writing things ----------
 async function send(row) {
-  try { const r = await roomApi.post({ ...row, name: MYCAT.name }); hit('room_post', { kind: row.kind || 'message', coffee: row.coffee || '' }); addPost(r); roomList(); return true; }
+  try { const r = await roomApi.post({ ...row, name: MYCAT.name, look: lookOf() }); hit('room_post', { kind: row.kind || 'message', coffee: row.coffee || '' }); addPost(r); roomList(); return true; }
   catch (err) { console.warn(err); toast(/slow/i.test(err.message || '') ? 'slow down a little' : "didn't send. try again"); return false; }
 }
 function wireForms() {
@@ -392,7 +555,10 @@ function wireForms() {
     setName(v); roomTab(); };
   const say = $('brsay');
   if (say) say.onsubmit = async e => { e.preventDefault(); const i = say.querySelector('input'), v = i.value.trim(); if (!v) return;
-    i.value = ''; if (await send({ kind: 'chat', body: v })) toBottom(); else i.value = v; };
+    i.value = ''; if (!await send({ kind: 'chat', body: v })) i.value = v; };
+  const re = $('brre');
+  if (re) re.onsubmit = async e => { e.preventDefault(); const i = re.querySelector('input'), v = i.value.trim(), pid = BR.post; if (!v || !pid) return;
+    i.value = ''; if (await send({ kind: 'reply', parent: pid, body: v })) toBottom(); else i.value = v; };
   const dm = $('brdm');
   if (dm) dm.onsubmit = async e => { e.preventDefault(); const i = dm.querySelector('input'), v = i.value.trim(), t = BR.thread; if (!v || !t) return; i.value = '';
     try { const r = await roomApi.dm({ to_id: t.id, to_name: t.name, name: MYCAT.name, body: v }); hit('room_message'); BR.dms.push(r); roomList(); toBottom(); }
@@ -400,7 +566,8 @@ function wireForms() {
   const pk = $('brpick');
   if (pk) pk.onchange = async () => { const file = pk.files[0]; pk.value = ''; if (!file) return;
     try { BR.draft = await shrink(file, ROOM_LIVE ? 1280 : 720); } catch (err) { return toast("can't open that picture"); }
-    drawDraft(); };
+    const si = say && say.querySelector('input'), txt = si ? si.value.trim() : ''; // what you'd typed becomes the caption
+    drawDraft(); if (txt && $('brcap')) { $('brcap').value = txt; si.value = ''; } };
 }
 function reviewTop() {
   const el = $('brtop'); if (!el) return;
@@ -452,19 +619,22 @@ function drawDraft() {
 // ---------- one photo, big ----------
 function lightbox(id) {
   const p = BR.posts.find(x => x.id === id), el = $('lightbox'); if (!p) return;
-  const k = coffeeBy(p.coffee), mine = p.author === BR.me;
+  const k = coffeeBy(p.coffee), mine = p.author === BR.me, rs = repliesOf(p.id);
+  const likes = marksOf('react', p.id + '|like'), liked = likes.some(m => m.author === BR.me);
   el.innerHTML = `<button class="x" data-lb="x" aria-label="close"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <img src="${roomApi.url(p.photo)}" alt="${esc(p.body || 'a bag of coffee')}">
-    <div class="lbtxt">${p.body ? `<p>${esc(p.body)}</p>` : ''}<div class="by">${k ? esc(roaster(k.r).name + ' · ' + coffeeName(k)) + ' · ' : ''}${mine ? 'you' : esc(p.name)} · ${ago(p.created_at)}</div>
-      ${reacts(p)}<div class="row">${mine ? `<button class="pill" data-lb="del">delete</button>` : `<button class="pill" data-lb="dm">message ${esc(p.name)}</button><button class="pill ghost" data-lb="report">report</button>`}</div></div>`;
+    <div class="lbtxt">${p.body ? `<p>${esc(p.body)}</p>` : ''}<div class="by">${k ? esc(roaster(k.r).name + ' · ' + coffeeName(k)) + ' · ' : ''}<button data-lb="who">${mine ? 'you' : esc(p.name)}</button> · ${ago(p.created_at)}</div>
+      <div class="acts lbacts"><button data-lb="like" class="${liked ? 'on' : ''}" aria-pressed="${liked}" aria-label="like">${HEART(liked)}<span>${likes.length || ''}</span></button><button data-lb="reply" aria-label="replies">${BUBBLE}<span>${rs.length || 'reply'}</span></button>
+        <i></i>${mine ? `<button class="sm" data-lb="del">delete</button>` : `<button class="sm" data-lb="report">report</button>`}</div></div>`;
   el.classList.remove('gl'); el.ontouchstart = el.ontouchend = null; el.classList.add('on');
   el.onclick = e => {
-    const r = e.target.closest('[data-act=react]'); if (r) return react(p.id, r.dataset.w).then(() => lightbox(id));
     const a = e.target.closest('[data-lb]'), close = () => el.classList.remove('on');
     if (e.target === el || (a && a.dataset.lb === 'x')) return close();
     if (!a) return;
+    if (a.dataset.lb === 'like') return like(p.id).then(() => el.classList.contains('on') && lightbox(id));
     close();
-    if (a.dataset.lb === 'dm') { BR.thread = { id: p.author, name: p.name }; roomTab('messages'); }
+    if (a.dataset.lb === 'reply') openPost(p.id);
+    else if (a.dataset.lb === 'who') openProfile(p.author, p.name);
     else if (a.dataset.lb === 'del') delPost(p.id);
     else if (a.dataset.lb === 'report') reportPost(p.id);
   };

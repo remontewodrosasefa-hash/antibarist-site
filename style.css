@@ -443,6 +443,73 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 #br #brbody{flex:1;display:flex;flex-direction:column}
 #br .chat{flex:1;justify-content:flex-end}
 #br .dmlist{flex:1;display:flex;flex-direction:column}#br .dmlist .thread{flex:1;justify-content:flex-end} /* a private thread: messages sit just above the send box, the box stays at the bottom (like the chat) */
+/* ---------- the feed, posts, replies, profiles (room.js, Dec 2026) ---------- */
+.feedsay{margin-bottom:6px}
+.phbtn{flex:none;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--pill);cursor:pointer}
+.post{display:flex;gap:10px;padding:14px 0;border-bottom:1px solid #e4e4e0}
+.post .pb{flex:1;min-width:0}
+.av{flex:none;position:relative;width:36px;height:36px;border-radius:50%;background:var(--pill);overflow:hidden}
+.av canvas{position:absolute;max-width:none;height:auto;image-rendering:pixelated}
+.av.tg{font:500 10px/36px var(--mono);color:var(--mute);display:block;text-align:center}
+.ph{display:flex;align-items:baseline;gap:8px;font-size:13px}
+.ph .nm{font-weight:600;text-decoration:none}
+.ph small{font:500 10px var(--mono);color:var(--mute)}
+.ph>span{font:500 10px var(--mono);color:var(--mute)}
+.post p{margin-top:2px;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.4}
+.post .rh{margin-top:4px}.post .rk{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase;margin-top:2px}
+.pimg{display:block;width:100%;margin-top:8px}
+.pimg img{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:4px;background:var(--pill)}
+.acts{display:flex;align-items:center;gap:4px;margin:6px 0 0 -8px}
+.acts>button{display:flex;align-items:center;gap:5px;height:32px;padding:0 8px;border-radius:16px;font:500 11px var(--mono);color:var(--mute)}
+.acts>button.on{color:var(--ink)}
+.acts>button span:empty{display:none}
+.acts i{flex:1}
+.acts .sm{font-size:10px;height:32px;margin-left:auto;margin-right:40px} /* clear of the vote tab on the right edge */
+.rpv{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin-top:6px;padding:8px 12px;border-radius:12px;background:var(--pill);font-size:13px;line-height:1.35}
+.rpv span{overflow-wrap:anywhere}.rpv b{font-weight:600}
+.rpv small{font:500 10px var(--mono);color:var(--mute);margin-top:2px}
+.post.open{border-bottom:1.5px solid var(--ink)}
+.post.open p{font-size:16px}
+.replies .post{padding:12px 0 8px}
+.replies .av{width:30px;height:30px}
+.act{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e4e4e0}
+.act .av{width:28px;height:28px}
+.act p{font-size:13px;color:var(--mute);line-height:1.35}
+.act p .nm{color:var(--ink);font-weight:600;text-decoration:none}
+.act p b{color:var(--ink);font-weight:500}
+.act p span{font:500 10px var(--mono)}
+.more{width:100%;margin-top:14px}
+.foryou{border-radius:16px;background:var(--ink);color:var(--paper);padding:12px 14px 6px;margin:8px 0 6px}
+.foryou h4{font:500 10px var(--mono);text-transform:uppercase;opacity:.6;margin-bottom:4px}
+.foryou button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;text-align:left;padding:7px 0;font-size:13px;line-height:1.35;border-top:1px solid rgba(255,255,255,.14)}
+.foryou button:first-of-type{border-top:0}
+.foryou small{font:500 10px var(--mono);opacity:.6;flex:none}
+.thwho{display:flex;align-items:center;gap:8px}
+.thwho .av{width:28px;height:28px}
+.th .av{margin-right:10px}.th>span:nth-child(2){flex:1;min-width:0}
+.pingl{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:4px 0 8px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);font-size:13px;line-height:1.35}
+.pingl small{font:500 10px var(--mono);text-decoration:underline;flex:none}
+.pingl.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.prof{text-align:center}
+.pfcat{height:120px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0 10px;border-bottom:3px solid var(--ink)}
+.pfcat canvas{width:140px;height:auto;image-rendering:pixelated}
+.prof h2{margin-bottom:4px}
+.pmeta{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
+.pstats{display:flex;justify-content:center;gap:24px;margin:14px 0 16px}
+.pstats span{display:flex;flex-direction:column;font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
+.pstats b{font:400 28px/1.1 var(--menu);color:var(--ink)}
+.prow{margin-bottom:8px}
+.prof h3,.prof .ln,.prof .pline,.prof .rnote{text-align:left}
+.prof .ln{width:100%}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchips span{height:30px;border-radius:15px;background:var(--pill);padding:0 12px;font:500 12px/30px var(--ui)}
+.pchips small{color:var(--mute);font-weight:400}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pgrid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--pill);border-radius:2px}
+.pline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;padding:9px 0;border-bottom:1px solid #e4e4e0;font-size:14px}
+.pline span{overflow-wrap:anywhere}.pline small{font:500 10px var(--mono);color:var(--mute);flex:none}
+.lbacts{margin:0 0 0 -8px}.lbacts>button{color:#9A9A96}.lbacts>button.on{color:#F7F7F5}
+.lbtxt .by button{font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .w.dot::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
 .brtabs{margin-bottom:14px}
 .brtabs button{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 4px;font-size:12px;min-width:0}
@@ -595,13 +662,6 @@ body.ingallery .gf figcaption,body.ingallery .gch span{color:var(--ink)}
 .drankwho{font-size:12px;opacity:.8;margin-top:2px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px}
 .drankwho button{text-decoration:underline;text-underline-offset:2px;font-weight:500}
 /* word reactions */
-.reacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.reacts button,.reacts span{height:24px;border-radius:12px;padding:0 9px;font:500 11px/24px var(--mono);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
-.reacts .has{color:var(--ink)}
-.reacts button.on{background:var(--ink);color:var(--paper);box-shadow:none}
-.lightbox .reacts{justify-content:center;margin:0 0 12px}
-.lightbox .reacts button,.lightbox .reacts span{color:#F7F7F5;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
-.lightbox .reacts button.on{background:#F7F7F5;color:#111}
 /* cats meet: a word (or a bean) floats up from the cat that got it */
 /* new visitors: "tap me to dress me up" bubble over your cat (catHint() in app.js). --dx keeps it on screen, --tx keeps the tail over the cat */
 .cat .hintb{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(calc(-50% + var(--dx,0px)));background:var(--ink);color:var(--paper);font:500 11px/1 var(--mono);padding:7px 10px;border-radius:12px;white-space:nowrap;pointer-events:none;animation:hintb 4.6s ease-out forwards}

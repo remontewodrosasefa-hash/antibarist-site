@@ -3,12 +3,12 @@
 //   going      "I'm going" on events, with the cats of everyone who's coming
 //   vote       Hoa's question in the back room (VOTE in data.js); the leader runs in the ticker
 //   had this   "I had this" on a coffee page; counts on the roaster cards and bag labels
-//   reactions  a few words under chat lines, reviews and photos
+//   likes      a heart on every post, photo, review and reply (marks kind 'react', ref '<post id>|like'). Replaced the word reactions, Dec 2026
 //   meet       tap someone's cat: throw it a bean
 //   listening  people on the same mixtape: "with 2 others", and their cats bop in time (app.js withOthers, bopSync)
 // Marks (going, vote, had this, reactions) are one per person per thing: tap again = take it back.
 
-const REGULAR_AT = 5, WORDS = ['same', 'want to try', 'ha'], MONTH = 30 * 864e5;
+const REGULAR_AT = 5, MONTH = 30 * 864e5;
 const isRegular = () => BR.visits >= REGULAR_AT;
 const marksOf = (kind, ref) => BR.marks.filter(m => m.kind === kind && m.ref === ref);
 const myMark = (kind, ref) => BR.marks.find(m => m.kind === kind && m.ref === ref && m.author === BR.me);
@@ -30,7 +30,7 @@ function askName() {
   });
 }
 // tick or untick: same value again = take it back, another value = change it (votes)
-async function toggleMark(kind, ref, value = null, look = null) {
+async function toggleMark(kind, ref, value = null, look = lookOf()) { // your cat's look rides along: avatars + profiles (room.js)
   const had = myMark(kind, ref);
   try {
     if (had && (value === null || had.value === value)) { await roomApi.unmark(had.id); BR.marks = BR.marks.filter(m => m.id !== had.id); return false; }
@@ -43,7 +43,7 @@ async function toggleMark(kind, ref, value = null, look = null) {
 function heardMark(m) {
   if (m.author === BR.me || m.kind !== 'react') return;
   const [pid, w] = m.ref.split('|'), p = BR.posts.find(x => x.id === pid);
-  if (p && p.author === BR.me && WORDS.includes(w)) toast(`${cleanName(m.name) || 'someone'}: "${w}" on your ${p.kind === 'chat' ? 'message' : p.kind}`);
+  if (p && p.author === BR.me && w === 'like') toast(`${cleanName(m.name) || 'someone'} liked your ${postWord(p)}`);
 }
 function communityRefresh() { drankUI(); drawDrank(); drawEvents(); drawVote(); voteTicker(); if (roomOn() && $('brlist')) roomList(); }
 
@@ -84,7 +84,7 @@ function drawEvents() {
   el.onclick = async ev => {
     const go = ev.target.closest('[data-going]'), who = ev.target.closest('[data-who]');
     if (go && roomUp()) { if (!await askName()) return; await toggleMark('going', go.dataset.going, null, lookOf()); drawEvents(); }
-    else if (who && who.dataset.who !== BR.me) openThread({ id: who.dataset.who, name: who.dataset.name });
+    else if (who) openProfile(who.dataset.who, who.dataset.name);
   };
 }
 
@@ -145,18 +145,11 @@ function drawDrank() {
       : n ? `${n} ${n > 1 ? 'people' : 'person'} had this this month · me too` : 'had this one? tap to say so'}</span></button>
     ${others.length ? `<div class="drankwho">say hi: ${others.slice(0, 8).map(m => `<button data-who="${esc(m.author)}" data-name="${esc(m.name)}">${esc(m.name)}</button>`).join('')}</div>` : ''}`;
   $('drank').onclick = async e => { e.stopPropagation(); if (!roomUp() || !await askName()) return; toggleMark('drank', key); };
-  el.querySelectorAll('[data-who]').forEach(b => b.onclick = e => { e.stopPropagation(); openThread({ id: b.dataset.who, name: b.dataset.name }); });
+  el.querySelectorAll('[data-who]').forEach(b => b.onclick = e => { e.stopPropagation(); openProfile(b.dataset.who, b.dataset.name); });
 }
 
-// ---------- word reactions ----------
-function reacts(p) {
-  if (BR.state !== 'ok' || p.via) return '';
-  const mineP = p.author === BR.me, cs = WORDS.map(w => [w, marksOf('react', p.id + '|' + w)]);
-  if (mineP) { const has = cs.filter(([, l]) => l.length); // your own post: just what people said
-    return has.length ? `<div class="reacts">${has.map(([w, l]) => `<span class="has" title="${esc(l.map(m => m.name).join(', '))}">${w} ${l.length}</span>`).join('')}</div>` : ''; }
-  return `<div class="reacts">${cs.map(([w, l]) => `<button data-act="react" data-id="${esc(p.id)}" data-w="${w}" class="${l.some(m => m.author === BR.me) ? 'on' : ''}${l.length ? ' has' : ''}" title="${esc(l.map(m => m.name).join(', '))}">${w}${l.length ? ' ' + l.length : ''}</button>`).join('')}</div>`;
-}
-async function react(pid, w) { if (!WORDS.includes(w) || !roomUp() || !await askName()) return; await toggleMark('react', pid + '|' + w); }
+// ---------- likes ----------
+async function like(pid) { if (!roomUp() || !await askName()) return; await toggleMark('react', pid + '|like'); }
 
 // ---------- cats meet: throw a bean at someone's cat (sent live, not saved) ----------
 // Your cat throws it: it flies in an arc to their cat, which meows. They see it fly from your cat to theirs + a toast,

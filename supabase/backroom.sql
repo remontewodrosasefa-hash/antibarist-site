@@ -175,3 +175,35 @@ grant execute on function public.check_in(text) to authenticated;
 do $$ begin
   begin alter publication supabase_realtime add table public.marks; exception when duplicate_object then null; end;
 end $$;
+
+-- =====================================================================================================
+-- Social (Dec 2026): replies, likes, profiles, telegram pings. Safe to run again.
+-- Likes need nothing new: they are marks (kind 'react', ref '<post id>|like').
+-- =====================================================================================================
+
+-- ---------- replies (a post with a parent) + the poster's cat on every post (avatars, profiles) ----------
+alter table public.posts add column if not exists parent uuid references public.posts on delete cascade;
+alter table public.posts add column if not exists look jsonb check (look is null or pg_column_size(look) <= 1000);
+alter table public.posts drop constraint if exists posts_kind_check;
+alter table public.posts add constraint posts_kind_check check (kind in ('chat', 'review', 'photo', 'reply'));
+alter table public.posts drop constraint if exists posts_reply_check;
+alter table public.posts add constraint posts_reply_check
+  check ((kind = 'reply') = (parent is not null) and (kind <> 'reply' or (body is not null and char_length(trim(body)) > 0)));
+create index if not exists posts_parent on public.posts (parent);
+
+-- ---------- telegram pings: a message in telegram when someone writes to you or replies to your post ----------
+-- The site saves a one-time token here and opens t.me/<bot>?start=<token>; the bot (supabase/functions/telegram) finds the token
+-- and keeps your telegram chat id. Nobody, you included, can read or set the chat id from the page: only the bot can.
+create table if not exists public.pings (
+  author     uuid primary key default auth.uid() references auth.users on delete cascade,
+  token      text unique check (token ~ '^[0-9a-f]{32}$'),
+  chat_id    bigint,
+  last_ping  timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.pings enable row level security;
+drop policy if exists "your own ping" on public.pings;
+create policy "your own ping" on public.pings for all to authenticated using (author = auth.uid()) with check (author = auth.uid());
+revoke insert, update on public.pings from anon, authenticated;
+grant insert (token), update (token) on public.pings to authenticated;  -- the page can only set the token
+grant select, delete on public.pings to authenticated;
