@@ -11,7 +11,7 @@ window.ROASTERS = [
   { id: 'doubleshot', name: 'Doubleshot',      img: 'img/bags/doubleshot.jpg', logo: 'img/logos/white/doubleshot.svg' },
   { id: 'coffeein',   name: 'Coffeein',        img: 'img/bags/coffeein.jpg', logo: 'img/logos/white/coffeein.png' },
   { id: 'rightpaw',   name: 'Right Paw',       img: 'img/bags/rightpaw.jpg' },
-  { id: 'beanbodega', name: 'Bean Bodega',     img: 'img/bags/beanbodega.jpg' }, // placeholder: reuses DAK image
+  { id: 'mystery',    name: 'Mystery Pick',    img: 'img/bags/beanbodega.jpg' }, // its own row, second (Remon, Dec 2026; was under Bean Bodega). img: placeholder, reuses DAK image
   { id: 'curious',    name: 'Curious Coffee',  img: 'img/bags/shelf/curious-paola-trujillo.webp', logo: 'img/logos/white/curious.svg' },
 ];
 
@@ -55,7 +55,8 @@ window.COFFEES = [
   { r: 'doubleshot',  n: 'Don Oscar Decaf',       o: 'Costa Rica', g: 300, proc: 'white honey, EA decaf', notes: ['caramel', 'dried apple'], img: 'img/bags/shelf/doubleshot-don-oscar-decaf.webp' },
   { r: 'curious',     n: 'Paola Trujillo',  v: 'Sydra', o: 'Colombia', g: 170, proc: 'washed', notes: ['lavender', 'red fruits', 'lime'], img: 'img/bags/shelf/curious-paola-trujillo.webp' },
   { r: 'rightpaw',    n: 'Ethiopia Washed', v: '74158', o: 'Ethiopia', g: null, proc: 'washed' },
-  { r: 'beanbodega',  n: 'Mystery Pick', v: 'random', o: '', g: null },
+  // Mystery Pick: the bag comes from one of these roasters (Hoa, Dec 2026). Coffee with Dongze: only 1 bag (18 €, no prices on the site)
+  { r: 'mystery',     n: 'Mystery Pick', v: 'random', o: '', g: null, from: ['H&S', 'Subtext', 'September', 'Big Sur', 'Scenery', 'Coffee with Dongze'] },
 ];
 
 // Google rating of the popup (Antibarist x Frameworks Coffee POP UP on Google Maps). Typed in by hand: update it now and then.

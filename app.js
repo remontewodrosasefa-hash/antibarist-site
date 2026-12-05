@@ -17,7 +17,7 @@ const roaster = id => ROASTERS.find(r => r.id === id);
 const coffeesOf = id => COFFEES.filter(c => c.r === id);
 function roasterSub(r) {
   const list = coffeesOf(r.id);
-  if (r.id === 'beanbodega') return 'mystery pick · free';
+  if (r.id === 'mystery') return 'mystery pick · free';
   const or = [...new Set(list.map(c => c.o).filter(o => o && o !== 'Blend'))];
   return `${list.length} ${list.length > 1 ? 'coffees' : 'coffee'}` + (or.length ? ' · ' + or.join(', ').toLowerCase() : list.some(c => c.o === 'Blend') ? ' · blends' : '');
 }
@@ -53,7 +53,7 @@ function build() {
   let items;
   if (mode === 'roasters') {
     const list = shown = ROASTERS.filter(r => coffeesOf(r.id).some(passes))
-      .sort((a, b) => (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST)); // same order as the shelves
+      .sort((a, b) => topRank(a) - topRank(b)); // same order as the shelves
     items = list.map(r => {
       const cs = coffeesOf(r.id);
       const type = `<span class="n">${pad(ROASTERS.indexOf(r) + 1)}<i class="drk" data-drk="r:${r.id}"></i></span><b>${r.name}</b><ul>${cs.slice(0, 3).map(c => `<li>${c.n}</li>`).join('')}${cs.length > 3 ? `<li>+${cs.length - 3} more</li>` : ''}</ul>`;
@@ -95,6 +95,8 @@ function fitNames(sel = '.panel.t b', max = isDesk() ? 62 : 50) {
 // each glass is tinted with the colour most of that roaster's coffees taste like (FLAVOUR_COLOURS), grey when none.
 // with SHELF_WOOD set (data.js) the ledge is a wooden plank instead (Frameworks' frame wood) and the tint isn't used
 const SHELF_FIRST = 'liquiddream';
+const SHELF_TOP = [SHELF_FIRST, 'mystery']; // these rows come first, in this order (the Mystery Pick second, Remon Dec 2026)
+const topRank = r => { const k = SHELF_TOP.indexOf(r.id); return k < 0 ? SHELF_TOP.length : k; };
 function shelfColour(r) {
   // most common flavour colour, brighter ones count a bit more (so fruit beats cocoa on a tie)
   const sat = h => { const [R, G, B] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 2; return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)); };
@@ -118,7 +120,7 @@ function drawTable() {
   // full shelves first (Liquid Dream on top), then the roasters with one coffee showing (counted after the filter).
   // Those get a shelf tag next to the bag: name, origin, notes, price, like the card on a shop shelf
   const nOf = r => coffeesOf(r.id).filter(has).length;
-  const list = ROASTERS.filter(r => nOf(r)).sort((a, b) => (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST) || (nOf(b) > 1) - (nOf(a) > 1));
+  const list = ROASTERS.filter(r => nOf(r)).sort((a, b) => topRank(a) - topRank(b) || (nOf(b) > 1) - (nOf(a) > 1));
   const ARR = d => `<svg width="9" height="14" viewBox="0 0 9 14" fill="none"><path d="${d ? 'M2 1l6 6-6 6' : 'M7 1L1 7l6 6'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   // the intro on top: the gallery photos flashing by (flash(), for people who find us on Google and don't know Hoa yet; was a video of him).
   // Only with no filter on (then you're looking for a coffee). It scrolls away with the shelves
@@ -144,7 +146,7 @@ function drawTable() {
   // over the shelves: "what's on the shelf right now", or with a filter on what's picked + ✕ (clears it, like "all")
   const picks = [filter.taste, filter.country, filter.process].filter(Boolean).join(' · ');
   // above the chips: the line + a short explainer of what the shelves are and that there's music (Remon, 5 Dec 2026)
-  const head = `<div class="shi"><p class="shead">what's on the shelf right now</p><p class="sexp">the coffees Hoa brews at the counter, in bags you can take home. tap a bag to see what's in it, or turn on coffee radio for music that matches its taste.</p></div>`;
+  const head = `<div class="shi"><p class="shead">what's on the shelf right now</p><p class="sexp">the coffees we brew at the counter, in bags you can take home. tap a bag to see what's in it, or turn on coffee radio for music that matches its taste.</p></div>`;
   el.innerHTML = intro + head + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '') + (LANDING === 'flow' ? `<div class="slist flow">${flowHTML(list, has)}</div>` : `<div class="slist">${shelves.join('')}</div>`) + legalLine(); // .slist: tall enough to scroll the video away
   if (intro) { el.querySelector('.shi').after(ROW2); $('origins').scrollLeft = chipsLeft; }
   const clr = el.querySelector('.sclr'); if (clr) clr.onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; drawTable.toRes = true; build(); };
@@ -215,7 +217,7 @@ function flowRow(sec) {
   // under the middle box: the roaster's box = how many coffees; a coffee = its name (· variety for Liquid Dream) + origin
   const caption = i => { if (i === mid) return; mid = i; const it = items[i];
     if (it.dataset.j == null) cap.innerHTML = `<b>${esc(r.name)}</b><small>${plural(coffeesOf(r.id).filter(passes).length, 'coffee')}</small>`;
-    else { const c = coffeesOf(r.id)[+it.dataset.j]; cap.innerHTML = `<b>${esc(c.n)}${c.v && r.id === 'liquiddream' ? ` (${esc(c.v)})` : ''}</b><small>${esc(c.o ? c.o.toLowerCase() : 'origin tbc')}</small>`; }
+    else { const c = coffeesOf(r.id)[+it.dataset.j]; cap.innerHTML = `<b>${esc(c.n)}${c.v && r.id === 'liquiddream' ? ` (${esc(c.v)})` : ''}</b><small>${c.from ? 'from ' + c.from.map(esc).join(', ') : esc(c.o ? c.o.toLowerCase() : 'origin tbc')}</small>`; }
     items.forEach((x, j) => x.classList.toggle('mid', j === i)); };
   // like Remon's mock: the boxes stand side by side with a gap; the one at the left (where the row snaps) faces you,
   // the ones after it turn a little (20°) to face it and show their side. Boxes already scrolled past turn the other way
@@ -295,7 +297,7 @@ function toResults(el, from) {
 }
 // a shelf tag for a roaster with one coffee on the shelf: fills the rest of the plank with what's in the bag. tap = the coffee's page
 function shelfTag(r, c, j) {
-  const meta = [c.o, c.proc].filter(Boolean).join(' · ');
+  const meta = c.from ? 'from ' + c.from.map(esc).join(', ') : [c.o, c.proc].filter(Boolean).join(' · ');
   const notes = (c.notes || []).slice(0, 3).map(n => `<span><i style="background:${flavourColour(n) || 'currentColor'}"></i>${n}</span>`).join('');
   return `<button class="stag" data-r="${r.id}" data-j="${j}" aria-label="${c.n}">
     <b>${c.n}${c.v ? ` <em>${c.v}</em>` : ''}</b>${meta ? `<small>${meta}</small>` : ''}${notes ? `<span class="tnotes">${notes}</span>` : ''}
@@ -503,7 +505,7 @@ function openCoffee(i, r = picked) { // r: the roaster (from the shelves no roas
       <h3>tastes like</h3>
       <div class="notes">${c.notes ? c.notes.map(n => `<span><i style="background:${flavourColour(n) || 'currentColor'}"></i>${n}</span>`).join('') : '<span class="tbc">notes coming · ask Hoa at the counter</span>'}</div>
       <button class="tune" id="tune"></button>
-      <div class="facts">${fact('origin', c.o || 'to confirm')}${fact('variety', c.v && c.v !== 'random' && c.v !== 'limited' ? c.v : '')}${fact('process', c.proc)}${fact('bag', c.g ? c.g + ' g' : 'tbc')}${fact('price', cprice(c))}</div>
+      <div class="facts">${c.from ? fact('from', c.from.map(esc).join(', ')) : fact('origin', c.o || 'to confirm')}${fact('variety', c.v && c.v !== 'random' && c.v !== 'limited' ? c.v : '')}${fact('process', c.proc)}${fact('bag', c.g ? c.g + ' g' : 'tbc')}${fact('price', cprice(c))}</div>
       ${roomCoffeeLine(c)}
       <button class="add" id="coffeeAdd">Reserve${cprice(c) ? ' · ' + cprice(c) : ''}</button>
     </div>`;

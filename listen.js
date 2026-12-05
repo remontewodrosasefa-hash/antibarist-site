@@ -6,7 +6,7 @@
 // The music is the site's one player, so it keeps playing when you close the page. Loaded after app.js.
 
 const LS = (() => {
-  const order = [SHELF_FIRST, ...ROASTERS.map(r => r.id).filter(id => id !== SHELF_FIRST)];
+  const order = [...SHELF_TOP, ...ROASTERS.map(r => r.id).filter(id => !SHELF_TOP.includes(id))];
   const list = order.flatMap(id => COFFEES.filter(c => c.r === id));
   const R = Object.fromEntries(ROASTERS.map(r => [r.id, r]));
   return { list, R, N: list.length, at: 0, rot: 0, front: 0, pushed: false, started: 0, timer: null };
