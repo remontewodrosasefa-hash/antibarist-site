@@ -376,7 +376,7 @@ function tilt() {
     const zi = 100 - Math.round(ad * 10); if (col._z !== zi) col.style.zIndex = col._z = zi;
     const fr = ad < .5; if (col._fr !== fr) col.classList.toggle('front', col._fr = fr);
   });
-  if (mode === 'coffees' && near !== current) { current = near; card(); }
+  if (mode === 'coffees' && near !== current) { current = near; coffeeCard(); }
   if (R && near !== tilt.near) { tilt.near = near; followRoaster(); }
 }
 // at most one tilt per frame, however many scroll events come in
@@ -422,10 +422,10 @@ function ui() {
     : tuneState !== 'off' ? stopRadio() : play(roasterMix(shown[nearest()]));
   radioUI();
   if ($('add')) $('add').onclick = () => reserve(coffeesOf(picked.id)[current]);
-  card();
+  coffeeCard();
 }
 
-function card() {
+function coffeeCard() {
   const el = $('card');
   el.hidden = mode === 'roasters'; // roasters view: no card
   if (mode === 'roasters') {
