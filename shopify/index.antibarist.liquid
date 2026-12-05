@@ -36,7 +36,7 @@
   fetch(SITE + (wide ? 'desktop.html' : 'index.html'), { cache: 'no-cache' })
     .then(function (r) { return r.text(); })
     .then(function (html) {
-      if (wide) html = html.replace(/'index\.html'/g, JSON.stringify(location.pathname)); // the phone frame shows this same address
+      if (wide) html = html.replace(/'index\.html'/g, JSON.stringify(location.origin + location.pathname + location.search)); // the phone frame shows this same address
       html = html.replace(/<head>/i, '<head>' + head);
       document.open(); document.write(html); document.close();
     })
