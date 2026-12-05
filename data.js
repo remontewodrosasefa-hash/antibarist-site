@@ -165,6 +165,7 @@ const GALLERY_SHOOTS = { a: '22 oct', b: '28 oct', c: '18 nov' };
 const INTRO_FLASH_MS = 250;
 const INTRO_FLASH_FOR = 5000;
 const INTRO_HOLD = 'g036';
+const INTRO_ONLY = true; // just INTRO_HOLD, still: no flashing, no fades (Remon, 5 Dec 2026). false = the flashing intro above
 const INTRO_SLOW_MS = 4000;
 const INTRO_SKIP = ['g034']; // photos left out of the intro (they don't crop well to its tall shape); still in the gallery
 

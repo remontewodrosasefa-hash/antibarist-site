@@ -253,6 +253,7 @@ addEventListener('resize', () => flowWire.draw && document.getElementById('cfrow
 // misses it behind the loading screen. Reduced motion = just the hold photo, still.
 // Returns the photo showing now, so a rebuild of the shelves (filter pick) carries on where it was
 function flash() {
+  if (INTRO_ONLY && GALLERY.some(g => g.f === INTRO_HOLD)) return INTRO_HOLD; // just Hoa at the counter (Remon, 5 Dec 2026)
   const F = flash;
   if (!F.list) {
     const hold = GALLERY.some(g => g.f === INTRO_HOLD) ? INTRO_HOLD : null;
