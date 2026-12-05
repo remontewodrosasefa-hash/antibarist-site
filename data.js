@@ -11,7 +11,7 @@ window.ROASTERS = [
   { id: 'doubleshot', name: 'Doubleshot',      img: 'img/bags/doubleshot.jpg', logo: 'img/logos/white/doubleshot.svg' },
   { id: 'coffeein',   name: 'Coffeein',        img: 'img/bags/coffeein.jpg', logo: 'img/logos/white/coffeein.png' },
   { id: 'rightpaw',   name: 'Right Paw',       img: 'img/bags/rightpaw.jpg' },
-  { id: 'mystery',    name: 'Mystery Pick',    img: 'img/bags/beanbodega.jpg' }, // its own row, second (Remon, Dec 2026; was under Bean Bodega). img: placeholder, reuses DAK image
+  { id: 'mystery',    name: 'Mystery Pick',    img: 'img/bags/mystery.svg' }, // its own row, second (Remon, Dec 2026; was under Bean Bodega). img: a big ? (Remon, Dec 2026: no borrowed bag)
   { id: 'curious',    name: 'Curious Coffee',  img: 'img/bags/shelf/curious-paola-trujillo.webp', logo: 'img/logos/white/curious.svg' },
 ];
 
