@@ -62,7 +62,7 @@ function build() {
     });
   } else {
     const list = coffeesOf(picked.id);
-    items = list.map((c, i) => ({ k: pad(i + 1) + '/' + pad(list.length), title: c.n + (c.v && c.r === 'liquiddream' ? ` (${c.v})` : ''), sub: [c.g ? c.g + ' g' : '', c.o ? c.o.toLowerCase() : 'origin tbc'].filter(Boolean).join(' · '), img: c.img || picked.img, key: [c.r, c.n, c.v || ''].join('|'), open: () => i === current ? openCoffee(i) : center(i) }));
+    items = list.map((c, i) => ({ k: pad(i + 1) + '/' + pad(list.length), title: c.n + (c.v && c.r === 'liquiddream' ? ` (${c.v})` : ''), sub: [c.g ? c.g + ' g' : '', c.o ? c.o.toLowerCase() : 'origin tbc'].filter(Boolean).join(' · '), img: c.img || picked.img, key: [c.r, c.n, c.v || ''].join('|'), open: () => { if (i !== current) center(i, true); openCoffee(i); } })); // one tap opens (Remon, 5 Dec 2026)
   }
   // roasters sit flat, so they need their full width (card 276/360 + a gap) instead of the overlapping coverflow step
   const step = mode === 'roasters' ? (desk ? 384 : 292) : (desk ? 320 : 230);
@@ -174,8 +174,8 @@ function drawTable() {
 // ---------- the cover flow (LANDING = 'flow', Remon 5 Dec 2026; the idea is the iPod's Cover Flow) ----------
 // one box per roaster in its coffees' flavour colours, a fluted front with the name on it. The centred box faces you,
 // the others turn to face it and show their side, and the ones further out stack up behind. Every box stands on the
-// same line (the vanishing point is at their feet). Swipe = native scroll that snaps one box at a time; tap the centred
-// box = open the roaster, tap another = bring it to the middle. Under it: what's in the middle box (like the iPod's title)
+// same line (the vanishing point is at their feet). Swipe = native scroll that snaps one box at a time; tap any
+// box = open the roaster / that coffee straight away. Under it: what's in the middle box (like the iPod's title)
 const mixW = (h, t) => '#' + hex(h).map(v => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join(''); // t = how much white
 function roasterColours(r) { // its coffees' flavour colours, the most common first (like shelfColour), up to 3
   const n = {}; coffeesOf(r.id).forEach(c => (c.notes || []).forEach(note => { const x = flavourColour(note); if (x) n[x] = (n[x] || 0) + 1; }));
@@ -240,8 +240,9 @@ function flowRow(sec) {
   };
   let q = 0; row.addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(() => { q = 0; draw(); }); }, { passive: true });
   const go = (i, smooth) => row.scrollTo({ left: items[i].offsetLeft - PAD, behavior: smooth ? 'smooth' : 'auto' });
-  items.forEach((it, i) => it.firstElementChild.onclick = () => i !== mid ? go(i, true)
-    : it.dataset.j == null ? pick(r) : openCoffee(+it.dataset.j, r));
+  // any box opens on the first tap (Remon, 5 Dec 2026: tap to centre, tap again to open felt broken)
+  items.forEach((it, i) => it.firstElementChild.onclick = () => { if (i !== mid) go(i, false);
+    it.dataset.j == null ? pick(r) : openCoffee(+it.dataset.j, r); });
   go(0); draw(); // starts on the roaster's box (Remon)
   return draw;
 }
@@ -449,10 +450,10 @@ function place() {
 }
 
 // ---------- reserve (no online sales: leave an email, pick up + pay at the counter) ----------
-function reserve(c) {
-  if (!c) return;
-  hit('reserve_open', { roaster: picked.name, coffee: c.n });
-  sheet(`<h2>Reserve</h2><div class="ln"><span>${picked.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}</span><span>${cprice(c)}</span></div>
+function reserve(c, r = picked) { // r: the roaster (from the shelves no roaster is open)
+  if (!c || !r) return;
+  hit('reserve_open', { roaster: r.name, coffee: c.n });
+  sheet(`<h2>Reserve</h2><div class="ln"><span>${r.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}</span><span>${cprice(c)}</span></div>
     <p class="rnote">we keep a bag for you at Frameworks Berlin. pick it up and pay at the counter. we email you when it's ready.</p>
     <form class="compose" id="rform"><input id="remail" type="email" required placeholder="your email" autocomplete="email" inputmode="email"><button class="pill" style="height:44px;border-radius:22px">reserve</button></form>
     <label class="rnews"><input type="checkbox" id="rnews"> also send me news about new coffees and events</label>
@@ -460,7 +461,7 @@ function reserve(c) {
   $('rform').onsubmit = e => {
     e.preventDefault();
     const list = JSON.parse(localStorage.getItem('reservations') || '[]');
-    list.push({ email: $('remail').value.trim(), roaster: picked.name, coffee: c.n, g: c.g, at: new Date().toISOString() });
+    list.push({ email: $('remail').value.trim(), roaster: r.name, coffee: c.n, g: c.g, at: new Date().toISOString() });
     localStorage.setItem('reservations', JSON.stringify(list)); // kept in the browser too
     // on Shopify (shopify/index.antibarist.liquid sets SHOP_FORM): the reservation goes to Hoa as a contact form email
     // (no mailing list), and only with the box ticked the email also joins Shopify > Customers as a subscriber (tag: news)
@@ -470,10 +471,10 @@ function reserve(c) {
         Object.entries(fields).forEach(([k, v]) => f.append(k, v));
         return fetch(window.SHOP_FORM, { method: 'POST', body: f }).catch(() => {});
       };
-      post('contact', { 'contact[email]': email, 'contact[name]': 'reserve', 'contact[body]': `reserve: ${picked.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}` });
-      if ($('rnews').checked) post('customer', { 'contact[email]': email, 'contact[tags]': 'news, reserved ' + (picked.name + ' ' + c.n).replace(/,/g, ' ') });
+      post('contact', { 'contact[email]': email, 'contact[name]': 'reserve', 'contact[body]': `reserve: ${r.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}` });
+      if ($('rnews').checked) post('customer', { 'contact[email]': email, 'contact[tags]': 'news, reserved ' + (r.name + ' ' + c.n).replace(/,/g, ' ') });
     }
-    hit('reserve_submit', { roaster: picked.name, coffee: c.n });
+    hit('reserve_submit', { roaster: r.name, coffee: c.n });
     $('sheet').classList.remove('on');
     toast('reserved · we\'ll email you');
   };
@@ -516,7 +517,7 @@ function openCoffee(i, r = picked) { // r: the roaster (from the shelves no roas
   el.cof = c; el.classList.add('on'); el.scrollTop = 0; roomCoffeeWire(c);
   $('coffeeX').onclick = e => { e.stopPropagation(); closeCoffee(); };
   el.onclick = e => { if (e.target === el) closeCoffee(); }; // tap empty space = close
-  $('coffeeAdd').onclick = e => { e.stopPropagation(); reserve(c); };
+  $('coffeeAdd').onclick = e => { e.stopPropagation(); reserve(c, r); };
   // music on? switch to this coffee's mixtape. Off? the line offers it.
   if (tuneState !== 'off' && tune.url !== mix.url) play({ ...mix, ckey: ckeyOf(c) }); else radioUI();
   $('tune').onclick = e => { e.stopPropagation(); tuneState !== 'off' && tune.url === mix.url ? stopRadio() : play(mix); };
@@ -1324,11 +1325,12 @@ function popFor(c) {
   if (!c.peer) return;
   const p = $('pop'); cats.forEach(k => k.paused = false); c.paused = true;
   p.innerHTML = `<div><b>${esc(c.name)}</b><small>${c.peer.reg ? 'regular · ' : ''}${c.peer.mix ? 'listening to ' + esc(c.peer.mix) : 'here now'}</small></div>
-    <button class="pill ghost" id="bean">throw a bean</button><button class="pill" id="ok">message</button>`;
+    <button class="pill ghost" id="bean">throw a bean</button><button class="pill ghost" id="popprof">profile</button><button class="pill" id="ok">message</button>`;
   p.classList.add('on'); const r = c.el.getBoundingClientRect();
   p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.left + r.width / 2 - p.offsetWidth / 2)) + 'px'; p.style.top = (r.top - p.offsetHeight - 14) + 'px';
   $('ok').onclick = e => { e.stopPropagation(); closePop(); openThread(c.peer); };
   $('bean').onclick = e => { e.stopPropagation(); closePop(); sendBoop(c.peer, 'bean'); };
+  $('popprof').onclick = e => { e.stopPropagation(); closePop(); openProfile(c.peer.id, c.name); };
   p.onclick = e => e.stopPropagation();
 }
 function closePop() { $('pop').classList.remove('on'); cats.forEach(k => k.paused = false); }
