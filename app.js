@@ -17,7 +17,7 @@ const roaster = id => ROASTERS.find(r => r.id === id);
 const coffeesOf = id => COFFEES.filter(c => c.r === id);
 function roasterSub(r) {
   const list = coffeesOf(r.id);
-  if (r.id === 'mystery') return 'mystery pick · free';
+  if (r.id === 'mystery') return 'mystery pick'; // no prices, so no "free" either (Remon, Dec 2026)
   const or = [...new Set(list.map(c => c.o).filter(o => o && o !== 'Blend'))];
   return `${list.length} ${list.length > 1 ? 'coffees' : 'coffee'}` + (or.length ? ' · ' + or.join(', ').toLowerCase() : list.some(c => c.o === 'Blend') ? ' · blends' : '');
 }
