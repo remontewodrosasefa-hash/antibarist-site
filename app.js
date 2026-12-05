@@ -710,23 +710,20 @@ document.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
 // menu: one gap between every word, spread over the full width. If they don't fit, the words get smaller (down to 20px);
 // only if that's not enough it scrolls sideways and the last word (Gallery) peeks in about a third, cut off at the edge.
 // faded edge = more words that way
-function menuGap() {
+function menuGap() { // the menu never scrolls (Remon, Dec 2026): the words get smaller until all of them fit
   const el = $('words'), ws = [...el.querySelectorAll('.w')]; if (!ws.length) return;
-  el.style.removeProperty('--wfs');
-  const n = ws.length - 1, avail = el.clientWidth - 14, MIN = 24; // 14 = the padding on the right
+  el.style.removeProperty('--wfs'); el.scrollLeft = 0;
+  const n = ws.length - 1, avail = el.clientWidth - 14, MIN = 24, LEAST = 10; // 14 = the padding on the right
   const width = () => ws.reduce((a, w) => a + w.getBoundingClientRect().width, 0);
   let sum = width();
-  if (avail - sum < MIN * n) { // too tight: make the words a bit smaller so all of them fit (not below 20px)
+  if (avail - sum < MIN * n) { // too tight: make the words smaller so all of them fit with at least LEAST px between them
     const fs = parseFloat(getComputedStyle(ws[0]).fontSize), pad = 12 * ws.length; // 6px padding each side of a word
-    const k = (avail - MIN * n - pad) / (sum - pad), to = Math.floor(fs * k * 10) / 10;
-    if (to >= 20) { el.style.setProperty('--wfs', to + 'px'); sum = width(); }
+    const size = gap => Math.floor(fs * (avail - gap * n - pad) / (sum - pad) * 10) / 10;
+    const to = size(MIN) >= 20 ? size(MIN) : size(LEAST); // keep 24px gaps while the words can stay 20px+, else tighter gaps
+    el.style.setProperty('--wfs', to + 'px'); sum = width();
   }
-  const room = avail - sum, last = ws[n].getBoundingClientRect().width;
-  const gap = room >= MIN * n - 1 ? Math.max(MIN, room / n) : Math.max(14, (el.clientWidth - (sum - last) - last * .35) / n);
-  el.style.setProperty('--wgap', gap + 'px'); menuFade();
+  el.style.setProperty('--wgap', Math.max(LEAST, (avail - sum) / n) + 'px');
 }
-function menuFade() { const el = $('words'), max = el.scrollWidth - el.clientWidth - 2; el.classList.toggle('more-l', el.scrollLeft > 2); el.classList.toggle('more-r', el.scrollLeft < max); }
-$('words').addEventListener('scroll', menuFade, { passive: true });
 addEventListener('resize', menuGap); document.fonts && document.fonts.ready.then(menuGap); menuGap();
 // close sheet resets the menu highlight (to Back room if that page is open under it)
 new MutationObserver(() => { if (!$('sheet').classList.contains('on')) document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === (roomOn() ? 'backroom' : galOn() ? 'gallery' : 'roasters'))); }).observe($('sheet'), { attributes: true });

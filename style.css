@@ -13,12 +13,9 @@ a{color:inherit;text-decoration:none}
 /* ---------- header ---------- */
 .top{position:fixed;left:0;right:0;top:0;z-index:20;background:var(--bg);padding-top:var(--sat)}
 .menuline{position:relative;height:70px;display:flex;align-items:center;padding:8px 0 0 14px}
-.words{flex:1;min-width:0;display:flex;align-items:center;gap:var(--wgap,18px);position:relative;z-index:1;overflow-x:auto;scrollbar-width:none;padding:6px 14px 6px 0;overscroll-behavior-x:contain}
+.words{flex:1;min-width:0;display:flex;align-items:center;gap:var(--wgap,18px);position:relative;z-index:1;overflow:hidden;touch-action:pan-y;scrollbar-width:none;padding:6px 14px 6px 0;overscroll-behavior-x:contain}
 .words::-webkit-scrollbar{display:none}
 /* fade on the side that has more words, so it reads as "keep swiping" */
-.words.more-r{-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
-.words.more-l{-webkit-mask:linear-gradient(270deg,#000 88%,transparent);mask:linear-gradient(270deg,#000 88%,transparent)}
-.words.more-l.more-r{-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 88%,transparent)}
 .w{flex:none;font:400 var(--wfs,min(40px,6.8vw))/1 var(--menu);text-transform:uppercase;white-space:nowrap;padding:4px 6px 2px;position:relative}
 .w.on{background:var(--ink);color:var(--paper)}
 .desk{display:none}
