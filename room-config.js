@@ -4,5 +4,5 @@
 // Project Settings > API here. The anon key is meant to be public: the database rules in backroom.sql do the protecting.
 window.ROOM_CONFIG = {
   url: 'https://oslqgxnihrzfrfdjpkhh.supabase.co',
-  key: '',  // the "anon public" key
+  key: 'sb_publishable_dlrJe1w5IktjFs76zyt5TQ_9TW8sHBH',  // the publishable key (public on purpose: the rules in backroom.sql protect the data)
 };
