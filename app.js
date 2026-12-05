@@ -515,14 +515,22 @@ function openCoffee(i, r = picked) { // r: the roaster (from the shelves no roas
       <button class="add" id="coffeeAdd">Reserve${cprice(c) ? ' · ' + cprice(c) : ''}</button>
     </div>`;
   el.cof = c; el.classList.add('on'); el.scrollTop = 0; roomCoffeeWire(c);
-  $('coffeeX').onclick = e => { e.stopPropagation(); closeCoffee(); };
-  el.onclick = e => { if (e.target === el) closeCoffee(); }; // tap empty space = close
+  // its own address (#c/<roaster>/<n>), so the phone's back gesture closes it instead of leaving the site
+  const h = `#c/${r.id}/${i}`;
+  if (location.hash !== h) { if (/^#c\//.test(location.hash)) history.replaceState(null, '', h); else { history.pushState(null, '', h); NAV.c = true; } }
+  $('coffeeX').onclick = e => { e.stopPropagation(); closeCoffee(true); };
+  el.onclick = e => { if (e.target === el) closeCoffee(true); }; // tap empty space = close
   $('coffeeAdd').onclick = e => { e.stopPropagation(); reserve(c, r); };
   // music on? switch to this coffee's mixtape. Off? the line offers it.
   if (tuneState !== 'off' && tune.url !== mix.url) play({ ...mix, ckey: ckeyOf(c) }); else radioUI();
   $('tune').onclick = e => { e.stopPropagation(); tuneState !== 'off' && tune.url === mix.url ? stopRadio() : play(mix); };
 }
-function closeCoffee() { $('coffee').classList.remove('on'); }
+// user = ✕, Esc or a tap beside it: undo our own history step. Otherwise (another page opening, the back gesture) just hide it
+function closeCoffee(user) {
+  const el = $('coffee'); if (!el.classList.contains('on')) return; el.classList.remove('on');
+  if (/^#c\//.test(location.hash)) { if (user && NAV.c) history.back(); else history.replaceState(null, '', mode === 'coffees' && picked ? '#r/' + picked.id : location.pathname + location.search); }
+  NAV.c = false;
+}
 
 // ---------- music: NTS Infinite Mixtapes that match the coffee ----------
 // Nothing plays on its own: it starts on a tap. Roasters page: the mixtape that fits most of the centred roaster's
@@ -627,11 +635,33 @@ function withOthers() {
 // every bopping cat starts its bop from the same clock, so cats listening together bop in time
 const bopSync = el => el.style.setProperty('--bopd', -(Date.now() % 500) + 'ms');
 $('radioChip').onclick = () => stopRadio();
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCoffee(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCoffee(true); });
 
 // ---------- navigation ----------
-function pick(r) { hit('roaster_open', { roaster: r.name }); closeCoffee(); mode = 'coffees'; picked = r; saved = r.id; build(); center(0, true); setTimeout(() => Math.random() < .3 && me.hopTo(...frontBag()), 400); }
-function back() { hit('back'); mode = 'roasters'; picked = null; build(); }
+// a roaster's page and a coffee page have their own address (#r/<id>, #c/<id>/<n>; Dec 2026: the phone's back gesture
+// used to leave the site). NAV = did we push that history step (then closing goes back one, so no dead steps are left)
+const NAV = { r: false, c: false };
+const PAGE_HASH = /^#(backroom|gallery|listen|impressum|datenschutz)$/;
+function pick(r) {
+  hit('roaster_open', { roaster: r.name }); closeCoffee(); mode = 'coffees'; picked = r; saved = r.id; build(); center(0, true); setTimeout(() => Math.random() < .3 && me.hopTo(...frontBag()), 400);
+  const h = '#r/' + r.id;
+  if (location.hash !== h) { if (/^#r\//.test(location.hash)) history.replaceState(null, '', h); else { history.pushState(null, '', h); NAV.r = true; } }
+}
+function back(user) {
+  if (user && NAV.r && /^#r\//.test(location.hash)) return history.back(); // the popstate below does the rest
+  hit('back'); mode = 'roasters'; picked = null; build(); NAV.r = false;
+  if (/^#r\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+}
+addEventListener('popstate', () => {
+  const h = location.hash;
+  if (!/^#c\//.test(h)) closeCoffee();
+  if (mode === 'coffees' && !/^#[rc]\//.test(h) && !PAGE_HASH.test(h)) back();
+});
+// a shared link straight to a roaster or a coffee
+function openFromHash() {
+  const m = location.hash.match(/^#([rc])\/([^/]+)(?:\/(\d+))?$/), r = m && roaster(m[2]); if (!r) return;
+  if (m[1] === 'r') pick(r); else if (coffeesOf(r.id)[+m[3]]) openCoffee(+m[3], r);
+}
 // own eased scroll: the browser's 'smooth' is too quick. Snap is off while it runs, else it fights the animation.
 const SLIDE_MS = 480, ease = t => (1 - Math.cos(Math.PI * t)) / 2; // buttons/wheel/taps: sine in-out
 let slide = 0;
@@ -675,7 +705,7 @@ stage.addEventListener('touchcancel', () => { if (sw) { sw = null; center(neares
 function nearest() { const c = stage.scrollLeft + innerWidth / 2; let b = 0, bd = 1e9; cols.forEach((col, i) => { const d = Math.abs(col.offsetLeft + col.offsetWidth / 2 - c); if (d < bd) { bd = d; b = i; } }); return b; }
 function move(dir) { center(Math.max(0, Math.min(cols.length - 1, nearest() + dir))); }
 
-$('back').onclick = () => { if (mode === 'coffees') back(); };
+$('back').onclick = () => { if (mode === 'coffees') back(true); };
 stage.addEventListener('scroll', () => { tiltSoon(); leanKick(); seen(); }, { passive: true });
 // which roaster / coffee people actually stop on (centred for 1.5 s), for the testing group
 function seen() {
@@ -701,7 +731,7 @@ function sheet(html) { $('sheetBody').innerHTML = html; $('sheet').classList.add
 $('sheetX').onclick = () => $('sheet').classList.remove('on');
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); };
 const PAGES = {
-  roasters: () => { $('sheet').classList.remove('on'); closeGallery(); closeRoom(); if (mode === 'coffees') back(); },
+  roasters: () => { $('sheet').classList.remove('on'); const other = roomOn() || galOn(); closeGallery(); closeRoom(); if (mode === 'coffees') back(!other); },
   menu: () => sheet(`<h2>Menu</h2>${DRINKS.map(([h, rows]) => `<h3>${h}</h3>${rows.map(r => `<div class="ln"><span>${r[0]}</span></div>`).join('')}`).join('')}<p style="margin-top:14px;color:var(--mute);font-size:12px">Please feel free to ask the barista anything.</p>`),
   backroom: () => openRoom(), // room.js
   gallery: () => openGallery(), // gallery.js
@@ -1321,7 +1351,8 @@ class Cat {
     this.el.style.transform = `translate(${(this.x - o.left).toFixed(1)}px, ${(this.y - o.top - this.el.offsetHeight).toFixed(1)}px)`; }
 }
 function popFor(c) {
-  if (c.you || c.mine) { closePop(); return catSheet(); }
+  if (c.mine) { closePop(); return openProfile(BR.me); } // your cat in the back room strip = your profile
+  if (c.you) { closePop(); return catSheet(); }
   if (!c.peer) return;
   const p = $('pop'); cats.forEach(k => k.paused = false); c.paused = true;
   p.innerHTML = `<div><b>${esc(c.name)}</b><small>${c.peer.reg ? 'regular · ' : ''}${c.peer.mix ? 'listening to ' + esc(c.peer.mix) : 'here now'}</small></div>
@@ -1348,10 +1379,14 @@ const HINT_MAX = 5, HINT_GAP = 22000;
     if (Date.now() < next || me.mode !== 'rest' || me.paused || roomOn() || galOn() || $('sheet').classList.contains('on') || document.hidden) return;
     n++; next = Date.now() + HINT_GAP;
     const b = document.createElement('span'); b.className = 'hintb'; b.textContent = 'tap me to dress me up';
-    me.el.appendChild(b); me.meow();
+    me.el.appendChild(b);
     const r = b.getBoundingClientRect(), shift = Math.max(8 - r.left, Math.min(0, innerWidth - 8 - r.right)); // keep it on screen
     b.style.setProperty('--dx', shift + 'px'); b.style.setProperty('--tx', -shift + 'px');
-    setTimeout(() => b.remove(), 4600);
+    // never over a button (the coffee radio pill, a name to tap): skip this one and try again soon
+    const q = b.getBoundingClientRect(), over = [...document.querySelectorAll('#controls button, .sname, #table .row2, .top')].some(x => { const o = x.getBoundingClientRect();
+      return o.width && q.left < o.right && q.right > o.left && q.top < o.bottom && q.bottom > o.top; });
+    if (over) { b.remove(); n--; next = Date.now() + 3000; return; }
+    me.meow(); setTimeout(() => b.remove(), 4600);
   }, 500);
 })();
 
@@ -1364,7 +1399,9 @@ function catHome() {
     <div class="hpic" style="--fr:url('img/frames/frame-walnut.jpg');--fs:${f.slice}"><canvas id="catpic"></canvas></div>
     <canvas class="hbed" id="bedcv" width="30" height="8" aria-hidden="true"></canvas>`;
 }
+let afterCat = null; // set by your profile (room.js) so "done" goes back to it
 function catSheet() {
+  afterCat = null;
   hit('cat_sheet'); localStorage.setItem('catseen', '1'); me.el.querySelectorAll('.hintb').forEach(b => b.remove());
   const sw = (k, list) => `<div class="swatches" data-k="${k}">${Object.entries(list).map(([n, c]) => `<button data-v="${n}" aria-label="${n}" title="${n}" class="${n === 'auto' ? 'auto' : ''}" style="${c ? '--c:' + c : ''}"></button>`).join('')}</div>`;
   const seg = (k, list) => `<div class="seg" data-k="${k}">${list.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>`;
@@ -1422,7 +1459,7 @@ function catSheet() {
   box.querySelectorAll('[data-mark]').forEach(b => b.onclick = () => { const m = b.dataset.mark;
     MYCAT.marks = MYCAT.marks.includes(m) ? MYCAT.marks.filter(x => x !== m) : [...MYCAT.marks, m]; show(); nudge(); });
   $('dice').onclick = () => { Object.assign(MYCAT, randomLook(), { name: MYCAT.name, size: pickOne(SIZES), pace: pickOne(PACES) }); show(); nudge(); };
-  $('catok').onclick = () => $('sheet').classList.remove('on');
+  $('catok').onclick = () => { const f = afterCat; afterCat = null; $('sheet').classList.remove('on'); if (f) f(); }; // from your profile: back to it
   show();
 }
 let last = performance.now(); (function loop(t) {
@@ -1442,7 +1479,7 @@ const tickSpeed = () => $('tick').style.setProperty('--tickdur', ($('tick').scro
 function setTicker(extra) { const t = (extra ? extra + '  ·  ' : '') + TICKER; if (setTicker.t === t) return; setTicker.t = t; $('tick').textContent = t.repeat(6); tickSpeed(); }
 setTicker(); document.fonts.ready.then(tickSpeed);
 let rw = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - rw) > 40) { rw = innerWidth; build(); } else place(); });
-build();
+build(); addEventListener("DOMContentLoaded", openFromHash); // after room.js etc. have loaded (the coffee page uses them)
 
 // ---------- loading screen (#loader in index.html): Hoa's sticker cat draws itself while the page loads ----------
 // stays until the page has loaded and the cat is drawn (LOADER_MS), at most 4 s; a tap skips it

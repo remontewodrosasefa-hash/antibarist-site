@@ -46,6 +46,7 @@ body.tkwait .ticker{opacity:0;visibility:hidden} /* landing: no ticker while the
 .chip{height:34px;border-radius:17px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:6px;padding:0 13px 0 11px;font-weight:500;flex:none;margin-left:auto}
 #back[hidden]{display:none}
 #back{display:grid;place-items:center;width:28px;height:28px;margin-left:-4px}
+#back{position:relative}#back::after{content:'';position:absolute;inset:-8px} /* 44 px to tap, 28 px to look at */
 .chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radio{height:34px;border-radius:17px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;font:500 11px var(--mono);flex:none;max-width:40%;margin-left:auto}
 .radio[hidden]{display:none}
@@ -375,7 +376,7 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .ln span:last-child{font-family:var(--mono)}
 .room.many .cat{--k:1.5}.room.crowd .cat{--k:1.15} /* busy: smaller cats so everyone fits (roomCrowd() in room.js) */
 .room{position:relative;height:84px;border-bottom:1.5px solid var(--ink);margin-bottom:14px}
-.room .cat .tag{top:auto;bottom:calc(100% - 14px);margin:0}
+.room .cat .tag{top:auto;bottom:calc(100% - 14px);margin:0;translate:0 calc(var(--lift, 0) * -15px);transition:translate .2s}
 .room{padding-top:0}
 .room>span{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
 /* dress up lives here now (Dec 2026): top right of the cat strip, across from the count */
@@ -508,6 +509,22 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .pgrid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--pill);border-radius:2px}
 .pline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;padding:9px 0;border-bottom:1px solid #e4e4e0;font-size:14px}
 .pline span{overflow-wrap:anywhere}.pline small{font:500 10px var(--mono);color:var(--mute);flex:none}
+.pbio{font-size:15px;line-height:1.4;margin:2px 0 6px;overflow-wrap:anywhere}
+.pfacts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:10px;font-size:13px;color:var(--mute)}
+.pfacts b{color:var(--ink);font-weight:500}
+.pfedit{text-align:left;margin:14px 0 8px}.pfedit .field{flex:none}.pfedit h3{margin:6px 0 0}
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.stamp{position:relative;aspect-ratio:3/4;border-radius:6px;background:var(--pill);overflow:hidden}
+.stamp span{position:absolute;inset:6px;background:center bottom/contain no-repeat;filter:grayscale(1);opacity:.3}
+.stamp.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.stamp.on span{filter:none;opacity:1}
+.stamp i{position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--ink)}
+.stamp i::after{content:"";position:absolute;left:5.5px;top:3px;width:4px;height:7px;border:solid var(--paper);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.pkeep{text-align:left;margin:18px 0 8px;padding:14px;border-radius:16px;background:var(--pill)}
+.pkeep b{font-weight:600}.pkeep p{font-size:13px;color:var(--mute);line-height:1.4;margin:4px 0 10px}
+.pkeep .compose input{background:#fff}
+.pkeep .nm{font-size:12px;margin-top:10px}
+.pkeep.on p{margin-bottom:0}
 .lbacts{margin:0 0 0 -8px}.lbacts>button{color:#9A9A96}.lbacts>button.on{color:#F7F7F5}
 .lbtxt .by button{font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .w.dot::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
@@ -577,6 +594,7 @@ select.field{flex:none;height:44px;min-height:44px;font:14px var(--ui);appearanc
 
 /* ---------- inside a roaster: the page turns black ---------- */
 body.coffees,body.dark{--bg:#000;--ink:#F7F7F5;--paper:#000;--mute:#8A8A86;--pill:#1C1C1C;--line:#3A3A38} /* dark = dark mode (picked in the cat sheet, applyTheme() in app.js) */
+body.coffees .ticker,body.dark .ticker{background:#000;color:#F7F7F5;box-shadow:inset 0 1px 0 #2A2A28} /* on the black pages the ticker stays black too (was a white strip) */
 body.coffees.inroom,body.dark.inroom{--bg:#F7F7F5;--ink:#111;--paper:#fff;--pill:#EDEDEB;--line:#C9C9C5}
 /* the gallery has its own wall (Remon, Dec 2026): black by default, the visitor can switch (GALLERY_WALLS in data.js, galWall() in
    gallery.js sets --gal = colour, --gal-ink = text, --gal-wall = photo or none on body). a photo wall scrolls with the photos
@@ -643,6 +661,14 @@ body.ingallery .gf figcaption,body.ingallery .gch span{color:var(--ink)}
 .evcats button{display:flex;flex-direction:column;align-items:center;gap:2px;width:44px}
 .evcats canvas{width:40px;height:auto;image-rendering:pixelated}
 .evcats span{font:500 9px var(--mono);color:var(--mute);max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evh{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:32px 0 0}
+.ev.past b{color:var(--mute)}
+.evph{display:flex;gap:8px;overflow-x:auto;margin:12px -20px 0;padding:0 20px;scrollbar-width:none}
+.evph::-webkit-scrollbar{display:none}
+.evph button{flex:none;width:120px;height:120px;border-radius:8px;overflow:hidden;background:#e4e4e0}
+.evph img{width:100%;height:100%;object-fit:cover;display:block}
+.evnone{font:500 10px var(--mono);color:var(--mute);margin:10px 0 0}
+.evadd{display:inline-flex;align-items:center;margin-top:12px;height:44px;border-radius:22px;padding:0 16px;cursor:pointer}
 /* the vote: bars only show once you've voted */
 .vote{display:flex;flex-direction:column;gap:8px}
 .vote b{font-weight:600;font-size:17px;margin-bottom:4px}

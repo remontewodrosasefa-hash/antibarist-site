@@ -125,8 +125,10 @@ window.DRINKS = [
 ];
 
 // id = never change it once people say they're going (their "going" is saved under it). New event = new id
+// day = the date (YYYY-MM-DD): once it's gone by, the event moves to "past events" in the back room. No day = always upcoming
+// photos = Hoa's photos from it: file names from GALLERY (img/gallery/<name>.webp). People add their own in the back room
 window.EVENTS = [
-  { id: 'luko-2026-11-14', date: 'Sat 14 Nov · 12–18', name: 'Antibarist x Luko · brew your own cup', place: 'The Playce at Studio 5' },
+  { id: 'luko-2026-11-14', day: '2026-11-14', date: 'Sat 14 Nov · 12–18', name: 'Antibarist x Luko · brew your own cup', place: 'The Playce at Studio 5', photos: [] },
   { id: 'cupping-club', date: 'every few weeks', name: 'Cupping Club', place: 'date posted in the back room' },
 ];
 

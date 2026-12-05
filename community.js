@@ -68,23 +68,50 @@ async function checkIn(code) {
 // ---------- events: who's going ----------
 // events live in a back room tab (not in the menu any more)
 function openEvents() { openRoom('events'); }
+// upcoming events first ("i'm going"), then past events (newest first) with who went + photos from it:
+// Hoa's (e.photos, from GALLERY) and people's own (back room photo posts tagged 'event|<id>' in the coffee field)
+const berlinDay = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }); // YYYY-MM-DD
+const evPast = e => e.day && e.day < berlinDay();
+const evTag = e => 'event|' + e.id;
+const evPhotos = e => postsOf('photo').filter(p => p.coffee === evTag(e) && roomApi.url(p.photo)).reverse();
+const eventOfPost = p => p && typeof p.coffee === 'string' && p.coffee.startsWith('event|') && EVENTS.find(e => evTag(e) === p.coffee);
 function drawEvents() {
   const el = $('evlist'); if (!el || !roomOn()) return;
   const live = BR.state === 'ok';
-  el.innerHTML = EVENTS.map((e, i) => {
+  const cats = (e, g) => g.length ? `<div class="evcats">${g.slice(0, 30).map(m => `<button data-who="${esc(m.author)}" data-name="${esc(m.name)}" data-ev="${esc(e.id)}"><canvas></canvas><span>${m.author === BR.me ? 'you' : esc(m.name)}</span></button>`).join('')}</div>` : '';
+  const head = e => `<div class="evd">${esc(e.date)}</div><b>${esc(e.name)}</b><div class="evp">${esc(e.place)}</div>`;
+  const up = EVENTS.filter(e => !evPast(e)), past = EVENTS.filter(evPast).sort((a, b) => b.day.localeCompare(a.day));
+  const upHTML = up.map(e => {
     const g = e.id && live ? marksOf('going', e.id) : [], mine = e.id && live && myMark('going', e.id);
-    return `<div class="ev" data-i="${i}"><div class="evd">${esc(e.date)}</div><b>${esc(e.name)}</b><div class="evp">${esc(e.place)}</div>
+    return `<div class="ev">${head(e)}
       ${e.id && live ? `<div class="evg"><button class="pill${mine ? '' : ' ghost'}" data-going="${esc(e.id)}">${mine ? "you're going" : "i'm going"}</button>
-        <span>${g.length ? `${g.length} going${mine && g.length > 1 ? ' · tap a cat to say hi' : ''}` : 'nobody yet. be the first'}</span></div>
-        ${g.length ? `<div class="evcats">${g.slice(0, 30).map(m => `<button data-who="${esc(m.author)}" data-name="${esc(m.name)}"><canvas></canvas><span>${m.author === BR.me ? 'you' : esc(m.name)}</span></button>`).join('')}</div>` : ''}` : ''}</div>`;
+        <span>${g.length ? `${g.length} going${mine && g.length > 1 ? ' · tap a cat to say hi' : ''}` : 'nobody yet. be the first'}</span></div>${cats(e, g)}` : ''}</div>`;
   }).join('');
-  el.querySelectorAll('.ev').forEach(row => { const e = EVENTS[+row.dataset.i];
-    row.querySelectorAll('.evcats button').forEach((b, j) => { const m = marksOf('going', e.id)[j];
-      new Sprite(m.author === BR.me ? me.look : cleanLook(m.look), b.querySelector('canvas')).still(); }); });
+  const pastHTML = past.map(e => {
+    const g = live ? marksOf('going', e.id) : [], hoa = (e.photos || []).filter(f => GALLERY.some(x => x.f === f)), ppl = live ? evPhotos(e) : [];
+    const n = hoa.length + ppl.length;
+    return `<div class="ev past">${head(e)}
+      ${g.length ? `<div class="evg"><span>${g.length} went</span></div>${cats(e, g)}` : ''}
+      ${n ? `<div class="evph">${hoa.map((f, i) => `<button data-evg="${esc(e.id)}" data-i="${i}"><img src="img/gallery/${esc(f)}.webp" alt="" loading="lazy"></button>`).join('')}${ppl.map(p => `<button data-evp="${esc(p.id)}"><img src="${roomApi.url(p.photo)}" alt="${esc(p.body || 'a photo from ' + e.name)}" loading="lazy"></button>`).join('')}</div>` : `<p class="evnone">no photos yet</p>`}
+      ${live ? `<label class="pill ghost evadd">were you there? add a photo<input type="file" accept="image/*" data-evadd="${esc(e.id)}" hidden></label>` : ''}
+      ${BR.evDraft === e.id ? '<div id="brdraft"></div>' : ''}</div>`;
+  }).join('');
+  el.innerHTML = upHTML + (past.length ? `<h3 class="evh">past events</h3>${pastHTML}` : '');
+  el.querySelectorAll('.evcats button').forEach(b => { const m = marksOf('going', b.dataset.ev).find(x => x.author === b.dataset.who);
+    if (m) new Sprite(m.author === BR.me ? me.look : cleanLook(m.look), b.querySelector('canvas')).still(); });
+  if (BR.evDraft && BR.draft) drawDraft();
+  el.querySelectorAll('[data-evadd]').forEach(inp => inp.onchange = async () => {
+    const file = inp.files[0]; inp.value = ''; if (!file || !await askName()) return;
+    try { BR.draft = await shrink(file, ROOM_LIVE ? 1280 : 720); } catch (err) { return toast("can't open that picture"); }
+    BR.evDraft = inp.dataset.evadd; drawEvents(); $('brdraft') && $('brdraft').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
   el.onclick = async ev => {
-    const go = ev.target.closest('[data-going]'), who = ev.target.closest('[data-who]');
+    const go = ev.target.closest('[data-going]'), who = ev.target.closest('[data-who]'), gp = ev.target.closest('[data-evg]'), pp = ev.target.closest('[data-evp]');
     if (go && roomUp()) { if (!await askName()) return; await toggleMark('going', go.dataset.going, null, lookOf()); drawEvents(); }
     else if (who) openProfile(who.dataset.who, who.dataset.name);
+    else if (pp) lightbox(pp.dataset.evp);
+    else if (gp) { const e = EVENTS.find(x => x.id === gp.dataset.evg);
+      GAL.list = e.photos.map(f => GALLERY.find(x => x.f === f)).filter(Boolean).map(g => ({ ...g, src: galSrc(g) })); galView(+gp.dataset.i); }
   };
 }
 

@@ -46,6 +46,7 @@ function localRoom() {
         else if (e.key === 'room.posts') emit({ t: 'posts', list: get('room.posts', []) });
         else if (e.key === 'room.dms') get('room.dms', []).forEach(d => d.to_id === id && emit({ t: 'dm', row: d }));
         else if (e.key === 'room.marks') emit({ t: 'marks', list: get('room.marks', []) });
+        else if (e.key === 'room.profiles') emit({ t: 'profiles', list: Object.values(get('room.profiles', {})) });
         else if (e.key === 'room.boop') { const b = get('room.boop'); if (b) emit({ t: 'boop', ...b }); }
       });
       setInterval(beat, 4000);
@@ -53,7 +54,8 @@ function localRoom() {
       return id;
     },
     async load() { return { posts: get('room.posts', []), dms: get('room.dms', []).filter(d => d.author === id || d.to_id === id),
-      marks: get('room.marks', []), visits: get('room.visits', []).length }; },
+      marks: get('room.marks', []), visits: get('room.visits', []).length, profiles: Object.values(get('room.profiles', {})) }; },
+    async profile(row) { const all = get('room.profiles', {}), r = { ...row, author: id, updated_at: new Date().toISOString() }; all[id] = r; put('room.profiles', all); return r; },
     async post(row) { return save('room.posts', { ...row, id: uid(), author: id, created_at: new Date().toISOString() }, 400); },
     async photo(cv) { return cv.toDataURL('image/jpeg', .72); },
     url: p => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p || '') ? p : ''),
@@ -75,6 +77,8 @@ function localRoom() {
   };
 }
 
+// where the email links lead back to: the shop's homepage (inside the desktop phone frame the page itself is about:srcdoc)
+const siteUrl = () => (location.protocol === 'about:' ? parent.location.origin : location.origin) + '/';
 // ---------- live backend: Supabase (tables, rules and the photo bucket are in supabase/backroom.sql) ----------
 function liveRoom() {
   let sb, ch, id, meta = null, joined = false, noLook = false;
@@ -100,14 +104,15 @@ function liveRoom() {
       return id;
     },
     async load() {
-      const [p, d, m, v] = await Promise.all([
+      const [p, d, m, v, f] = await Promise.all([
         sb.from('posts').select('*').order('created_at', { ascending: false }).limit(300),
         sb.from('dms').select('*').order('created_at', { ascending: false }).limit(800), // the rules only return your own
         sb.from('marks').select('*').order('created_at', { ascending: false }).limit(3000),
         sb.from('visits').select('day', { count: 'exact', head: true }), // your own only
+        sb.from('profiles').select('*').limit(2000), // no table yet (backroom.sql not run) = no profiles, the rest still works
       ]);
       if (v.error) throw v.error;
-      return { posts: must(p).reverse(), dms: must(d).reverse(), marks: must(m), visits: v.count || 0 };
+      return { posts: must(p).reverse(), dms: must(d).reverse(), marks: must(m), visits: v.count || 0, profiles: f.error ? [] : f.data };
     },
     async post(row) { // the cat's look rides along (avatars, profiles). Database not updated yet = send it without
       if (noLook) delete row.look;
@@ -128,6 +133,11 @@ function liveRoom() {
     async unmark(mid) { must(await sb.from('marks').delete().eq('id', mid)); },
     async checkin(code) { return must(await sb.rpc('check_in', { code })); }, // the code lives in the database, nobody can read it
     boop(b) { if (ch) ch.send({ type: 'broadcast', event: 'boop', payload: b }); },
+    async profile(row) { return must(await sb.from('profiles').upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: 'author' }).select().single()); },
+    // keep your profile: this browser's anonymous account gets an email (confirmed by a link), then the same email logs in anywhere
+    async account() { const { data } = await sb.auth.getUser(); const u = data && data.user; return u ? { email: u.email || '', pending: u.new_email || '' } : null; },
+    async keep(email) { must(await sb.auth.updateUser({ email }, { emailRedirectTo: siteUrl() })); },
+    async login(email) { must(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: siteUrl() } })); },
     // Telegram pings (supabase/functions/telegram): a one-time token, the bot links it to your Telegram chat on /start <token>
     async pingState() { const r = await sb.from('pings').select('chat_id').maybeSingle(); return !r.error && !!(r.data && r.data.chat_id); },
     async pingLink() { const token = uid().replace(/-/g, ''); must(await sb.from('pings').upsert({ token }, { onConflict: 'author' })); return token; },
@@ -139,7 +149,7 @@ function liveRoom() {
 // state: off | wait | ok | down. tab: chat | events | reviews | photos | messages. thread = {id, name} when a conversation is open.
 // post = id of the post that's open (its page with all replies). seenAt = when you last looked at the feed, before this visit
 const BR = { me: '', posts: [], dms: [], marks: [], visits: 0, peers: new Map(), state: 'off', tab: 'feed', thread: null, post: null, coffee: '', writing: false, stars: 0, draft: null,
-  more: 0, seenAt: '', ping: false };
+  more: 0, seenAt: '', ping: false, profiles: new Map() };
 let roomApi = null;
 const reported = new Set(JSON.parse(localStorage.getItem('room.reported') || '[]'));
 const okPost = p => p && p.id && ['chat', 'review', 'photo', 'reply'].includes(p.kind) && !reported.has(p.id) && (p.kind !== 'reply' || !!p.parent);
@@ -164,6 +174,7 @@ function roomEvent(e) {
   else if (e.t === 'marks') { const old = new Set(BR.marks.map(m => m.id)); BR.marks = e.list.filter(okMark); BR.marks.forEach(m => old.has(m.id) || heardMark(m)); }
   else if (e.t === 'unmark') BR.marks = BR.marks.filter(m => m.id !== e.id);
   else if (e.t === 'resync') return roomResync();
+  else if (e.t === 'profiles') BR.profiles = new Map(e.list.map(p => [p.author, p]));
   else if (e.t === 'post') { const fresh = !BR.posts.some(p => p.id === e.row.id); addPost(e.row);
     const par = e.row.kind === 'reply' && postBy(e.row.parent);
     if (fresh && par && par.author === BR.me && e.row.author !== BR.me && BR.post !== par.id) toast(`${cleanName(e.row.name) || 'someone'} replied to your ${postWord(par)}`); }
@@ -183,6 +194,7 @@ function roomEvent(e) {
 async function roomResync() {
   if (!roomApi || BR.state !== 'ok' || roomResync.busy) return; roomResync.busy = true;
   try { const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.marks = (d.marks || []).filter(okMark);
+    BR.profiles = new Map((d.profiles || []).map(p => [p.author, p]));
     if (RC.bot && roomApi.pingState) { const was = BR.ping; BR.ping = await roomApi.pingState().catch(() => was);
       if (BR.ping !== was) { document.querySelectorAll('.pingl').forEach(b => { b.outerHTML = pingLine(); }); if (BR.ping) toast("telegram pings are on"); } }
     roomRefresh(); }
@@ -196,6 +208,7 @@ async function roomStart() {
   try {
     BR.me = await roomApi.init(roomEvent); lastMeta = ''; announce();
     const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.marks = (d.marks || []).filter(okMark); BR.visits = d.visits || 0; BR.state = 'ok';
+    BR.profiles = new Map((d.profiles || []).map(p => [p.author, p])); restoreKept();
     if (RC.bot && roomApi.pingState) BR.ping = await roomApi.pingState().catch(() => false);
     if (!localStorage.getItem('room.seen')) localStorage.setItem('room.seen', new Date().toISOString()); // "new for you" counts from your first visit
   } catch (err) { console.warn('back room:', err); BR.state = 'down'; }
@@ -235,7 +248,7 @@ function announce() {
   const L = me.look, m = { name: MYCAT.name === 'you' ? 'guest' : MYCAT.name,
     look: { kind: L.kind, coat: L.coat, marks: L.marks, markc: L.markc, wear: L.wear, tint: L.tint, habit: L.habit, size: L.size, pace: L.pace, hp: !!L.hp },
     mix: tuneState !== 'off' && tune ? tune.name : '', reg: isRegular() };
-  const s = JSON.stringify(m); if (s === lastMeta) return; lastMeta = s; roomApi.here(m); syncRoomCats();
+  const s = JSON.stringify(m); if (s === lastMeta) return; lastMeta = s; roomApi.here(m); syncRoomCats(); profileSoon();
 }
 const dressMe = me.dress.bind(me); me.dress = () => { dressMe(); announce(); };
 
@@ -255,7 +268,7 @@ function openRoom(tab, o = {}) {
   if (location.hash !== '#backroom') { history.pushState(null, '', '#backroom'); roomPushed = true; }
   document.body.classList.add('inroom');
   $('backroom').innerHTML = `<div id="br">
-    <div class="room" id="room"><span id="roomcount"></span><button class="dressp rdress" id="rdress" aria-label="customize your cat">${DRESS_ICON}<span>dress up</span></button></div>
+    <div class="room" id="room"><span id="roomcount"></span><button class="dressp rdress" id="rdress" aria-label="your profile">${DRESS_ICON}<span>you</span></button></div>
     <div id="brvote"></div>
     <div class="seg brtabs" id="brtabs">${TABS.map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
     <div id="brbody"></div></div>`;
@@ -264,7 +277,7 @@ function openRoom(tab, o = {}) {
   roomCats.forEach(c => { $('room').appendChild(c.el); c.draw(); }); roomCrowd();
   $('brtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { BR.thread = null; BR.post = null; BR.writing = false; roomTab(b.dataset.t); sbox().scrollTop = 0; } };
   $('brbody').onclick = roomAct;
-  $('rdress').onclick = catSheet;
+  $('rdress').onclick = () => openProfile(BR.me);
   syncRoomCats(); roomCount(); badge(); drawVote(); roomTab();
 }
 function closeRoom(fromHistory) {
@@ -339,12 +352,14 @@ const latestBy = id => { let best = null; for (const x of BR.posts) if (x.author
 function lookFor(id) {
   if (id === BR.me) return me.look;
   const pr = BR.peers.get(id); if (pr) return pr.look;
+  const pf = BR.profiles.get(id); if (pf && pf.look) return cleanLook(pf.look);
   let best = null; for (const x of BR.posts.concat(BR.marks)) if (x.author === id && x.look && (!best || x.created_at > best.created_at)) best = x;
   return best ? cleanLook(best.look) : seedLook(id);
 }
 function nameFor(id, fallback) {
   if (id === BR.me) return MYCAT.name === 'you' ? 'you' : MYCAT.name;
   const pr = BR.peers.get(id); if (pr && pr.name !== 'guest') return pr.name;
+  const pf = BR.profiles.get(id); if (pf && pf.name) return cleanName(pf.name);
   const l = latestBy(id); return cleanName((l && l.name) || fallback) || 'guest';
 }
 const avatar = (id, name, via) => via ? `<span class="av tg" aria-hidden="true">tg</span>`
@@ -369,7 +384,7 @@ function card(p, o = {}) {
     <div class="ph">${who(p)}<span>${ago(p.created_at)}</span></div>
     ${p.kind === 'review' && k ? `<div class="rh"><b>${esc(coffeeName(k))}</b><span class="cupsm" title="${RATE[p.stars]}">${cupsText(p.stars)}</span></div><div class="rk">${esc(roaster(k.r).name)} · ${RATE[p.stars]}</div>` : ''}
     ${p.body ? `<p>${esc(p.body)}</p>` : ''}
-    ${img ? `<button class="pimg" data-act="photo" data-id="${esc(p.id)}"><img src="${img}" alt="${esc(p.body || 'a bag of coffee')}" loading="lazy"></button>${k ? `<div class="rk">${esc(roaster(k.r).name + ' · ' + coffeeName(k))}</div>` : ''}` : ''}
+    ${img ? `<button class="pimg" data-act="photo" data-id="${esc(p.id)}"><img src="${img}" alt="${esc(p.body || 'a bag of coffee')}" loading="lazy"></button>${k ? `<div class="rk">${esc(roaster(k.r).name + ' · ' + coffeeName(k))}</div>` : eventOfPost(p) ? `<div class="rk">at ${esc(eventOfPost(p).name)}</div>` : ''}` : ''}
     <div class="acts"><button data-act="like" data-id="${esc(p.id)}" class="${liked ? 'on' : ''}" aria-pressed="${liked}" aria-label="like" title="${esc(likes.map(m => m.author === BR.me ? 'you' : m.name).join(', '))}">${HEART(liked)}<span>${likes.length || ''}</span></button>
       ${rp ? '' : `<button data-act="open" data-id="${esc(p.id)}" aria-label="reply">${BUBBLE}<span>${rs.length || 'reply'}</span></button>`}
       ${mine ? `<button class="sm" data-act="del" data-id="${esc(p.id)}">delete</button>` : p.via ? '' : `<button class="sm" data-act="report" data-id="${esc(p.id)}">report</button>`}</div>
@@ -491,40 +506,118 @@ async function reportPost(id) {
   roomApi.report(id).catch(() => {}); toast('thanks. Hoa will have a look'); roomRefresh();
 }
 
-// ---------- profiles: tap a name, an avatar or a cat ----------
-// their cat, what they've had, where they're going, their photos, reviews and posts. Message + throw a bean (if here) from here
-function openProfile(id, name) {
+// ---------- profiles: tap a name, an avatar or a cat; your own = the "you" pill in the cat strip ----------
+// Saved in the profiles table: name, cat look, and what you fill in (a line about you, favourite coffee, how you brew at home).
+// The stamp card = every coffee on the shelf, stamped once you've tapped "I had this" on it.
+const BREWS = [['v60', 'V60'], ['aeropress', 'AeroPress'], ['espresso', 'espresso'], ['french press', 'French press'], ['counter', 'only at the counter']];
+const brewName = v => (BREWS.find(b => b[0] === v) || [])[1] || '';
+const myProfile = () => BR.profiles.get(BR.me) || {};
+// your name + cat go into your profile whenever they change (only once you've picked a name or filled something in)
+let profT = 0;
+function profileSoon() {
+  if (BR.state !== 'ok' || !roomApi.profile || (MYCAT.name === 'you' && !BR.profiles.has(BR.me))) return;
+  clearTimeout(profT); profT = setTimeout(() => saveProfile({}).catch(() => {}), 2500);
+}
+async function saveProfile(patch) {
+  const cur = myProfile(), row = { name: MYCAT.name === 'you' ? null : MYCAT.name, look: lookOf(), bio: cur.bio || null, fav: cur.fav || null, brew: cur.brew || null, ...patch };
+  const r = await roomApi.profile(row); BR.profiles.set(BR.me, r); return r;
+}
+// logged in with a kept profile on a new phone (or after clearing the browser): bring back your cat + name
+function restoreKept() {
+  const last = localStorage.getItem('room.uid'), pf = BR.profiles.get(BR.me); localStorage.setItem('room.uid', BR.me);
+  if (!pf || last === BR.me) return;
+  Object.assign(MYCAT, pf.look ? fixLook({ ...MYCAT, ...pf.look }) : {}, pf.name ? { name: cleanName(pf.name) } : {});
+  localStorage.setItem('mycat', JSON.stringify(MYCAT)); myName = MYCAT.name; me.dress();
+  if (pf.name) toast(`welcome back, ${cleanName(pf.name)}`);
+}
+// the shelf, in shelf order, stamped where they had it
+function stampCard(id, mine) {
+  const had = new Set(BR.marks.filter(m => m.kind === 'drank' && m.author === id).map(m => m.ref));
+  const order = SHELF_TOP.concat(ROASTERS.map(r => r.id).filter(x => !SHELF_TOP.includes(x)));
+  const list = order.flatMap(coffeesOf), n = list.filter(c => had.has(ckey(c))).length;
+  return `<h3>stamp card · ${n} of ${list.length}${mine && n < list.length ? ' · tap one to try it' : ''}</h3><div class="stamps">${list.map(c => { const r = roaster(c.r), img = c.img || r.img, on = had.has(ckey(c));
+    return `<button class="stamp${on ? ' on' : ''}" data-pf="coffee" data-k="${esc(ckey(c))}" aria-label="${esc(c.n)}${on ? ', had it' : ''}" title="${esc(c.n)}"><span style="background-image:url('${img.includes('/cut/') ? img.replace('/cut/', '/cut/trim/') : img}')"></span>${on ? '<i aria-hidden="true"></i>' : ''}</button>`; }).join('')}</div>`;
+}
+function openProfile(id, name, edit) {
   if (!id) return; closePop();
-  const mine = id === BR.me, peer = BR.peers.get(id), nm = mine ? nameFor(id) : nameFor(id, name), live = BR.state === 'ok';
+  const mine = id === BR.me, peer = BR.peers.get(id), nm = mine ? nameFor(id) : nameFor(id, name), live = BR.state === 'ok', pf = (live && BR.profiles.get(id)) || {};
   const posts = live ? BR.posts.filter(p => p.author === id && okPost(p)) : [];
   const photos = posts.filter(p => p.kind === 'photo' && roomApi.url(p.photo)).reverse();
   const revs = posts.filter(p => p.kind === 'review' && coffeeBy(p.coffee)).reverse(), said = posts.filter(p => p.kind === 'chat').reverse();
-  const mk = live ? BR.marks.filter(m => m.author === id) : [];
-  const had = mk.filter(m => m.kind === 'drank' && coffeeBy(m.ref)).sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const going = mk.filter(m => m.kind === 'going').map(m => EVENTS.find(e => e.id === m.ref)).filter(Boolean);
+  const going = live ? BR.marks.filter(m => m.author === id && m.kind === 'going').map(m => EVENTS.find(e => e.id === m.ref)).filter(Boolean) : [];
   const ids = new Set(posts.map(p => p.id)), likes = live ? BR.marks.filter(m => m.kind === 'react' && m.ref.endsWith('|like') && ids.has(m.ref.split('|')[0])).length : 0;
+  const stamps = live ? new Set(BR.marks.filter(m => m.kind === 'drank' && m.author === id && coffeeBy(m.ref)).map(m => m.ref)).size : 0;
   const meta = [mine ? 'this is you' : peer ? 'here now' : '', (mine ? isRegular() : peer && peer.reg) ? 'regular' : '', peer && peer.mix ? 'listening to ' + peer.mix : ''].filter(Boolean).join(' · ');
-  sheet(`<div class="prof" id="prof"><div class="pfcat"><canvas id="pfcv"></canvas></div><h2>${esc(nm)}</h2>${meta ? `<div class="pmeta">${esc(meta)}</div>` : ''}
-    <div class="pstats"><span><b>${posts.filter(p => p.kind !== 'reply').length}</b>posts</span><span><b>${had.length}</b>coffees had</span><span><b>${likes}</b>likes</span></div>
-    <div class="row prow">${mine ? `<button class="add" data-pf="dress">dress up your cat</button>`
-      : `<button class="add" data-pf="dm">message</button>${peer ? `<button class="dice" data-pf="bean">throw a bean</button>` : ''}`}</div>
-    ${mine ? pingLine() : ''}
-    ${had.length ? `<h3>had</h3><div class="pchips">${had.map(m => { const k = coffeeBy(m.ref); return `<span>${esc(coffeeName(k))} <small>${esc(roaster(k.r).name)}</small></span>`; }).join('')}</div>` : ''}
-    ${going.length ? `<h3>going to</h3>${going.map(e => `<div class="ln"><span>${esc(e.name)}</span><span>${esc(e.date)}</span></div>`).join('')}` : ''}
+  const fav = coffeeBy(pf.fav), facts = [pf.brew ? `<span>brews with <b>${esc(brewName(pf.brew))}</b></span>` : '', fav ? `<span>favourite <b>${esc(coffeeName(fav))}</b></span>` : ''].filter(Boolean);
+  const editor = `<form class="revform pfedit" id="pfedit">
+      <input class="field" id="pfname" maxlength="12" placeholder="your name" autocomplete="off" value="${MYCAT.name === 'you' ? '' : esc(MYCAT.name)}">
+      <input class="field" id="pfbio" maxlength="80" placeholder="a line about you" autocomplete="off" value="${esc(pf.bio || '')}">
+      <h3>favourite coffee</h3><select class="field" id="pffav">${coffeeOptions(pf.fav || '', 'none yet')}</select>
+      <h3>how you brew at home</h3><div class="chips" id="pfbrew">${BREWS.map(([v, l]) => `<button type="button" data-v="${v}" class="${pf.brew === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="row"><button type="button" class="dice" data-pf="noedit">cancel</button><button class="add">save</button></div></form>`;
+  sheet(`<div class="prof" id="prof"><div class="pfcat"><canvas id="pfcv"></canvas></div><h2>${esc(nm)}</h2>
+    ${pf.bio && !edit ? `<p class="pbio">${esc(pf.bio)}</p>` : ''}${meta ? `<div class="pmeta">${esc(meta)}</div>` : ''}
+    ${facts.length && !edit ? `<div class="pfacts">${facts.join('')}</div>` : ''}
+    ${edit ? editor : `<div class="pstats"><span><b>${posts.filter(p => p.kind !== 'reply').length}</b>posts</span><span><b>${stamps}</b>stamps</span><span><b>${likes}</b>likes</span></div>
+    <div class="row prow">${mine ? `<button class="add" data-pf="edit">edit profile</button><button class="dice" data-pf="dress">dress up</button>`
+      : `<button class="add" data-pf="dm">message</button>${peer ? `<button class="dice" data-pf="bean">throw a bean</button>` : ''}`}</div>`}
+    ${live && !edit ? stampCard(id, mine) : ''}
+    ${mine && !edit ? `<div id="pfkeep"></div>${pingLine()}` : ''}
+    ${edit ? '' : `${going.length ? `<h3>going to</h3>${going.map(e => `<div class="ln"><span>${esc(e.name)}</span><span>${esc(e.date)}</span></div>`).join('')}` : ''}
     ${photos.length ? `<h3>photos</h3><div class="pgrid">${photos.slice(0, 9).map(p => `<button data-pf="open" data-id="${esc(p.id)}"><img src="${roomApi.url(p.photo)}" alt="${esc(p.body || 'a bag of coffee')}" loading="lazy"></button>`).join('')}</div>` : ''}
     ${revs.length ? `<h3>reviews</h3>${revs.slice(0, 5).map(p => `<button class="ln" data-pf="open" data-id="${esc(p.id)}"><span>${esc(coffeeName(coffeeBy(p.coffee)))}</span><span class="cupsm">${cupsText(p.stars)}</span></button>`).join('')}` : ''}
-    ${said.length ? `<h3>said</h3>${said.slice(0, 5).map(p => `<button class="pline" data-pf="open" data-id="${esc(p.id)}"><span>${esc(clip(p.body, 120))}</span><small>${ago(p.created_at)}</small></button>`).join('')}` : ''}
-    ${!posts.length && !had.length && !going.length ? `<p class="rnote">${mine ? 'nothing yet. what you post, review and tick in the back room shows here.' : 'nothing posted yet. say hi?'}</p>` : ''}</div>`);
+    ${said.length ? `<h3>said</h3>${said.slice(0, 5).map(p => `<button class="pline" data-pf="open" data-id="${esc(p.id)}"><span>${esc(clip(p.body, 120))}</span><small>${ago(p.created_at)}</small></button>`).join('')}` : ''}`}</div>`);
   new Sprite(lookFor(id), $('pfcv')).still();
-  hit('profile', { mine });
-  $('prof').onclick = e => {
+  if (!edit) hit('profile', { mine });
+  if (mine && !edit) drawKeep();
+  const box = $('prof');
+  if (edit) {
+    $('pfbrew').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const on = !b.classList.contains('on');
+      $('pfbrew').querySelectorAll('button').forEach(x => x.classList.toggle('on', on && x === b)); };
+    $('pfedit').onsubmit = async e => {
+      e.preventDefault(); if (!roomUp()) return;
+      const n = cleanName($('pfname').value); if (n === 'you') return toast('pick another name');
+      const brew = ($('pfbrew').querySelector('.on') || {}).dataset; const btn = e.target.querySelector('.add'); btn.disabled = true;
+      try { if (n && n !== MYCAT.name) setName(n);
+        await saveProfile({ name: n || null, bio: $('pfbio').value.trim().slice(0, 80) || null, fav: $('pffav').value || null, brew: brew ? brew.v : null });
+        hit('profile_edit'); openProfile(BR.me); if (roomOn() && $('br')) roomTab(); }
+      catch (err) { console.warn(err); toast("didn't save. try again"); btn.disabled = false; }
+    };
+    setTimeout(() => $('pfbio') && $('pfbio').focus(), 50);
+  }
+  box.onclick = e => {
     const a = e.target.closest('[data-pf],[data-act=ping]'); if (!a) return;
     if (a.dataset.act === 'ping') return pingToggle();
     const f = a.dataset.pf, close = () => $('sheet').classList.remove('on');
-    if (f === 'dress') catSheet();
+    if (f === 'dress') { catSheet(); afterCat = () => openProfile(BR.me); }
+    else if (f === 'edit') { if (roomUp()) openProfile(BR.me, '', true); }
+    else if (f === 'noedit') openProfile(BR.me);
     else if (f === 'dm') { close(); openThread({ id, name: nm }); }
     else if (f === 'bean') { close(); sendBoop(peer, 'bean'); }
     else if (f === 'open') { close(); openPost(a.dataset.id); }
+    else if (f === 'coffee') { const c = coffeeBy(a.dataset.k); if (!c) return; close(); openCoffee(coffeesOf(c.r).indexOf(c), roaster(c.r)); }
+  };
+}
+
+// ---------- keep your profile: add an email, then log in with it on any phone (room-config.js keep: true once email sending is set up) ----------
+const maskMail = m => { const [u, d] = String(m).split('@'); return (u || '').slice(0, 2) + '•••@' + (d || ''); };
+let keepMode = 'keep';
+async function drawKeep() {
+  const el = $('pfkeep'); if (!el || !RC.keep || !ROOM_LIVE || !roomApi.account) return;
+  const a = await roomApi.account().catch(() => null); if (!a || !$('pfkeep')) return;
+  if (a.email) { el.innerHTML = `<div class="pkeep on"><b>your profile is kept</b><p>with ${esc(maskMail(a.email))}. on another phone, open the behind the bar page, tap "you" and log in with this email.</p></div>`; return; }
+  const login = keepMode === 'login';
+  el.innerHTML = `<div class="pkeep"><b>${login ? 'log in to your kept profile' : 'keep your profile'}</b>
+    <p>${a.pending ? `we sent a link to ${esc(maskMail(a.pending))}. open it to finish.` : login ? "we'll email you a link. open it on this phone and your profile comes back here." : 'right now it lives in this browser only. add your email and you can get it back on any phone.'}</p>
+    <form class="compose" id="kpf"><input type="email" required maxlength="120" placeholder="your email" autocomplete="email"><button class="pill big">${login ? 'send link' : 'keep'}</button></form>
+    <button type="button" class="nm" id="kmode">${login ? 'keep this profile instead' : 'already kept one? log in'}</button></div>`;
+  $('kmode').onclick = () => { keepMode = login ? 'keep' : 'login'; drawKeep(); };
+  $('kpf').onsubmit = async e => {
+    e.preventDefault(); const i = e.target.querySelector('input'), v = i.value.trim(), btn = e.target.querySelector('button'); if (!v) return;
+    btn.disabled = true;
+    try { if (login) await roomApi.login(v); else await roomApi.keep(v); hit(login ? 'profile_login' : 'profile_keep'); toast('check your email'); keepMode = 'keep'; drawKeep(); }
+    catch (err) { console.warn(err); btn.disabled = false;
+      toast(/rate|seconds/i.test(err.message || '') ? 'wait a minute and try again' : login ? 'no kept profile with that email' : /registered|exists/i.test(err.message || '') ? 'that email already keeps a profile. log in instead' : "didn't work. try again"); }
   };
 }
 
@@ -600,17 +693,19 @@ async function shrink(file, max) {
 }
 function drawDraft() {
   const el = $('brdraft'); if (!el) return;
+  const evd = BR.evDraft && EVENTS.find(e => e.id === BR.evDraft); // a photo for a past event (community.js)
   if (!BR.draft) { el.innerHTML = ''; return; }
   el.innerHTML = `<form class="revform draft" id="brph"><img src="${BR.draft.toDataURL('image/jpeg', .6)}" alt="your photo">
     <input class="field" id="brcap" maxlength="140" placeholder="say something about it (optional)" autocomplete="off">
-    <select class="field" id="brphc">${coffeeOptions('', 'which coffee? (optional)')}</select>
+    ${evd ? `<p class="brnote">for ${esc(evd.name)}</p>` : `<select class="field" id="brphc">${coffeeOptions('', 'which coffee? (optional)')}</select>`}
     <div class="row"><button type="button" class="dice" id="brphx">cancel</button><button class="add">post</button></div></form>`;
-  $('brphx').onclick = () => { BR.draft = null; drawDraft(); };
+  const done = () => { BR.draft = null; if (BR.evDraft) { BR.evDraft = null; drawEvents(); } else drawDraft(); };
+  $('brphx').onclick = done;
   $('brph').onsubmit = async e => {
     e.preventDefault(); const btn = e.target.querySelector('.add'); btn.disabled = true; btn.textContent = 'posting';
     try {
       const photo = await roomApi.photo(BR.draft);
-      if (await send({ kind: 'photo', photo, body: $('brcap').value.trim() || null, coffee: $('brphc').value || null })) { BR.draft = null; drawDraft(); return; }
+      if (await send({ kind: 'photo', photo, body: $('brcap').value.trim() || null, coffee: evd ? 'event|' + evd.id : ($('brphc').value || null) })) { done(); return; }
     } catch (err) { console.warn(err); toast("couldn't upload. try again"); }
     btn.disabled = false; btn.textContent = 'post';
   };
@@ -623,7 +718,7 @@ function lightbox(id) {
   const likes = marksOf('react', p.id + '|like'), liked = likes.some(m => m.author === BR.me);
   el.innerHTML = `<button class="x" data-lb="x" aria-label="close"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <img src="${roomApi.url(p.photo)}" alt="${esc(p.body || 'a bag of coffee')}">
-    <div class="lbtxt">${p.body ? `<p>${esc(p.body)}</p>` : ''}<div class="by">${k ? esc(roaster(k.r).name + ' · ' + coffeeName(k)) + ' · ' : ''}<button data-lb="who">${mine ? 'you' : esc(p.name)}</button> · ${ago(p.created_at)}</div>
+    <div class="lbtxt">${p.body ? `<p>${esc(p.body)}</p>` : ''}<div class="by">${k ? esc(roaster(k.r).name + ' · ' + coffeeName(k)) + ' · ' : eventOfPost(p) ? 'at ' + esc(eventOfPost(p).name) + ' · ' : ''}<button data-lb="who">${mine ? 'you' : esc(p.name)}</button> · ${ago(p.created_at)}</div>
       <div class="acts lbacts"><button data-lb="like" class="${liked ? 'on' : ''}" aria-pressed="${liked}" aria-label="like">${HEART(liked)}<span>${likes.length || ''}</span></button><button data-lb="reply" aria-label="replies">${BUBBLE}<span>${rs.length || 'reply'}</span></button>
         <i></i>${mine ? `<button class="sm" data-lb="del">delete</button>` : `<button class="sm" data-lb="report">report</button>`}</div></div>`;
   el.classList.remove('gl'); el.ontouchstart = el.ontouchend = null; el.classList.add('on');
@@ -697,3 +792,19 @@ let peekLast = performance.now();
 
 setTimeout(roomStart, ROOM_LIVE ? 600 : 0);
 if (DEMO_PEEKS.length) setTimeout(syncPeeks, 0);
+
+// name tags in the room strip: when two cats stand close, their tags would sit on top of each other (Dec 2026).
+// A tag that would cover one already placed (left to right) moves up a row; still no room = hidden until they spread out
+setInterval(() => {
+  if (!roomOn() || document.hidden || !$('room')) return;
+  const tags = roomCats.map(c => c.el.querySelector('.tag')).filter(t => t && t.offsetWidth);
+  tags.forEach(t => t.style.removeProperty('--lift'));
+  const placed = [];
+  tags.map(t => [t, t.getBoundingClientRect()]).sort((a, b) => a[1].left - b[1].left).forEach(([t, r]) => {
+    const busy = row => placed.some(p => p.row === row && r.left < p.right + 2 && r.right > p.left - 2);
+    const row = !busy(0) ? 0 : !busy(1) ? 1 : -1; // one row up at most (higher runs into the count line); no room = no tag, tap the cat for the name
+    t.style.opacity = row < 0 ? 0 : '';
+    if (row < 0) return; placed.push({ row, left: r.left, right: r.right });
+    if (row) t.style.setProperty('--lift', row);
+  });
+}, 250);
