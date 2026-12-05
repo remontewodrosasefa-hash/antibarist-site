@@ -1,9 +1,8 @@
 // Antibarist roasters page. Reads data.js. No build step needed.
 const $ = id => document.getElementById(id);
 const stage = $('stage'), track = $('track');
-const eur = n => n == null ? 'price tbc' : n.toFixed(2).replace('.', ',') + ' €';
 // coffees show no price (Remon, Dec 2026): only the Mystery Pick says it's free (p: 0). Prices stay in data.js for Hoa
-const cprice = c => c.p === 0 ? 'free' : '';
+const cprice = c => ''; // no prices anywhere on the site (Remon, 5 Dec 2026: also not in data.js)
 const pad = n => String(n).padStart(2, '0');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const isDesk = () => innerWidth >= 900;
@@ -121,11 +120,11 @@ function drawTable() {
   const nOf = r => coffeesOf(r.id).filter(has).length;
   const list = ROASTERS.filter(r => nOf(r)).sort((a, b) => (b.id === SHELF_FIRST) - (a.id === SHELF_FIRST) || (nOf(b) > 1) - (nOf(a) > 1));
   const ARR = d => `<svg width="9" height="14" viewBox="0 0 9 14" fill="none"><path d="${d ? 'M2 1l6 6-6 6' : 'M7 1L1 7l6 6'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  // the intro on top: a square video of Hoa at the counter (for people who find us on Google and don't know him yet).
+  // the intro on top: the gallery photos flashing by (flash(), for people who find us on Google and don't know Hoa yet; was a video of him).
   // Only with no filter on (then you're looking for a coffee). It scrolls away with the shelves
   // Always there, also with a filter on (Remon, Dec 2026: it used to vanish, which looked broken); a pick glides the page down to the results instead
   const prevTop = el.scrollTop;
-  const intro = `<figure class="intro"><video src="img/intro/${drawTable.full ? 'hoa-full.mp4" loop' : 'hoa.mp4"'} poster="img/intro/hoa.jpg" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+  const intro = `<figure class="intro"><img class="iflash" src="img/gallery/${flash()}.webp" alt="" aria-hidden="true"><img class="iflash hi" alt="" aria-hidden="true">
     <figcaption><small>Antibarist x Frameworks Coffee POP UP</small><b>filter coffee, not people</b><a class="rating irate" href="${$('rating').href}" target="_blank" rel="noopener" aria-label="${RATING_LABEL()}">${ratingHTML()}</a></figcaption></figure>`;
   document.body.classList.toggle('hasintro', !!intro);
   const shelves = list.map((r, i) => {
@@ -144,8 +143,10 @@ function drawTable() {
   // a small line over the shelves, on the landing page (Remon, Dec 2026: it used to be the big headline)
   // over the shelves: "what's on the shelf right now", or with a filter on what's picked + ✕ (clears it, like "all")
   const picks = [filter.taste, filter.country, filter.process].filter(Boolean).join(' · ');
-  el.innerHTML = intro + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '<p class="shead">what\'s on the shelf right now</p>') + `<div class="slist">${shelves.join('')}</div>`; // .slist: tall enough to scroll the video away
-  if (intro) { el.querySelector('.intro').after(ROW2); $('origins').scrollLeft = chipsLeft; }
+  // above the chips: the line + a short explainer of what the shelves are and that there's music (Remon, 5 Dec 2026)
+  const head = `<div class="shi"><p class="shead">what's on the shelf right now</p><p class="sexp">the coffees Hoa brews at the counter, in bags you can take home. tap a bag to see what's in it, or turn on coffee radio for music that matches its taste.</p></div>`;
+  el.innerHTML = intro + head + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '') + (LANDING === 'flow' ? `<div class="slist flow">${flowHTML(list, has)}</div>` : `<div class="slist">${shelves.join('')}</div>`) + legalLine(); // .slist: tall enough to scroll the video away
+  if (intro) { el.querySelector('.shi').after(ROW2); $('origins').scrollLeft = chipsLeft; }
   const clr = el.querySelector('.sclr'); if (clr) clr.onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; drawTable.toRes = true; build(); };
   el.querySelectorAll('.sname').forEach(b => b.onclick = () => pick(roaster(b.dataset.r)));
   el.querySelectorAll('.sopen, .stag, .splay').forEach(b => b.onclick = () => openCoffee(+b.dataset.j, roaster(b.dataset.r)));
@@ -157,10 +158,8 @@ function drawTable() {
     row.addEventListener('scroll', upd, { passive: true }); requestAnimationFrame(upd);
     row.addEventListener('pointerdown', () => { row.classList.add('touched'); if (row.scrollWidth > row.clientWidth + 2) localStorage.shelfswiped = 1; }, { once: true });
   });
+  if (LANDING === 'flow') flowWire(el);
   introOffset();
-  // the intro plays the 13 s cut once, then the whole reel (1.9 MB, only loaded then), looping
-  const iv = el.querySelector('.intro video');
-  if (iv && !drawTable.full) iv.onended = () => { drawTable.full = true; iv.src = 'img/intro/hoa-full.mp4'; iv.loop = true; iv.play().catch(() => {}); };
   if (drawTable.deal) { el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal');
     if (drawTable.toRes) toResults(el, prevTop); else el.scrollTop = 0; drawTable.deal = drawTable.toRes = false; }
   // every row starts at its first bag (also once the slide-in is over, in case the browser moved it)
@@ -169,11 +168,123 @@ function drawTable() {
   shelfNudge(el);
 }
 
+// ---------- the cover flow (LANDING = 'flow', Remon 5 Dec 2026; the idea is the iPod's Cover Flow) ----------
+// one box per roaster in its coffees' flavour colours, a fluted front with the name on it. The centred box faces you,
+// the others turn to face it and show their side, and the ones further out stack up behind. Every box stands on the
+// same line (the vanishing point is at their feet). Swipe = native scroll that snaps one box at a time; tap the centred
+// box = open the roaster, tap another = bring it to the middle. Under it: what's in the middle box (like the iPod's title)
+const mixW = (h, t) => '#' + hex(h).map(v => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join(''); // t = how much white
+function roasterColours(r) { // its coffees' flavour colours, the most common first (like shelfColour), up to 3
+  const n = {}; coffeesOf(r.id).forEach(c => (c.notes || []).forEach(note => { const x = flavourColour(note); if (x) n[x] = (n[x] || 0) + 1; }));
+  return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 3);
+}
+function boxLook(r) {
+  const cs = roasterColours(r), a = cs[0] || '#8E8E8A', b = cs[1] || mixW(a, .35), c = cs[2] || a;
+  // dark at the left (where the name is), the lightest colour at about two thirds, back to the third at the right
+  const [lt, dk] = lum(b) >= lum(c) ? [b, c] : [c, b];
+  const left = shade(a, .18), ink = contrast('#ffffff', left) >= 3 ? '#fff' : '#111';
+  const end = '#' + hex(a).map((v, i) => Math.round((v + hex(dk)[i]) / 2).toString(16).padStart(2, '0')).join(''); // halfway to the last colour, so the box doesn't end in a dark band
+  return { bg: `linear-gradient(90deg,${left} 0%,${a} 30%,${mixW(lt, .2)} 66%,${end} 100%)`, side: shade(end, .25), ink };
+}
+// the flows: one per roaster, stacked down the page like the shelves were (Remon, 5 Dec 2026), its name on top (tap = the
+// roaster). In each: the roaster's colour box, then a box per coffee with the real bag photo. It starts on the roaster's box. Cut-outs stand on the coffee's own flavour colours (its page's background);
+// photos and label art fill the front
+const BLEED = ['friedhats'];
+const ROASTER_BLACK = true; // the roaster's card is black (Remon, 5 Dec 2026); false = its flavour gradient (boxLook)
+// on it the roaster's own logo in white (r.logo, Remon 5 Dec 2026), else its name in type
+function flowHTML(list, has) {
+  const box = (attrs, label, front, L) => `<div class="cfi" ${attrs}><button class="cfbox" aria-label="${esc(label)}" style="--bg:${L.bg};--side:${L.side};--bink:${L.ink}${L.fl ? `;--fl:${L.fl}` : ''}">${front}<i class="cfs r"></i><i class="cfs l"></i></button></div>`;
+  const ARR = '<svg width="9" height="14" viewBox="0 0 9 14" fill="none"><path d="M2 1l6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return list.map((r, i) => { const L = boxLook(r);
+    return `<section class="cfsec" data-r="${r.id}" style="--i:${i}"><header><button class="sname" data-r="${r.id}">${esc(r.name)}<span>${ARR}</span></button><i class="drk" data-drk="r:${r.id}"></i></header>
+    <div class="cfrow">${box(`data-r="${r.id}"`, r.name, `<span class="cff">${r.logo && (ROASTER_BLACK || L.ink === '#fff') ? `<img class="cflogo" src="${r.logo}" alt="">` : `<b>${esc(r.name.toLowerCase())}.</b>`}</span>`, ROASTER_BLACK ? { bg: '#111', side: '#2c2c2a', ink: '#fff', fl: .07 } : L)
+      + coffeesOf(r.id).map((c, j) => [c, j]).filter(([c]) => has(c)).map(([c, j]) => {
+        const img = c.img || r.img, cut = img.includes('/cut/'), C = coffeeColours(c), end = C.cs[C.cs.length - 1];
+        return box(`data-r="${r.id}" data-j="${j}"`, c.n, `<span class="cff ph" style="background:${cut ? `url('${img.replace('/cut/', '/cut/trim/')}') ${BLEED.includes(r.id) ? 'center calc(var(--cw) * .07)/auto 118%' : 'center bottom 8%/auto 84%'} no-repeat,${C.bg}` : `url('${img}') center/cover no-repeat #fff`}"></span>`,
+          { bg: 'none', side: cut ? shade(end || '#1A1A1A', .25) : '#2a2a28', ink: '#fff' });
+      }).join('')}</div><div class="cfcap" aria-live="polite"></div></section>`; }).join('');
+}
+function flowWire(el) {
+  el.querySelectorAll('.cfsec .sname').forEach(b => b.onclick = () => pick(roaster(b.dataset.r)));
+  const draws = [...el.querySelectorAll('.cfsec')].map(sec => flowRow(sec));
+  flowWire.draw = () => draws.forEach(d => d());
+}
+function flowRow(sec) {
+  const row = sec.querySelector('.cfrow'), items = [...row.querySelectorAll('.cfi')], cap = sec.querySelector('.cfcap'), r = roaster(sec.dataset.r);
+  let mid = -1;
+  // under the middle box: the roaster's box = how many coffees; a coffee = its name (· variety for Liquid Dream) + origin
+  const caption = i => { if (i === mid) return; mid = i; const it = items[i];
+    if (it.dataset.j == null) cap.innerHTML = `<b>${esc(r.name)}</b><small>${plural(coffeesOf(r.id).filter(passes).length, 'coffee')}</small>`;
+    else { const c = coffeesOf(r.id)[+it.dataset.j]; cap.innerHTML = `<b>${esc(c.n)}${c.v && r.id === 'liquiddream' ? ` (${esc(c.v)})` : ''}</b><small>${esc(c.o ? c.o.toLowerCase() : 'origin tbc')}</small>`; }
+    items.forEach((x, j) => x.classList.toggle('mid', j === i)); };
+  // like Remon's mock: the boxes stand side by side with a gap; the one at the left (where the row snaps) faces you,
+  // the ones after it turn a little (20°) to face it and show their side. Boxes already scrolled past turn the other way
+  const PAD = 20, TURN = 20;
+  const draw = () => {
+    const W = items[0].offsetWidth, S = items[1] ? items[1].offsetLeft - items[0].offsetLeft : W; if (!W) return;
+    const c = row.scrollLeft + PAD + W / 2; // the middle of the box at the left
+    let best = 0, bd = 1e9;
+    items.forEach((it, i) => {
+      const d = (it.offsetLeft + W / 2 - c) / S, ad = Math.abs(d), k = Math.min(ad, 1), sg = Math.sign(d);
+      if (ad < bd) { bd = ad; best = i; }
+      it.style.perspectiveOrigin = `${c - it.offsetLeft}px 100%`;
+      it.style.zIndex = 100 - Math.round(ad * 10);
+      it.firstElementChild.style.transform = `rotateY(${(-sg * k * TURN).toFixed(2)}deg)`;
+    });
+    caption(best);
+  };
+  let q = 0; row.addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(() => { q = 0; draw(); }); }, { passive: true });
+  const go = (i, smooth) => row.scrollTo({ left: items[i].offsetLeft - PAD, behavior: smooth ? 'smooth' : 'auto' });
+  items.forEach((it, i) => it.firstElementChild.onclick = () => i !== mid ? go(i, true)
+    : it.dataset.j == null ? pick(r) : openCoffee(+it.dataset.j, r));
+  go(0); draw(); // starts on the roaster's box (Remon)
+  return draw;
+}
+addEventListener('resize', () => flowWire.draw && document.getElementById('cfrow') && flowWire.draw());
+
+// the intro: first the gallery photos flash by fast (one every INTRO_FLASH_MS, for INTRO_FLASH_FOR), then it cuts to
+// INTRO_HOLD and from there fades slowly to the next photo every INTRO_SLOW_MS (Hoa, Dec 2026: the video felt too commercial).
+// Shuffled once a visit; the photos load two at a time in the background (the hold photo early) and only loaded ones flash,
+// so it never shows a half-drawn photo. The clock only runs while it's on screen and the tab is open, so nobody
+// misses it behind the loading screen. Reduced motion = just the hold photo, still.
+// Returns the photo showing now, so a rebuild of the shelves (filter pick) carries on where it was
+function flash() {
+  const F = flash;
+  if (!F.list) {
+    const hold = GALLERY.some(g => g.f === INTRO_HOLD) ? INTRO_HOLD : null;
+    F.list = GALLERY.map(g => g.f).filter(f => f !== hold && !INTRO_SKIP.includes(f)).sort(() => Math.random() - .5);
+    F.ready = [F.list[0]]; F.i = 0; F.cur = F.list[0]; F.ran = 0; F.slow = false;
+    const queue = F.list.slice(1); if (hold) queue.unshift(hold);
+    let got = 0;
+    const next = () => { if (document.readyState !== 'complete' && got >= 8) { addEventListener('load', next, { once: true }); return; } // the first 8 right away, the rest once the page has loaded, so they don't hold up the loader
+      const f = queue.shift(); if (!f) return; got++; const im = new Image();
+      im.onload = () => { if (f !== hold) F.ready.push(f); next(); }; im.onerror = next; im.src = `img/gallery/${f}.webp`; };
+    next(); next();
+    const src = f => `img/gallery/${f}.webp`;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { F.cur = hold || F.cur; return F.cur; }
+    // a slow change: the top photo fades in over the bottom one, then the bottom one takes its place
+    const fade = (fig, f) => { F.cur = f; const [lo, hi] = fig.querySelectorAll('.iflash');
+      hi.onload = () => { hi.onload = null; hi.classList.add('on'); setTimeout(() => { lo.src = hi.src; hi.classList.remove('on'); }, 1300); };
+      hi.src = src(f); };
+    setInterval(() => {
+      const fig = document.querySelector('#table .intro');
+      if (!fig || document.hidden || $('loader') || fig.getBoundingClientRect().bottom < 0) return; // not behind the loading screen
+      const set = f => { F.cur = f; fig.querySelector('.iflash').src = src(f); };
+      F.ran += INTRO_FLASH_MS;
+      if (F.ran < INTRO_FLASH_FOR) { if (F.ready.length < 2) return; F.i = (F.i + 1) % F.ready.length; set(F.ready[F.i]); }
+      else if (!F.slow) { F.slow = true; F.at = F.ran; set(hold || F.cur); } // the cut to the hold photo
+      else if (F.ran - F.at >= INTRO_SLOW_MS) { F.at = F.ran; F.i = (F.i + 1) % F.ready.length; fade(fig, F.ready[F.i]); }
+    }, INTRO_FLASH_MS);
+  }
+  return F.cur;
+}
+
 // a filter pick: the results start right under the chips (the video scrolled up under the menu). From the first screen
 // it glides down; already further down = straight there. .slist has a min-height so a short list can still scroll that far
 function toResults(el, from) {
   const v = el.querySelector('.intro'); if (!v) return;
-  const to = Math.max(0, v.offsetHeight - $('menuline').getBoundingClientRect().bottom);
+  const h = el.querySelector('.shi'), end = h ? h.offsetTop + h.offsetHeight : v.offsetHeight; // the chips stick right after the line + explainer
+  const to = Math.max(0, end - $('menuline').getBoundingClientRect().bottom);
   cancelAnimationFrame(toResults.raf);
   if (from < to - 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // our own glide (sine ease in-out, 520 ms): a finger on the page stops it
     el.scrollTop = from; const t0 = performance.now(), stop = () => cancelAnimationFrame(toResults.raf);
@@ -282,6 +393,8 @@ function leanKick() {
 }
 
 // ---------- search row, controls, card ----------
+// the dress up pill's icon: a small one-colour pixel cat (lives in the back room's cat strip since Dec 2026)
+const DRESS_ICON = `<svg width="18" height="16" viewBox="0 0 9 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="1" height="1"/><rect x="8" y="0" width="1" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="7" y="1" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="4" y="7" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/></svg>`;
 function ui() {
   const inR = mode === 'coffees';
   $('qtxt').textContent = inR ? picked.name : '';
@@ -289,9 +402,9 @@ function ui() {
   $('back').hidden = !inR; // back only inside a roaster
   $('chip').hidden = !inR; // on the roasters page the rating line opens Maps instead
   const DRESS = `<button class="under" id="dress"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M2 1.5l3 3h6l3-3v7.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 2 9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6" cy="8" r="1" fill="currentColor"/><circle cx="10" cy="8" r="1" fill="currentColor"/></svg>customize your cat</button>`;
-  // shelves: a "now playing" pill (listen / what's on + why, tap = stop) bottom left, your cat bottom right
+  // shelves: the coffee + music pill bottom left (dress up moved to the back room's cat strip, Dec 2026)
   $('controls').innerHTML = !inR && table
-    ? `<div class="crow corners"><button class="snd" id="radioBtn"></button><button class="dressp" id="dress" aria-label="customize your cat"><svg width="18" height="16" viewBox="0 0 9 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="1" height="1"/><rect x="8" y="0" width="1" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="7" y="1" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="4" y="7" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/></svg><span>dress up</span></button></div>`
+    ? `<div class="crow corners"><button class="snd" id="radioBtn"></button></div>`
     : inR
     ? `<div class="crow"><button class="cb" id="pv" aria-label="previous coffee">${PREV}</button><button class="add" id="add">Reserve</button><button class="cb" id="nx" aria-label="next coffee">${NEXT}</button></div>`
     : `<div class="hint" id="hint"></div><div class="crow"><button class="cb" id="pv" aria-label="previous roaster">${PREV}</button><button class="soft" id="radioBtn"></button><button class="cb" id="nx" aria-label="next roaster">${NEXT}</button></div>${DRESS}`;
@@ -332,16 +445,29 @@ function place() {
 // ---------- reserve (no online sales: leave an email, pick up + pay at the counter) ----------
 function reserve(c) {
   if (!c) return;
-  hit('reserve_open', { roaster: picked.name, coffee: c.n, price: c.p });
+  hit('reserve_open', { roaster: picked.name, coffee: c.n });
   sheet(`<h2>Reserve</h2><div class="ln"><span>${picked.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}</span><span>${cprice(c)}</span></div>
     <p class="rnote">we keep a bag for you at Frameworks Berlin. pick it up and pay at the counter. we email you when it's ready.</p>
-    <form class="compose" id="rform"><input id="remail" type="email" required placeholder="your email" autocomplete="email" inputmode="email"><button class="pill" style="height:44px;border-radius:22px">reserve</button></form>`);
+    <form class="compose" id="rform"><input id="remail" type="email" required placeholder="your email" autocomplete="email" inputmode="email"><button class="pill" style="height:44px;border-radius:22px">reserve</button></form>
+    <label class="rnews"><input type="checkbox" id="rnews"> also send me news about new coffees and events</label>
+    <p class="rpriv">what we do with your email: <button data-legal="datenschutz">datenschutz</button></p>`);
   $('rform').onsubmit = e => {
     e.preventDefault();
     const list = JSON.parse(localStorage.getItem('reservations') || '[]');
-    list.push({ email: $('remail').value.trim(), roaster: picked.name, coffee: c.n, g: c.g, p: c.p, at: new Date().toISOString() });
-    localStorage.setItem('reservations', JSON.stringify(list)); // demo only: needs a real inbox/server
-    hit('reserve_submit', { roaster: picked.name, coffee: c.n, price: c.p, value: c.p, currency: 'EUR' });
+    list.push({ email: $('remail').value.trim(), roaster: picked.name, coffee: c.n, g: c.g, at: new Date().toISOString() });
+    localStorage.setItem('reservations', JSON.stringify(list)); // kept in the browser too
+    // on Shopify (shopify/index.antibarist.liquid sets SHOP_FORM): the reservation goes to Hoa as a contact form email
+    // (no mailing list), and only with the box ticked the email also joins Shopify > Customers as a subscriber (tag: news)
+    if (window.SHOP_FORM) {
+      const email = $('remail').value.trim(), post = (type, fields) => {
+        const f = new FormData(); f.append('form_type', type); f.append('utf8', '✓');
+        Object.entries(fields).forEach(([k, v]) => f.append(k, v));
+        return fetch(window.SHOP_FORM, { method: 'POST', body: f }).catch(() => {});
+      };
+      post('contact', { 'contact[email]': email, 'contact[name]': 'reserve', 'contact[body]': `reserve: ${picked.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}` });
+      if ($('rnews').checked) post('customer', { 'contact[email]': email, 'contact[tags]': 'news, reserved ' + (picked.name + ' ' + c.n).replace(/,/g, ' ') });
+    }
+    hit('reserve_submit', { roaster: picked.name, coffee: c.n });
     $('sheet').classList.remove('on');
     toast('reserved · we\'ll email you');
   };
@@ -468,8 +594,8 @@ function radioUI() {
     b.classList.toggle('wait', wait); b.setAttribute('aria-label', on ? 'stop the music' : 'play music that matches the coffee');
     if (b.classList.contains('snd')) { // shelves: "coffee + music" (opens it); while music plays: black, bars + what's on
       b.classList.toggle('on', on);
-      b.setAttribute('aria-label', on ? `coffee + music, playing ${tune.name}` : 'coffee + music');
-      b.innerHTML = on ? `${BARS}<span><b>${tune.name}</b><small>coffee + music</small></span>` : `${DIAL}<span><b>coffee + music</b></span>`;
+      b.setAttribute('aria-label', on ? `coffee radio, playing ${tune.name}` : 'coffee radio');
+      b.innerHTML = on ? `${BARS}<span><b>${tune.name}</b><small>coffee radio</small></span>` : `${DIAL}<span><b>coffee radio</b></span>`;
     } else b.innerHTML = on ? `${BARS}<span>${tune.name}</span>` : `${PLAY}<span>listen</span>`;
   }
   if (hint) hint.textContent = !on ? 'listen to music that matches the coffee while you browse' : tuneWhy() + withOthers();
@@ -562,12 +688,14 @@ stage.addEventListener('wheel', e => {
 // ---------- menu line pages (sheets; the back room is its own page, room.js) ----------
 function roomOn() { return document.body.classList.contains('inroom'); }
 function galOn() { return document.body.classList.contains('ingallery'); }
+// the impressum · datenschutz line (end of the shelves, gallery, cat sheet). opens legal.js
+const legalLine = () => '<p class="legl"><button data-legal="impressum">impressum</button> · <button data-legal="datenschutz">datenschutz</button></p>';
 function sheet(html) { $('sheetBody').innerHTML = html; $('sheet').classList.add('on'); }
 $('sheetX').onclick = () => $('sheet').classList.remove('on');
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); };
 const PAGES = {
   roasters: () => { $('sheet').classList.remove('on'); closeGallery(); closeRoom(); if (mode === 'coffees') back(); },
-  menu: () => sheet(`<h2>Menu</h2>${DRINKS.map(([h, rows]) => `<h3>${h}</h3>${rows.map(r => `<div class="ln"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}`).join('')}<p style="margin-top:14px;color:var(--mute);font-size:12px">Please feel free to ask the barista anything.</p>`),
+  menu: () => sheet(`<h2>Menu</h2>${DRINKS.map(([h, rows]) => `<h3>${h}</h3>${rows.map(r => `<div class="ln"><span>${r[0]}</span></div>`).join('')}`).join('')}<p style="margin-top:14px;color:var(--mute);font-size:12px">Please feel free to ask the barista anything.</p>`),
   backroom: () => openRoom(), // room.js
   gallery: () => openGallery(), // gallery.js
 };
@@ -1247,7 +1375,7 @@ function catSheet() {
     <h3 id="tinth">wear colour</h3>${sw('tint', COLOURS)}
     <div class="two"><div><h3>size</h3>${seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L']])}</div><div><h3>walk</h3>${seg('pace', [['lazy', 'lazy'], ['normal', 'normal'], ['zoomy', 'zoomy']])}</div></div>
     <h3>page</h3><div class="seg themeseg" id="theme">${[['light', 'light'], ['dark', 'dark']].map(([v, l]) => `<button data-t="${v}">${l}</button>`).join('')}</div>
-    <div class="catdone"><button class="add" id="catok">done</button></div></div>`);
+    <div class="catdone"><button class="add" id="catok">done</button></div>${legalLine()}</div>`);
   const themeOn = () => $('theme').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light')));
   $('theme').querySelectorAll('button').forEach(b => b.onclick = () => { localStorage.setItem('theme', b.dataset.t); hit('theme', { theme: b.dataset.t }); applyTheme(); themeOn(); });
   themeOn();
@@ -1312,16 +1440,16 @@ let rw = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth 
 build();
 
 // ---------- loading screen (#loader in index.html): Hoa's sticker cat draws itself while the page loads ----------
-// stays until the page has loaded and the cat is drawn (LOADER_MS), at most 6 s; a tap skips it
-const LOADER_MS = 2000;
+// stays until the page has loaded and the cat is drawn (LOADER_MS), at most 4 s; a tap skips it
+const LOADER_MS = 1000;
 (function loader() {
   const el = $('loader'); if (!el) return;
   let ready = false, shown = false, gone = false;
-  const go = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 450); };
+  const go = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 350); };
   const check = () => ready && shown && go();
   addEventListener('load', () => { ready = true; check(); });
   if (document.readyState === 'complete') ready = true;
-  setTimeout(() => { shown = true; check(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 600 : LOADER_MS);
-  setTimeout(go, 6000);
+  setTimeout(() => { shown = true; check(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 400 : LOADER_MS);
+  setTimeout(go, 4000);
   el.addEventListener('pointerdown', go);
 })();

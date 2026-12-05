@@ -215,7 +215,7 @@ function openRoom(tab, o = {}) {
   if (location.hash !== '#backroom') { history.pushState(null, '', '#backroom'); roomPushed = true; }
   document.body.classList.add('inroom');
   $('backroom').innerHTML = `<div id="br">
-    <div class="room" id="room"><span id="roomcount"></span></div>
+    <div class="room" id="room"><span id="roomcount"></span><button class="dressp rdress" id="rdress" aria-label="customize your cat">${DRESS_ICON}<span>dress up</span></button></div>
     <div id="brvote"></div>
     <div class="seg brtabs" id="brtabs">${['chat', 'events', 'reviews', 'photos', 'messages'].map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
     <div id="brbody"></div></div>`;
@@ -224,6 +224,7 @@ function openRoom(tab, o = {}) {
   roomCats.forEach(c => { $('room').appendChild(c.el); c.draw(); });
   $('brtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { BR.thread = null; BR.writing = false; roomTab(b.dataset.t); } };
   $('brbody').onclick = roomAct;
+  $('rdress').onclick = catSheet;
   syncRoomCats(); roomCount(); badge(); drawVote(); roomTab();
 }
 function closeRoom(fromHistory) {

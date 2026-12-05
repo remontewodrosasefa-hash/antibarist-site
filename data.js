@@ -1,17 +1,18 @@
-// Antibarist data. Edit this file to change roasters, coffees, prices and images.
+// Antibarist data. Edit this file to change roasters, coffees and images (no prices: Remon, 5 Dec 2026).
 // Source: Hoa's buying sheet (Dec 2026). origin '' = still to confirm with Hoa.
 
+// logo = the roaster's own logo in white (tools/make-logos.py), shown on its black box in the cover flow; none = its name in type
 window.ROASTERS = [
-  { id: 'friedhats',  name: 'Friedhats',       img: 'img/bags/friedhats.jpg' },
-  { id: 'naughtydog', name: 'The Naughty Dog', img: 'img/bags/naughtydog.jpg' },
-  { id: 'september',  name: 'September',       img: 'img/bags/september.jpg' },
-  { id: 'dak',        name: 'DAK',             img: 'img/bags/dak.jpg' },
-  { id: 'liquiddream',name: 'Liquid Dream',    img: 'img/bags/liquiddream.jpg' },
-  { id: 'doubleshot', name: 'Doubleshot',      img: 'img/bags/doubleshot.jpg' },
-  { id: 'coffeein',   name: 'Coffeein',        img: 'img/bags/coffeein.jpg' },
+  { id: 'friedhats',  name: 'Friedhats',       img: 'img/bags/friedhats.jpg', logo: 'img/logos/white/friedhats.png' },
+  { id: 'naughtydog', name: 'The Naughty Dog', img: 'img/bags/naughtydog.jpg', logo: 'img/logos/white/naughtydog.png' },
+  { id: 'september',  name: 'September',       img: 'img/bags/september.jpg', logo: 'img/logos/white/september.png' },
+  { id: 'dak',        name: 'DAK',             img: 'img/bags/dak.jpg', logo: 'img/logos/white/dak.svg' },
+  { id: 'liquiddream',name: 'Liquid Dream',    img: 'img/bags/liquiddream.jpg', logo: 'img/logos/white/liquiddream.png' },
+  { id: 'doubleshot', name: 'Doubleshot',      img: 'img/bags/doubleshot.jpg', logo: 'img/logos/white/doubleshot.svg' },
+  { id: 'coffeein',   name: 'Coffeein',        img: 'img/bags/coffeein.jpg', logo: 'img/logos/white/coffeein.png' },
   { id: 'rightpaw',   name: 'Right Paw',       img: 'img/bags/rightpaw.jpg' },
   { id: 'beanbodega', name: 'Bean Bodega',     img: 'img/bags/beanbodega.jpg' }, // placeholder: reuses DAK image
-  { id: 'curious',    name: 'Curious Coffee',  img: 'img/bags/shelf/curious-paola-trujillo.webp' },
+  { id: 'curious',    name: 'Curious Coffee',  img: 'img/bags/shelf/curious-paola-trujillo.webp', logo: 'img/logos/white/curious.svg' },
 ];
 
 // img: per-coffee photo. If missing, the roaster image is used.
@@ -34,27 +35,27 @@ window.ROASTERS = [
 // Per-coffee bag shots: img/bags/shelf/ = photos of the real bags at the counter (Dec 2026, square crops, 720px webp).
 // The rest are Kofio's product images (kofio.cz), flattened onto white. Paola Trujillo: notes printed on the bag.
 window.COFFEES = [
-  { r: 'liquiddream', n: 'Mi Finquita',   v: 'Bourbon',      o: 'Panama', g: 100, p: 17.40, proc: 'natural', notes: ['floral', 'candy', 'complex'], img: 'img/bags/liquiddream-1-art.jpg' },
-  { r: 'liquiddream', n: 'Nestor Lasso',  v: 'Sidra',        o: 'Colombia', g: 100, p: 12.90, proc: 'anaerobic natural', notes: ['bold', 'juicy', 'vibrant'], img: 'img/bags/liquiddream-2-art.jpg' },
-  { r: 'liquiddream', n: 'Las Flores',    v: 'Chiroso',      o: 'Colombia', g: 100, p: 12.90, proc: 'natural', notes: ['vibrant', 'floral', 'complex'], img: 'img/bags/liquiddream-3-art.jpg' },
-  { r: 'liquiddream', n: 'El Girasol',    v: 'Gesha',        o: '', g: 100, p: 12.90, img: 'img/bags/liquiddream-4-art.jpg' },
-  { r: 'liquiddream', n: 'El Girasol',    v: 'Pink Bourbon', o: '', g: 100, p: 11.90, img: 'img/bags/liquiddream-5-art.jpg' },
-  { r: 'friedhats',   n: 'Gesha Village #151',    o: 'Ethiopia',   g: 100, p: 29.40, proc: 'natural', notes: ['floral', 'sweet tea', 'blood orange'], img: 'img/bags/cut/friedhats-gesha-village.webp' },
-  { r: 'friedhats',   n: 'Bogalech Dukallee',     o: 'Ethiopia',   g: 250, p: 21.90, proc: 'natural', notes: ['mango', 'oolong tea', 'cacao nibs'], img: 'img/bags/cut/friedhats-bogalech.webp' },
-  { r: 'friedhats',   n: "Rung'eto Kiangoi #056", o: 'Kenya',      g: 250, p: 20.90, proc: 'washed', notes: ['blood orange', 'rhubarb', 'mandarin peel'], img: 'img/bags/cut/friedhats-kiangoi.webp' },
-  { r: 'friedhats',   n: 'Vista Paraiso',         o: 'Costa Rica', g: 250, p: 23.40, notes: ['guava', 'pickled peach', 'cocoa'], img: 'img/bags/cut/friedhats-vista-paraiso.webp' },
-  { r: 'september',   n: 'Getachew Zekele',       o: 'Ethiopia',   g: 250, p: 28.40, proc: 'washed', notes: ['tropical fruit', 'honey', 'floral'], img: 'img/bags/shelf/september-getachew.webp' },
-  { r: 'dak',         n: 'Blackberry Dust',       o: 'Ethiopia',   g: 200, p: 23.40, notes: ['blueberry yoghurt', 'blackberry', 'wild strawberry'], img: 'img/bags/shelf/dak-blackberry-dust.webp' },
-  { r: 'naughtydog',  n: 'Castanhas do Brazil',   o: 'Brazil',     g: 200, p: 14.90, proc: 'natural', notes: ['dark chocolate', 'hazelnut nougat', 'brazil nuts'], img: 'img/bags/cut/naughtydog-castanhas.webp' },
-  { r: 'naughtydog',  n: 'Christmas Coffee', v: 'limited', o: 'Colombia', g: 200, p: 20.90, proc: 'honey', notes: ['eggnog', 'vanilla ice cream', 'christmas cookies'], img: 'img/bags/cut/naughtydog-christmas.webp' },
-  { r: 'naughtydog',  n: 'Unicorn Blend #16',     o: 'Blend',      g: 200, p: 18.90, proc: 'washed & co-fermented', notes: ['watermelon bubble gum', 'spiced tea', 'milk chocolate'], img: 'img/bags/cut/naughtydog-unicorn-16.webp' },
-  { r: 'naughtydog',  n: 'Pawffice Espresso #2',  o: 'Blend',      g: 200, p: 10.90, notes: ['bitter chocolate', 'pecan', 'praline', 'biscuit'], img: 'img/bags/cut/naughtydog-pawffice-espresso.webp' },
-  { r: 'naughtydog',  n: 'Pawffice Filter',       o: 'Blend',      g: 200, p: 12.40, proc: 'washed', notes: ['nougat', 'wild berries', 'praline'], img: 'img/bags/cut/naughtydog-pawffice-filter.webp' },
-  { r: 'coffeein',    n: 'Nogales Decaf',         o: 'Colombia',   g: 200, p: 17.90, notes: ['berries', 'caramel', 'fresh fruit'], img: 'img/bags/shelf/coffeein-nogales-decaf.webp' },
-  { r: 'doubleshot',  n: 'Don Oscar Decaf',       o: 'Costa Rica', g: 300, p: 17.90, proc: 'white honey, EA decaf', notes: ['caramel', 'dried apple'], img: 'img/bags/shelf/doubleshot-don-oscar-decaf.webp' },
-  { r: 'curious',     n: 'Paola Trujillo',  v: 'Sydra', o: 'Colombia', g: 170, p: null, proc: 'washed', notes: ['lavender', 'red fruits', 'lime'], img: 'img/bags/shelf/curious-paola-trujillo.webp' }, // price: ask Hoa
-  { r: 'rightpaw',    n: 'Ethiopia Washed', v: '74158', o: 'Ethiopia', g: null, p: 11.40, proc: 'washed' },
-  { r: 'beanbodega',  n: 'Mystery Pick', v: 'random', o: '', g: null, p: 0 }, // free (Remon, Dec 2026)
+  { r: 'liquiddream', n: 'Mi Finquita',   v: 'Bourbon',      o: 'Panama', g: 100, proc: 'natural', notes: ['floral', 'candy', 'complex'], img: 'img/bags/liquiddream-1-art.jpg' },
+  { r: 'liquiddream', n: 'Nestor Lasso',  v: 'Sidra',        o: 'Colombia', g: 100, proc: 'anaerobic natural', notes: ['bold', 'juicy', 'vibrant'], img: 'img/bags/liquiddream-2-art.jpg' },
+  { r: 'liquiddream', n: 'Las Flores',    v: 'Chiroso',      o: 'Colombia', g: 100, proc: 'natural', notes: ['vibrant', 'floral', 'complex'], img: 'img/bags/liquiddream-3-art.jpg' },
+  { r: 'liquiddream', n: 'El Girasol',    v: 'Gesha',        o: '', g: 100, img: 'img/bags/liquiddream-4-art.jpg' },
+  { r: 'liquiddream', n: 'El Girasol',    v: 'Pink Bourbon', o: '', g: 100, img: 'img/bags/liquiddream-5-art.jpg' },
+  { r: 'friedhats',   n: 'Gesha Village #151',    o: 'Ethiopia',   g: 100, proc: 'natural', notes: ['floral', 'sweet tea', 'blood orange'], img: 'img/bags/cut/friedhats-gesha-village.webp' },
+  { r: 'friedhats',   n: 'Bogalech Dukallee',     o: 'Ethiopia',   g: 250, proc: 'natural', notes: ['mango', 'oolong tea', 'cacao nibs'], img: 'img/bags/cut/friedhats-bogalech.webp' },
+  { r: 'friedhats',   n: "Rung'eto Kiangoi #056", o: 'Kenya',      g: 250, proc: 'washed', notes: ['blood orange', 'rhubarb', 'mandarin peel'], img: 'img/bags/cut/friedhats-kiangoi.webp' },
+  { r: 'friedhats',   n: 'Vista Paraiso',         o: 'Costa Rica', g: 250, notes: ['guava', 'pickled peach', 'cocoa'], img: 'img/bags/cut/friedhats-vista-paraiso.webp' },
+  { r: 'september',   n: 'Getachew Zekele',       o: 'Ethiopia',   g: 250, proc: 'washed', notes: ['tropical fruit', 'honey', 'floral'], img: 'img/bags/shelf/september-getachew.webp' },
+  { r: 'dak',         n: 'Blackberry Dust',       o: 'Ethiopia',   g: 200, notes: ['blueberry yoghurt', 'blackberry', 'wild strawberry'], img: 'img/bags/shelf/dak-blackberry-dust.webp' },
+  { r: 'naughtydog',  n: 'Castanhas do Brazil',   o: 'Brazil',     g: 200, proc: 'natural', notes: ['dark chocolate', 'hazelnut nougat', 'brazil nuts'], img: 'img/bags/cut/naughtydog-castanhas.webp' },
+  { r: 'naughtydog',  n: 'Christmas Coffee', v: 'limited', o: 'Colombia', g: 200, proc: 'honey', notes: ['eggnog', 'vanilla ice cream', 'christmas cookies'], img: 'img/bags/cut/naughtydog-christmas.webp' },
+  { r: 'naughtydog',  n: 'Unicorn Blend #16',     o: 'Blend',      g: 200, proc: 'washed & co-fermented', notes: ['watermelon bubble gum', 'spiced tea', 'milk chocolate'], img: 'img/bags/cut/naughtydog-unicorn-16.webp' },
+  { r: 'naughtydog',  n: 'Pawffice Espresso #2',  o: 'Blend',      g: 200, notes: ['bitter chocolate', 'pecan', 'praline', 'biscuit'], img: 'img/bags/cut/naughtydog-pawffice-espresso.webp' },
+  { r: 'naughtydog',  n: 'Pawffice Filter',       o: 'Blend',      g: 200, proc: 'washed', notes: ['nougat', 'wild berries', 'praline'], img: 'img/bags/cut/naughtydog-pawffice-filter.webp' },
+  { r: 'coffeein',    n: 'Nogales Decaf',         o: 'Colombia',   g: 200, notes: ['berries', 'caramel', 'fresh fruit'], img: 'img/bags/shelf/coffeein-nogales-decaf.webp' },
+  { r: 'doubleshot',  n: 'Don Oscar Decaf',       o: 'Costa Rica', g: 300, proc: 'white honey, EA decaf', notes: ['caramel', 'dried apple'], img: 'img/bags/shelf/doubleshot-don-oscar-decaf.webp' },
+  { r: 'curious',     n: 'Paola Trujillo',  v: 'Sydra', o: 'Colombia', g: 170, proc: 'washed', notes: ['lavender', 'red fruits', 'lime'], img: 'img/bags/shelf/curious-paola-trujillo.webp' },
+  { r: 'rightpaw',    n: 'Ethiopia Washed', v: '74158', o: 'Ethiopia', g: null, proc: 'washed' },
+  { r: 'beanbodega',  n: 'Mystery Pick', v: 'random', o: '', g: null },
 ];
 
 // Google rating of the popup (Antibarist x Frameworks Coffee POP UP on Google Maps). Typed in by hand: update it now and then.
@@ -118,8 +119,8 @@ window.FLAVOUR_MUSIC = [
 window.TICKER ='caution · may cause addiction  ·  5.0 on google maps, 139 reviews  ·  open tue–fri 8–16 · sat 9–17  ·  paul-lincke-ufer  ·  filter coffee, not people  ·  ';
 
 window.DRINKS = [
-  ['Coffee', [['Hot Black', '3.30'], ['Hot White (Milk / Oatmilk)', '3.50'], ['Pourover', '4.50'], ['Super Size Me', '+0.50']]],
-  ['Signature drinks', [['Caffee Mocha', '4.50'], ['Einspänner 2.0', '4.50']]],
+  ['Coffee', [['Hot Black'], ['Hot White (Milk / Oatmilk)'], ['Pourover'], ['Super Size Me']]],
+  ['Signature drinks', [['Caffee Mocha'], ['Einspänner 2.0']]],
 ];
 
 // id = never change it once people say they're going (their "going" is saved under it). New event = new id
@@ -136,6 +137,18 @@ window.VOTE = {
   options: ['a natural from ethiopia', 'something from colombia', 'a decaf worth drinking', 'a funky experimental lot'],
 };
 
+// Impressum + Datenschutz (legal.js). CHECK WITH HOA before going live: name + address are from the Shopify shop settings
+// (is that the address for the Impressum?). '' = line left out
+window.LEGAL = {
+  name: 'Hoa Tran',
+  street: 'Skandinavische Str. 26',
+  city: '10317 Berlin',
+  email: 'antibarist@gmail.com',
+  phone: '',   // optional
+  vat: '',     // USt-IdNr., if there is one
+  updated: 'Dezember 2026',
+};
+
 window.TELEGRAM = 'https://t.me/antibarist';
 window.INSTAGRAM = 'https://instagram.com/antibarist';
 
@@ -145,6 +158,15 @@ window.INSTAGRAM = 'https://instagram.com/antibarist';
 // (double mats). written by tools/frame-gallery.py (the rules are at its top), change by hand if you disagree
 const GALLERY_KINDS = { art: 'bags & art', shelf: 'the shelf', counter: 'the counter', close: 'close up' };
 const GALLERY_SHOOTS = { a: '22 oct', b: '28 oct', c: '18 nov' };
+// the intro on top of the shelves: first these photos flash by fast, ms per photo (250 = 4 a second; keep it at 200 or more,
+// faster gets close to the flashing limit for people with photosensitive epilepsy), for INTRO_FLASH_FOR ms;
+// then it stops on INTRO_HOLD (a photo's f below) and from there fades slowly to the next one every INTRO_SLOW_MS
+const INTRO_FLASH_MS = 250;
+const INTRO_FLASH_FOR = 5000;
+const INTRO_HOLD = 'g036';
+const INTRO_SLOW_MS = 4000;
+const INTRO_SKIP = ['g034']; // photos left out of the intro (they don't crop well to its tall shape); still in the gallery
+
 const GALLERY = [
   { f: 'g001', k: 'shelf', s: 'a', c: '', w: 787, h: 1400, fr: '' },
   { f: 'g004', k: 'art', s: 'a', c: 'sey', w: 787, h: 1400, fr: '' },
@@ -228,7 +250,10 @@ const FRAMES = {
 const GALLERY_FRAMES = ['walnut', 'black', 'oxblood', 'oak', 'darkbrown', 'chipped']; // photos without fr (people's own) take turns through these
 // the shelves under 'all': one wood for all (a key of FRAMES), 'mixed' = each roaster's shelf a different wood (SHELF_WOODS, in turn),
 // or 'glass' for the old tinted acrylic
-const SHELF_WOOD = 'mixed';
+// the landing page: 'flow' = a cover flow of roaster boxes in their coffees' flavour colours (Remon, 5 Dec 2026, after the iPod's
+// Cover Flow), 'shelves' = the wooden shelves with every bag (the settings below are only for those)
+const LANDING = 'flow';
+const SHELF_WOOD = 'walnut'; // one dark wood for all (Remon, Dec 2026: the mix of woods was too much colour)
 const SHELF_WOODS = ['chipped', 'walnut', 'black', 'oak', 'oxblood', 'darkbrown', 'cherry', 'chippedblack'];
 
 // the gallery's wall: the visitor picks one with the round swatches under the intro (remembered in localStorage.galwall).

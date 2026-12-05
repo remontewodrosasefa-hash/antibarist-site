@@ -3,6 +3,6 @@
 // turn on Authentication > Sign In / Providers > "Allow anonymous sign-ins", then paste the two values from
 // Project Settings > API here. The anon key is meant to be public: the database rules in backroom.sql do the protecting.
 window.ROOM_CONFIG = {
-  url: '',  // e.g. 'https://abcdefgh.supabase.co'
+  url: 'https://oslqgxnihrzfrfdjpkhh.supabase.co',
   key: '',  // the "anon public" key
 };

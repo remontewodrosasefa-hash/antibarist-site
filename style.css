@@ -109,7 +109,8 @@ body.hasintro #rating{display:none} /* it's in the video */
 .intro .irate .stars .bg{opacity:.35}
 body.hasintro .intro{margin:0 -20px}
 .intro{position:relative;margin:-16px -20px 40px;height:60vh;height:60svh;overflow:hidden;background:#111;color:#fff}
-.intro video{display:block;width:100%;height:100%;object-fit:cover}
+.intro .iflash{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.intro .iflash.hi{opacity:0} .intro .iflash.hi.on{opacity:1;transition:opacity 1.2s ease} /* the slow fade (flash() in app.js); it snaps back without one */
 /* a black fade at the top of the video so the white menu words read (eased stops, no hard edge) */
 .intro::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--mh) + var(--sat) + 72px);z-index:1;pointer-events:none;
   background:linear-gradient(rgba(0,0,0,.75),rgba(0,0,0,.6) 35%,rgba(0,0,0,.32) 65%,rgba(0,0,0,.1) 88%,transparent)}
@@ -123,7 +124,36 @@ body:not(.ontable):not(.coffees) .stage{top:calc(var(--top) + var(--sat) + 48px)
 /* each roaster = a shelf: name + count + ‹ ›, then the bags (name over each), a tinted acrylic ledge over their lower part */
 .shelf{position:relative;margin:0 0 24px}
 .slist{min-height:100%} /* even one shelf can scroll the video up under the menu (filter picks, toResults()) */
+/* the cover flow (LANDING = 'flow' in data.js, flowWire() in app.js): roaster boxes, the middle one faces you */
+.flow{--cw:min(48vw,200px)}
+.cfsec{margin-bottom:64px}
+.cfsec header{display:flex;align-items:center;gap:8px;height:28px}
+.table.deal .cfsec{animation:deal .5s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i) * 50ms)}
+.cfrow{position:relative;isolation:isolate;display:flex;gap:24px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-left:20px;scrollbar-width:none;margin:0 -20px;padding:24px calc(100vw - 20px - var(--cw)) 8px 20px;-webkit-overflow-scrolling:touch}
+.cfrow::-webkit-scrollbar{display:none}
+.cfi{flex:none;width:var(--cw);height:calc(var(--cw) * 1.04);perspective:900px;scroll-snap-align:start;position:relative}
+.cfbox{position:absolute;inset:0;transform-style:preserve-3d;padding:0;border-radius:0;will-change:transform}
+.cff,.cfs{position:absolute;top:0;bottom:0;backface-visibility:hidden}
+.cff{left:0;right:0;background:var(--bg);color:var(--bink);text-align:left;padding:18px 16px;font:700 clamp(16px,5vw,21px)/1.1 var(--ui);letter-spacing:-.01em}
+/* the flutes: thin light lines, like reeded glass on the label */
+.cff::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--cw) / 9 - 2px),rgba(255,255,255,var(--fl,.16)) calc(var(--cw) / 9 - 2px) calc(var(--cw) / 9));background-position:calc(var(--cw) / 12) 0;pointer-events:none}
+.cff b{position:relative;z-index:1;font:inherit;display:block;overflow-wrap:anywhere}
+/* the roaster's logo (white, r.logo): a wordmark fills the width, a round/tall one the height, top left like the name was */
+.cflogo{position:relative;z-index:1;display:block;width:calc(var(--cw) * .7);height:calc(var(--cw) * .3);object-fit:contain;object-position:left top}
+.cfs{width:calc(var(--cw) * .06);background:var(--side)}
+/* a coffee's box: its real bag photo fills the front; a cut-out stands on the coffee's flavour colours */
+.cff.ph{padding:0}
+.cff.ph::after{display:none}
+.cfcap .cfr{font:inherit;color:inherit;text-transform:inherit;text-decoration:underline;text-underline-offset:2px;padding:6px 2px;margin:-6px 0}
+.cfs.r{left:100%;transform-origin:left;transform:rotateY(90deg)}
+.cfs.l{right:100%;transform-origin:right;transform:rotateY(-90deg)}
+.cfcap{text-align:left;padding:12px 0 0;min-height:52px}
+.cfcap b{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font:600 15px/1.35 var(--ui);color:var(--ink)}
+.cfcap small{display:block;margin-top:4px;font:500 11px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .shead{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:-8px 0 16px}
+.shi{padding:24px 0 8px} /* landing: the line + explainer, above the chips */
+.shi .shead{margin:0 0 8px}
+.sexp{font:400 14px/1.45 var(--ui);color:var(--ink);margin:0;max-width:34ch}
 .shead.on{display:flex;align-items:center;gap:8px;margin:-14px 0 10px;text-transform:none;letter-spacing:0}
 .shead.on b{font:600 13px var(--ui);color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sclr{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--pill);position:relative}
@@ -180,7 +210,7 @@ body.hasintro .fsum{display:none!important} /* with the video, what's picked is 
 /* shelves slide in one after another when you tap 'all' */
 .table.deal .shelf{animation:deal .5s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i) * 50ms)}
 @keyframes deal{from{opacity:0;transform:translateY(24px)}}
-@media (prefers-reduced-motion:reduce){.table.deal .shelf{animation:none}}
+@media (prefers-reduced-motion:reduce){.table.deal .shelf,.table.deal .cfsec{animation:none}}
 .srow .sitem:last-child{margin-right:0}
 /* more bags than fit: the plank runs off the right edge of the screen, so the shelf reads as going on (swipe for more) */
 .table.wood .shelf.more .glass{right:-20px;border-radius:2px 0 0 2px}
@@ -241,9 +271,9 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .viewsw{position:fixed;right:20px;top:calc(var(--top) + var(--sat) - 24px);z-index:6;display:flex;gap:2px;padding:2px;border-radius:16px;background:var(--pill)}
 .viewsw[hidden]{display:none}
 /* shelves: "now playing" pill bottom left (listen / mixtape + why, tap = stop) + your cat bottom right */
-.crow.corners{width:calc(100vw - 40px);justify-content:space-between;position:relative;pointer-events:none}
+.crow.corners{width:calc(100vw - 40px);justify-content:center;position:relative;pointer-events:none}
 .crow.corners>*{pointer-events:auto}
-.snd{height:44px;max-width:calc(100% - 136px);min-width:0;border-radius:22px;padding:0 18px 0 16px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:9px;text-align:left;transition:background .2s,color .2s}
+.snd{height:44px;max-width:100%;min-width:0;border-radius:22px;padding:0 18px 0 16px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:9px;text-align:left;transition:background .2s,color .2s}
 .snd>span{min-width:0;display:flex;flex-direction:column;line-height:1.15}
 .snd b{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .snd small{font:500 10px var(--mono);opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -271,10 +301,10 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .viewsw button{height:28px;padding:0 9px;border-radius:14px;display:flex;align-items:center;gap:5px;font:500 11px var(--ui);color:var(--mute)}
 .viewsw button.on{background:var(--ink);color:var(--paper)}
 .inroom .viewsw,.ingallery .viewsw,.coffees .viewsw{display:none!important}
-/* loading screen: black, Hoa's sticker cat (img/cat.png, used as a mask so it's white) draws itself left to right, then one line about what this is */
-.loader{position:fixed;inset:0;z-index:1000;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:0 32px;text-align:center;transition:opacity .4s}
+/* loading screen: black, Hoa's sticker cat (img/cat.png, used as a mask so it's white) draws itself left to right */
+.loader{position:fixed;inset:0;z-index:1000;background:#111;display:flex;align-items:center;justify-content:center;transition:opacity .35s}
 .loader.out{opacity:0;pointer-events:none}
-.loader .logo{width:min(230px,60vw);aspect-ratio:288/133;background:#fff;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat;animation:draw 1.6s .1s cubic-bezier(.5,0,.3,1) both}
+.loader .logo{width:min(120px,32vw);aspect-ratio:288/133;background:#fff;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat;animation:draw .8s .05s cubic-bezier(.5,0,.3,1) both}
 @keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes fadein{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.loader .logo{animation:none}}
@@ -348,6 +378,9 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .room .cat .tag{top:auto;bottom:calc(100% - 14px);margin:0}
 .room{padding-top:0}
 .room>span{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
+/* dress up lives here now (Dec 2026): top right of the cat strip, across from the count */
+.room .rdress{position:absolute;top:-7px;right:0;z-index:3;height:32px;border-radius:16px;padding:0 14px 0 12px;gap:8px;font-size:12px}
+.room .rdress::before{content:'';position:absolute;inset:-6px 0}
 .chat{display:flex;flex-direction:column;gap:10px;min-height:160px;margin-bottom:12px}
 .msg .who{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
 .compose{display:flex;gap:8px}
@@ -715,3 +748,24 @@ body.inlisten .listen{opacity:1;visibility:visible;transform:none;transition:opa
 .lshint{font-size:12px;opacity:.55;margin-top:2px;display:flex;align-items:center;gap:6px}
 .lshint .eq{transform:scale(.7)}
 @media (prefers-reduced-motion:reduce){.lsbag,.lsbg,.lsdial,.listen{transition:none}}
+
+/* ---------- impressum + datenschutz (legal.js): always light, tabs like the menu (current = black box) ---------- */
+.legal{--bg:#F7F7F5;--ink:#111;--paper:#fff;--mute:#8A8A86;position:fixed;inset:0;z-index:60;display:none;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--ink)}
+body.inlegal .legal{display:block}
+.legal .x{position:fixed;right:14px;top:calc(14px + var(--sat));z-index:2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--paper)}
+.lgin{max-width:640px;margin:0 auto;padding:calc(16px + var(--sat)) 20px calc(48px + var(--sab))}
+.lgtabs{display:flex;gap:8px;margin-right:56px}
+.lgtabs button{font:400 clamp(24px,6.6vw,40px)/1.1 var(--menu);text-transform:uppercase;padding:6px 8px 4px;color:var(--ink)}
+.lgtabs button.on{background:var(--ink);color:var(--paper)}
+.lgbody .lgshort{margin:32px 0 8px;font:500 17px/1.45 var(--ui)}
+.lgshort b{display:block;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:8px}
+.lgshort p{margin:0}
+.lgbody h3{font:500 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:32px 0 8px}
+.lgbody p{font:400 14px/1.6 var(--ui);margin:0}
+.lgbody a{color:inherit}
+.lgdate{font:500 10px var(--mono);color:var(--mute);margin:40px 0 0}
+.legl{font:500 10px var(--mono);color:var(--mute);text-align:center;margin:24px 0 0}
+.legl button,.rpriv button{font:inherit;color:inherit;text-decoration:underline;padding:16px 6px}
+.rnews{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;font-size:13px;line-height:1.4}
+.rnews input{flex:none;width:18px;height:18px;margin:0;accent-color:#111}
+.rpriv{font:500 10px var(--mono);color:var(--mute);margin:4px 0 0}

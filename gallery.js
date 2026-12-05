@@ -104,7 +104,7 @@ function drawGallery() {
     <div class="gwall" role="group" aria-label="wall">wall ${Object.entries(GALLERY_WALLS).map(([id, w]) => `<button data-wall="${id}" aria-label="${esc(w.name)}" title="${esc(w.name)}" aria-pressed="${id === galWallId()}" style="--sw:${w.img ? `url('${w.img}')` : w.bg}"></button>`).join('')}</div>
     <div class="gfil"><div class="origins">${['all', ...kinds].map(k => `<button data-f="${k}" class="${GAL.f === k ? 'on' : ''}">${label(k)}</button>`).join('')}</div></div>
     ${body}
-    <p class="gend">no bags were framed. yet.</p></div>`;
+    <p class="gend">no bags were framed. yet.</p>${legalLine()}</div>`;
   $('gallery').onclick = e => {
     const wb = e.target.closest('[data-wall]');
     if (wb) { localStorage.setItem('galwall', wb.dataset.wall); galWall(wb.dataset.wall); hit('gallery_wall', { wall: wb.dataset.wall }); return; }

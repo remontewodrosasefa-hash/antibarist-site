@@ -9,14 +9,12 @@
 if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>789)location.replace('desktop.html'+location.search+location.hash);
 </script>
 <title>Antibarist</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Anton&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- loading screen: just Hoa's sticker cat drawing itself (the intro video on the shelves says what this is). app.js loader() removes it -->
+<!-- loading screen: just Hoa's sticker cat drawing itself (the intro on the shelves says what this is). app.js loader() removes it -->
 <div class="loader" id="loader" aria-hidden="true"><div class="logo"></div></div>
 
 <!-- menu (words are placeholders for Hoa's handwriting) -->
@@ -24,8 +22,8 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>789)locati
   <nav class="menuline" id="menuline">
     <!-- equal gaps over the full width; too tight = the words get a bit smaller (menuGap() in app.js). Events are a back room tab -->
     <div class="words" id="words">
-      <a href="#" class="w on" data-go="roasters">Roasters</a>
-      <a href="#" class="w" data-go="backroom">Back room</a>
+      <a href="#" class="w on" data-go="roasters">Coffee bar</a>
+      <a href="#" class="w" data-go="backroom">Behind the bar</a>
       <a href="#" class="w" data-go="gallery">Gallery</a>
     </div>
   </nav>
@@ -49,7 +47,7 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>789)locati
 <div class="fsum" id="fsum" hidden></div>
 <div class="viewsw" id="viewsw" role="group" aria-label="how to show the roasters" hidden>
   <button data-v="shelves" aria-label="shelves"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><rect x="1" y="1" width="3.5" height="5" fill="currentColor"/><rect x="6.25" y="1" width="3.5" height="5" fill="currentColor"/><rect x="11.5" y="1" width="3.5" height="5" fill="currentColor"/><path d="M0 7.5h16" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="3.5" height="4" fill="currentColor" opacity=".5"/><rect x="6.25" y="9" width="3.5" height="4" fill="currentColor" opacity=".5"/><rect x="11.5" y="9" width="3.5" height="4" fill="currentColor" opacity=".5"/></svg>shelves</button>
-  <button data-v="listen" aria-label="coffee + music"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="7" r="2" fill="currentColor"/><circle cx="7" cy="3.2" r="1" fill="currentColor"/></svg>coffee + music</button>
+  <button data-v="listen" aria-label="coffee radio"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="7" r="2" fill="currentColor"/><circle cx="7" cy="3.2" r="1" fill="currentColor"/></svg>coffee + music</button>
 </div>
 <div class="street" id="street"></div>
 <!-- up to 3 other people who have the page open, peeking up from behind the ticker (room.js) -->
@@ -63,7 +61,8 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>789)locati
 <!-- the gallery: every bag photo on one page (gallery.js) -->
 <section class="page" id="gallery" aria-label="gallery"></section>
 <!-- coffee + music: one coffee at a time, turn the dial (listen.js) -->
-<section class="listen" id="listen" role="dialog" aria-modal="true" aria-label="coffee and music" aria-hidden="true"></section>
+<section class="legal" id="legal" role="dialog" aria-modal="true" aria-label="impressum and datenschutz" aria-hidden="true"></section>
+<section class="listen" id="listen" role="dialog" aria-modal="true" aria-label="coffee radio" aria-hidden="true"></section>
 
 <!-- one coffee, full screen. colour comes from its flavour notes -->
 <div class="coffee" id="coffee" role="dialog" aria-modal="true" aria-label="coffee"></div>
@@ -82,5 +81,6 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>789)locati
 <script src="community.js"></script>
 <script src="gallery.js"></script>
 <script src="listen.js"></script>
+<script src="legal.js"></script>
 </body>
 </html>

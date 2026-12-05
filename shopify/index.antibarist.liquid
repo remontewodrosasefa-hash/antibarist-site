@@ -1,0 +1,47 @@
+{% layout none %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>Antibarist · filter coffee, not people</title>
+<meta name="description" content="Hoa's coffee popup inside Frameworks Berlin. See what's on the shelf right now, reserve a bag, pick it up at the counter.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Antibarist">
+<meta property="og:title" content="Antibarist · filter coffee, not people">
+<meta property="og:description" content="Hoa's coffee popup inside Frameworks Berlin. See what's on the shelf right now.">
+<meta property="og:url" content="{{ shop.url }}">
+<meta property="og:image" content="https://remontewodrosasefa-hash.github.io/antibarist-site/img/og/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{ shop.url }}">
+<link rel="icon" href="https://remontewodrosasefa-hash.github.io/antibarist-site/img/cat.png">
+<style>html,body{margin:0;height:100%;background:#000}</style>
+</head>
+<body>
+<script>
+/* Antibarist on Shopify. The site itself stays on GitHub Pages (push to main = live here too):
+   this page fetches it, points its files at GitHub (<base>) and shows it on the shop's own address,
+   so the reserve form can send emails to Shopify > Customers (SHOP_FORM, see reserve() in app.js). */
+(function () {
+  var SITE = 'https://remontewodrosasefa-hash.github.io/antibarist-site/';
+  var wide = window.top === window.self && Math.min(screen.width, innerWidth) > 789;
+  var head = '<base href="' + SITE + '"><script>' +
+    'window.SHOP_FORM = location.origin + "/contact";' +
+    // with <base>, "#gallery" would point at GitHub: keep history on this address
+    '["pushState","replaceState"].forEach(function(k){var f=history[k];history[k]=function(s,t,u){' +
+    'if(typeof u==="string"&&!/^[a-z]+:/i.test(u))u=new URL(u,location.href).href;return f.call(history,s,t,u)}});' +
+    '<\/script>';
+  fetch(SITE + (wide ? 'desktop.html' : 'index.html'), { cache: 'no-cache' })
+    .then(function (r) { return r.text(); })
+    .then(function (html) {
+      if (wide) html = html.replace(/'index\.html'/g, JSON.stringify(location.pathname)); // the phone frame shows this same address
+      html = html.replace(/<head>/i, '<head>' + head);
+      document.open(); document.write(html); document.close();
+    })
+    .catch(function () { location.replace(SITE + location.search + location.hash); });
+})();
+</script>
+</body>
+</html>
