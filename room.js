@@ -77,7 +77,7 @@ function localRoom() {
 
 // ---------- live backend: Supabase (tables, rules and the photo bucket are in supabase/backroom.sql) ----------
 function liveRoom() {
-  let sb, ch, id, meta = null;
+  let sb, ch, id, meta = null, joined = false;
   const lib = () => new Promise((ok, no) => {
     if (window.supabase) return ok();
     const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = no; document.head.append(s);
@@ -96,7 +96,7 @@ function liveRoom() {
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dms', filter: `to_id=eq.${id}` }, p => emit({ t: 'dm', row: p.new }))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'marks' }, p => emit(p.eventType === 'DELETE' ? { t: 'unmark', id: p.old.id } : { t: 'mark', row: p.new, live: true }))
         .on('broadcast', { event: 'boop' }, ({ payload }) => emit({ t: 'boop', ...payload })) // boops + beans: not saved anywhere
-        .subscribe(s => { if (s === 'SUBSCRIBED' && meta) ch.track(meta); });
+        .subscribe(s => { if (s !== 'SUBSCRIBED') return; if (meta) ch.track(meta); if (joined) emit({ t: 'resync' }); joined = true; }); // back after a drop: fetch what was missed
       return id;
     },
     async load() {
@@ -151,6 +151,7 @@ function roomEvent(e) {
   if (e.t === 'mark') { putMark(e.row); if (e.live) heardMark(e.row); }
   else if (e.t === 'marks') { const old = new Set(BR.marks.map(m => m.id)); BR.marks = e.list.filter(okMark); BR.marks.forEach(m => old.has(m.id) || heardMark(m)); }
   else if (e.t === 'unmark') BR.marks = BR.marks.filter(m => m.id !== e.id);
+  else if (e.t === 'resync') return roomResync();
   else if (e.t === 'post') addPost(e.row);
   else if (e.t === 'posts') BR.posts = e.list.filter(okPost);
   else if (e.t === 'del') BR.posts = BR.posts.filter(p => p.id !== e.id);
@@ -162,6 +163,17 @@ function roomEvent(e) {
   }
   roomRefresh();
 }
+// the live connection drops when a phone locks or a tab sits in the background; it comes back by itself, but what was sent
+// in between never arrives. So: fetch it all again when the page is back in view, after a reconnect, and every 20 s
+// while the back room is open (Remon, Dec 2026: messages only showed after a refresh)
+async function roomResync() {
+  if (!roomApi || BR.state !== 'ok' || roomResync.busy) return; roomResync.busy = true;
+  try { const d = await roomApi.load(); BR.posts = []; d.posts.forEach(addPost); BR.dms = d.dms; BR.marks = (d.marks || []).filter(okMark); roomRefresh(); }
+  catch (err) { console.warn('back room resync:', err); }
+  roomResync.busy = false;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) roomResync(); });
+setInterval(() => { if (!document.hidden && roomOn()) roomResync(); }, 20000);
 async function roomStart() {
   BR.state = 'wait'; roomApi = ROOM_LIVE ? liveRoom() : localRoom();
   try {

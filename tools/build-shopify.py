@@ -123,7 +123,9 @@ DESK_JS = '''<script>
     history.replaceState(null, '', clean);
     var q = new URLSearchParams(p); if (site) q.set('view', site);
     fetch(location.pathname + (String(q) ? '?' + q : ''), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
-      var d = document.getElementById('phone').contentDocument; d.open(); d.write(html); d.close();
+      var f = document.getElementById('phone'), d = f.contentDocument; d.open();
+      f.contentWindow.history.replaceState(null, '', location.href); // keep #backroom etc. (document.open drops it)
+      d.write(html); d.close();
     });
   }
 </script>'''
