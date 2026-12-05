@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="only light"> <!-- no automatic dark mode from the phone/browser: dark only when picked in the cat sheet -->
 <script>
 /* wider than 789px (tablets, desktop): open desktop.html, which shows this page inside a phone-sized frame. screen.width, not innerWidth: phones report 980px until the viewport tag applies */
 if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>789)location.replace('desktop.html'+location.search+location.hash);
+// iPhones ignore user-scalable=no for pinching: stop the pinch itself
+document.addEventListener('gesturestart',function(e){e.preventDefault()});
 </script>
 <title>Antibarist</title>
 <link rel="stylesheet" href="fonts/fonts.css">

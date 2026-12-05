@@ -769,3 +769,8 @@ body.inlegal .legal{display:block}
 .rnews{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;font-size:13px;line-height:1.4}
 .rnews input{flex:none;width:18px;height:18px;margin:0;accent-color:#111}
 .rpriv{font:500 10px var(--mono);color:var(--mute);margin:4px 0 0}
+
+/* no zooming (Remon, Dec 2026): no pinch or double-tap zoom (viewport tag + touch-action), and iPhones zoom into any
+   text field under 16px when you tap it, so there fields are 16px (iOS only, elsewhere they stay 14px) */
+html{touch-action:pan-x pan-y}
+@supports (-webkit-touch-callout:none){input,textarea,select{font-size:16px!important}}
