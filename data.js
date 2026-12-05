@@ -164,8 +164,8 @@ const GALLERY_SHOOTS = { a: '22 oct', b: '28 oct', c: '18 nov' };
 // then it stops on INTRO_HOLD (a photo's f below) and from there fades slowly to the next one every INTRO_SLOW_MS
 const INTRO_FLASH_MS = 250;
 const INTRO_FLASH_FOR = 5000;
-const INTRO_HOLD = 'g036';
-const INTRO_ONLY = true; // just INTRO_HOLD, still: no flashing, no fades (Remon, 5 Dec 2026). false = the flashing intro above
+const INTRO_HOLD = ''; // '' = no photo is held: Hoa at the counter (g036) just flashes by with the rest (Remon, 5 Dec 2026)
+const INTRO_ONLY = false; // true = only INTRO_HOLD, still
 const INTRO_SLOW_MS = 4000;
 const INTRO_SKIP = ['g034']; // photos left out of the intro (they don't crop well to its tall shape); still in the gallery
 
