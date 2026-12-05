@@ -7,9 +7,9 @@
 //   true  = only people who opened the site once with ?test=<name> in the link, e.g.
 //           https://remontewodrosasefa-hash.github.io/antibarist-site/?test=lena
 //           It's remembered in that browser. ?test=off turns it off again. Their name is attached to their sessions.
-//   false = every visitor. In Germany that needs a cookie banner + consent first, so keep it true for now.
+//   false = every visitor who says ok in the banner (track.js asks once). Testers' links still count as a yes.
 window.TRACK_CONFIG = {
   clarity: 'zmsregrj4a',
   ga4: 'G-56F3F1D6Q8',
-  onlyTesters: true,
+  onlyTesters: false, // everyone, after a yes in the banner (Remon, Dec 2026)
 };

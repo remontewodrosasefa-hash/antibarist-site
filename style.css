@@ -762,6 +762,7 @@ body.inlegal .legal{display:block}
 .lgbody h3{font:500 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:32px 0 8px}
 .lgbody p{font:400 14px/1.6 var(--ui);margin:0}
 .lgbody a{color:inherit}
+.lgbody .lglink{font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;padding:0;background:none}
 .lgdate{font:500 10px var(--mono);color:var(--mute);margin:40px 0 0}
 .legl{font:500 10px var(--mono);color:var(--mute);text-align:center;margin:24px 0 0}
 .legl button,.rpriv button{font:inherit;color:inherit;text-decoration:underline;padding:16px 6px}
@@ -773,3 +774,11 @@ body.inlegal .legal{display:block}
    text field under 16px when you tap it, so there fields are 16px (iOS only, elsewhere they stay 14px) */
 html{touch-action:pan-x pan-y}
 @supports (-webkit-touch-callout:none){input,textarea,select{font-size:16px!important}}
+
+/* the statistics question (track.js ask()): a small white card above the ticker, "no thanks" as easy as "ok" (Remon, Dec 2026) */
+.consent{position:fixed;left:12px;right:12px;bottom:calc(var(--tk,26px) + 12px + env(safe-area-inset-bottom));z-index:70;max-width:420px;margin:0 auto;background:#fff;color:#111;border-radius:20px;padding:16px;box-shadow:0 8px 32px rgba(0,0,0,.18);font:400 13px/1.45 var(--ui)}
+.consent p{margin:0 0 12px}
+.consent p button{font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;padding:0;background:none}
+.consent div{display:flex;gap:8px}
+.consent div button{flex:1;height:44px;border-radius:22px;font:600 14px var(--ui);background:#EDEDEA;color:#111}
+.consent div .cok{background:#111;color:#fff}

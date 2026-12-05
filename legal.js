@@ -25,7 +25,7 @@ function lgImpressum(L) {
 function lgDatenschutz(L) {
   const who = `${L.name}, ${L.street}, ${L.city}, <a href="mailto:${L.email}">${L.email}</a>`;
   return `<div class="lgshort"><b>the short version</b>
-    <p>we don't sell anything here and there are no ads. no analytics, unless you're one of our testers and opened a test link. your cat, its colours and your settings stay in your browser. what you post in the back room is stored with supabase so others can see it. if you reserve a bag, hoa gets your email to tell you when it's ready, and you only get news if you tick the box. write to <a href="mailto:${L.email}">${L.email}</a> and we delete anything about you.</p></div>
+    <p>we don't sell anything here and there are no ads. no analytics unless you say ok when the site asks. your cat, its colours and your settings stay in your browser. what you post in the back room is stored with supabase so others can see it. if you reserve a bag, hoa gets your email to tell you when it's ready, and you only get news if you tick the box. write to <a href="mailto:${L.email}">${L.email}</a> and we delete anything about you.</p></div>
 
     <h3>1. Verantwortlich</h3>
     <p>${who}</p>
@@ -48,8 +48,8 @@ function lgDatenschutz(L) {
     <h3>7. Musik</h3>
     <p>Musik läuft nur, wenn du auf Play tippst. Dann lädt dein Browser den Stream direkt von NTS Radio (NTS Radio Ltd., Großbritannien), das deine IP-Adresse sieht (Art. 6 Abs. 1 lit. b DSGVO). Für Großbritannien gilt ein Angemessenheitsbeschluss der EU.</p>
 
-    <h3>8. Testgruppe</h3>
-    <p>Nur wer die Seite einmal über einen besonderen Test-Link öffnet, wird gemessen. Dann nutzen wir Microsoft Clarity (Microsoft Ireland Operations Ltd.) und Google Analytics 4 (Google Ireland Ltd.), um zu sehen, wie die Seite benutzt wird (Klicks, Scrollen, Aufnahmen der Sitzung), mit dem Namen aus dem Link. Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG), die du mit dem Link gibst und jederzeit beendest, indem du die Seite einmal mit ?test=off öffnest. Daten können dabei in die USA übermittelt werden (EU-US Data Privacy Framework).</p>
+    <h3>8. Statistik</h3>
+    <p>Nur wenn du im Hinweis unten auf der Seite auf "ok" tippst (oder die Seite über einen Test-Link für unsere Testgruppe öffnest), nutzen wir Google Analytics 4 (Google Ireland Ltd.) und Microsoft Clarity (Microsoft Ireland Operations Ltd.), um zu sehen, wie die Seite benutzt wird: aufgerufene Seiten, Klicks, Scrollen und Aufnahmen der Sitzung, ohne Werbung und mit gekürzter IP-Adresse. Dafür werden Cookies und ähnliche Kennungen in deinem Browser gespeichert. Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Bei "no thanks" wird nichts geladen. Daten können dabei in die USA übermittelt werden (EU-US Data Privacy Framework). Du kannst deine Wahl jederzeit ändern: <button class="lglink" onclick="abConsent()">Einstellung ändern</button>.</p>
 
     <h3>9. Links</h3>
     <p>Links zu Google Maps, Instagram, Telegram, Frameworks und den Röstereien öffnen deren Seiten. Erst dann gelten deren Datenschutzregeln, vorher wird nichts an sie gesendet.</p>
