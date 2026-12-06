@@ -1562,7 +1562,7 @@ build(); addEventListener("DOMContentLoaded", openFromHash); // after room.js et
 // stays until the page has loaded and LOADER_MS has passed since the tap on the link, at most LOADER_MAX; a tap skips it.
 // INTRO_PHOTOS = 'loader' (data.js): the gallery photos flash full screen behind the cat (one every INTRO_FLASH_MS, only
 // loaded ones, flash() loads them), so it stays a bit longer to show about 8. Reduced motion = one still photo
-const LOADER_MS = INTRO_PHOTOS === 'loader' ? 3800 : 1000, LOADER_MAX = Math.max(4000, LOADER_MS + 1200); // 3.8 s at least (Remon, 6 Dec 2026)
+const LOADER_MS = INTRO_PHOTOS === 'loader' ? 2200 : 1000, LOADER_MAX = Math.max(4000, LOADER_MS + 1200); // 2.2 s + the 0.9 s curtain = 3.1 s (Remon, 6 Dec 2026: 3.8 too long)
 (function loader() {
   const el = $('loader'); if (!el) return catArrive();
   let ready = false, shown = false, gone = false, tick;
