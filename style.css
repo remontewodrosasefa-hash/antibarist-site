@@ -118,6 +118,12 @@ body.hasintro .intro{margin:0 -20px}
 .intro figcaption{position:absolute;left:0;right:0;bottom:0;padding:72px 20px 20px;z-index:1;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .intro small{display:block;font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#fff;margin-bottom:8px}
 .intro figcaption>b{display:block;font:400 min(48px,12vw)/.95 var(--menu);text-transform:uppercase;color:#fff;text-wrap:balance}
+/* text only (INTRO_PHOTOS = 'loader', the photos flash on the loading screen): just the line + rating on black, no fades.
+   As tall as the text (no photo to show), the line as wide as the screen in two lines, so the first shelf shows sooner */
+.intro.txt{height:auto;padding-top:calc(var(--mh) + var(--sat) + 40px)}
+.intro.txt::before{display:none}
+.intro.txt figcaption{position:static;padding:0 20px 20px;background:none}
+.intro.txt figcaption>b{font-size:min(76px,16vw)}
 body.ontable .table{display:block}
 body.ontable .stage,body.ontable .selhead{display:none}
 /* swipe view on the roasters page: the cards start below the rating + switch line, with room for "on the shelves" above them */
@@ -306,12 +312,18 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .viewsw button.on{background:var(--ink);color:var(--paper)}
 .inroom .viewsw,.ingallery .viewsw,.coffees .viewsw{display:none!important}
 /* loading screen: black, Hoa's sticker cat (img/cat.png, used as a mask so it's white) draws itself left to right */
-.loader{position:fixed;inset:0;z-index:1000;background:#111;display:flex;align-items:center;justify-content:center;transition:opacity .35s}
-.loader.out{opacity:0;pointer-events:none}
-.loader .logo{width:min(120px,32vw);aspect-ratio:288/133;background:#fff;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat;animation:draw .8s .05s cubic-bezier(.5,0,.3,1) both}
+/* out: it lifts like a curtain (transform only, so it stays smooth on phones); the photo fades to black and the cat fades on the way */
+.loader{position:fixed;inset:0;z-index:1000;background:#111;display:flex;align-items:center;justify-content:center;transition:transform .65s cubic-bezier(.65,0,.35,1)}
+.loader.out{transform:translateY(-100%);pointer-events:none}
+.loader.out .lflash.on{opacity:0;transition:opacity .3s}
+.loader.out .logo{opacity:0;transition:opacity .25s}
+.loader .logo{position:relative;width:min(120px,32vw);aspect-ratio:288/133;background:#fff;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat;animation:draw .8s .05s cubic-bezier(.5,0,.3,1) both}
+/* INTRO_PHOTOS = 'loader': the gallery photos flash full screen behind the cat (loader() in app.js), dimmed so the white cat reads */
+.loader .lflash{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.loader .lflash.on{opacity:.6} /* the one showing; the other is decoding the next photo */
 @keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes fadein{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.loader .logo{animation:none}}
+@media (prefers-reduced-motion:reduce){.loader .logo{animation:none}.loader{transition:opacity .35s}.loader.out{transform:none;opacity:0}}
 /* the line above the music button: says the music matches the coffee. Two lines tall, so the buttons don't jump when it changes */
 .hint{height:2.9em;max-width:270px;display:flex;align-items:flex-end;justify-content:center;text-align:center;font:500 11px/1.45 var(--mono);color:var(--mute);margin:18px 0 8px} /* top margin: room for your cat's name tag */
 /* roasters view: "customize your cat" sits under the radio, out of the way of the music controls. A small pill with a cat face, so people find it */

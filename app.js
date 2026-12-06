@@ -126,8 +126,9 @@ function drawTable() {
   // the intro on top: the gallery photos flashing by (flash(), for people who find us on Google and don't know Hoa yet; was a video of him).
   // Only with no filter on (then you're looking for a coffee). It scrolls away with the shelves
   // Always there, also with a filter on (Remon, Dec 2026: it used to vanish, which looked broken); a pick glides the page down to the results instead
-  const prevTop = el.scrollTop;
-  const intro = `<figure class="intro"><img class="iflash" src="img/gallery/${flash()}.webp" alt="" aria-hidden="true"><img class="iflash hi" alt="" aria-hidden="true">
+  // INTRO_PHOTOS = 'loader' (data.js): no photos here, they flash on the loading screen; the intro is just the line on black
+  const prevTop = el.scrollTop, pics = INTRO_PHOTOS !== 'loader';
+  const intro = `<figure class="intro${pics ? '' : ' txt'}">${pics ? `<img class="iflash" src="img/gallery/${flash()}.webp" alt="" aria-hidden="true"><img class="iflash hi" alt="" aria-hidden="true">` : ''}
     <figcaption><b>filter coffee, not people</b><a class="rating irate" href="${$('rating').href}" target="_blank" rel="noopener" aria-label="${RATING_LABEL()}">${ratingHTML()}</a></figcaption></figure>`;
   document.body.classList.toggle('hasintro', !!intro);
   const shelves = list.map((r, i) => {
@@ -259,15 +260,18 @@ function flash() {
   if (INTRO_ONLY && GALLERY.some(g => g.f === INTRO_HOLD)) return INTRO_HOLD; // just Hoa at the counter (Remon, 5 Dec 2026)
   const F = flash;
   if (!F.list) {
-    const hold = GALLERY.some(g => g.f === INTRO_HOLD) ? INTRO_HOLD : null;
+    // on the loading screen (INTRO_PHOTOS = 'loader', loader()): only loaded photos show there, at most 12 load, none once it's gone
+    const onLoader = INTRO_PHOTOS === 'loader', hold = !onLoader && GALLERY.some(g => g.f === INTRO_HOLD) ? INTRO_HOLD : null;
     F.list = GALLERY.map(g => g.f).filter(f => f !== hold && !INTRO_SKIP.includes(f)).sort(() => Math.random() - .5);
-    F.ready = [F.list[0]]; F.i = 0; F.cur = F.list[0]; F.ran = 0; F.slow = false;
-    const queue = F.list.slice(1); if (hold) queue.unshift(hold);
+    F.ready = onLoader ? [] : [F.list[0]]; F.i = 0; F.cur = F.list[0]; F.ran = 0; F.slow = false;
+    const queue = F.list.slice(onLoader ? 0 : 1); if (hold) queue.unshift(hold);
     let got = 0;
-    const next = () => { if (document.readyState !== 'complete' && got >= 8) { addEventListener('load', next, { once: true }); return; } // the first 8 right away, the rest once the page has loaded, so they don't hold up the loader
+    const next = () => { if (onLoader && (!$('loader') || got >= 12)) return; // the loader shows about 8 (2 s), so no more than 12 there
+      if (document.readyState !== 'complete' && got >= 8) { addEventListener('load', next, { once: true }); return; } // the first 8 right away, the rest once the page has loaded, so they don't hold up the loader
       const f = queue.shift(); if (!f) return; got++; const im = new Image();
       im.onload = () => { if (f !== hold) F.ready.push(f); next(); }; im.onerror = next; im.src = `img/gallery/${f}.webp`; };
     next(); next();
+    if (onLoader) return F.cur;
     const src = f => `img/gallery/${f}.webp`;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { F.cur = hold || F.cur; return F.cur; }
     // a slow change: the top photo fades in over the bottom one, then the bottom one takes its place
@@ -1564,12 +1568,27 @@ let rw = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth 
 build(); addEventListener("DOMContentLoaded", openFromHash); // after room.js etc. have loaded (the coffee page uses them)
 
 // ---------- loading screen (#loader in index.html): Hoa's sticker cat draws itself while the page loads ----------
-// stays until the page has loaded and the cat is drawn (LOADER_MS), at most 4 s; a tap skips it
-const LOADER_MS = 1000;
+// stays until the page has loaded and the cat is drawn (LOADER_MS), at most 4 s; a tap skips it.
+// INTRO_PHOTOS = 'loader' (data.js): the gallery photos flash full screen behind the cat (one every INTRO_FLASH_MS, only
+// loaded ones, flash() loads them), so it stays a bit longer to show about 8. Reduced motion = one still photo
+const LOADER_MS = INTRO_PHOTOS === 'loader' ? 2000 : 1000;
 (function loader() {
   const el = $('loader'); if (!el) return catArrive();
-  let ready = false, shown = false, gone = false;
-  const go = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 350); catArrive(); };
+  let ready = false, shown = false, gone = false, tick;
+  if (INTRO_PHOTOS === 'loader') {
+    // two <img>s: the next photo is decoded in the back one, then they swap, so a change never shows a blank frame
+    flash(); const F = flash, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mk = () => { const im = document.createElement('img'); im.className = 'lflash'; im.alt = ''; el.prepend(im); return im; };
+    let front = mk(), back = mk(), busy = false;
+    const step = () => { if (busy || gone || !F.ready.length) return; if (calm && front.src) return clearInterval(tick);
+      const src = `img/gallery/${F.ready[F.i++ % F.ready.length]}.webp`; if (front.src.endsWith(src)) return;
+      busy = true; back.src = src;
+      back.decode().catch(() => {}).then(() => { busy = false; if (gone) return; back.classList.add('on'); front.classList.remove('on'); [front, back] = [back, front]; }); };
+    tick = setInterval(step, calm ? 100 : INTRO_FLASH_MS);
+  }
+  // out: the black screen lifts like a curtain (style.css), the photo fading to black on the way so its edge slides
+  // over the black intro unseen and the headline shows from under it
+  const go = () => { if (gone) return; gone = true; clearInterval(tick); el.classList.add('out'); setTimeout(() => el.remove(), 700); catArrive(); };
   const check = () => ready && shown && go();
   addEventListener('load', () => { ready = true; check(); });
   if (document.readyState === 'complete') ready = true;

@@ -180,10 +180,13 @@ window.INSTAGRAM = 'https://instagram.com/antibarist';
 // (double mats). written by tools/frame-gallery.py (the rules are at its top), change by hand if you disagree
 const GALLERY_KINDS = { art: 'bags & art', shelf: 'the shelf', counter: 'the counter', close: 'close up' };
 const GALLERY_SHOOTS = { a: '22 oct', b: '28 oct', c: '18 nov' };
-// the intro on top of the shelves: first these photos flash by fast, ms per photo (250 = 4 a second; keep it at 200 or more,
+// where the gallery photos flash: 'loader' = full screen behind Hoa's sticker cat while the page loads, and the intro on top
+// of the shelves is just "filter coffee, not people" + the rating on black (Remon, 6 Dec 2026); 'intro' = on the intro (the old way)
+const INTRO_PHOTOS = 'loader';
+// the photos flashing (on the loading screen, or on the intro on top of the shelves): ms per photo (250 = 4 a second; keep it at 200 or more,
 // faster gets close to the flashing limit for people with photosensitive epilepsy), for INTRO_FLASH_FOR ms;
 // then it stops on INTRO_HOLD (a photo's f below) and from there fades slowly to the next one every INTRO_SLOW_MS
-const INTRO_FLASH_MS = 250;
+const INTRO_FLASH_MS = 200; // 5 a second, as fast as it may go (Remon, 6 Dec 2026: faster on the loading screen)
 const INTRO_FLASH_FOR = 5000;
 const INTRO_HOLD = ''; // '' = no photo is held: Hoa at the counter (g036) just flashes by with the rest (Remon, 5 Dec 2026)
 const INTRO_ONLY = false; // true = only INTRO_HOLD, still
