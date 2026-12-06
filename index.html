@@ -11,6 +11,9 @@ if(window.top===window.self&&Math.min(screen.width,window.innerWidth)>789)locati
 document.addEventListener('gesturestart',function(e){e.preventDefault()});
 </script>
 <title>Antibarist</title>
+<!-- Anton first: the menu + headline are on screen from the first frame (over the loader), so they wait for it (font-display: block)
+     instead of showing a stand-in font and changing size when it arrives (Remon, 6 Dec 2026) -->
+<link rel="preload" href="fonts/anton-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -23,7 +26,7 @@ document.addEventListener('gesturestart',function(e){e.preventDefault()});
 <header class="top">
   <nav class="menuline" id="menuline">
     <!-- equal gaps over the full width; too tight = the words get a bit smaller (menuGap() in app.js). Events are a back room tab -->
-    <div class="words" id="words">
+    <div class="words fontwait" id="words">
       <a href="#" class="w on" data-go="roasters">Coffee bar</a>
       <a href="#" class="w" data-go="backroom">Behind the bar</a>
       <a href="#" class="w" data-go="gallery">Gallery</a>

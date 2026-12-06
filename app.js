@@ -843,6 +843,10 @@ function menuCounts() {
   if (changed) { menuGap(); }
 }
 addEventListener('resize', menuGap); document.fonts && document.fonts.ready.then(menuGap); menuCounts(); menuGap();
+// the words stay hidden (.fontwait) until Anton has loaded and they're fitted to it, so they never show at a size made for the
+// stand-in font (Remon, 6 Dec 2026: the menu changed size while loading). At most 3 s
+{ const show = () => { menuGap(); $('words').classList.remove('fontwait'); };
+  (document.fonts ? document.fonts.load('400 1em Anton') : Promise.resolve()).catch(() => {}).then(show); setTimeout(show, 3000); }
 // close sheet resets the menu highlight (to Back room if that page is open under it)
 new MutationObserver(() => { if (!$('sheet').classList.contains('on')) document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === (roomOn() ? 'backroom' : galOn() ? 'gallery' : 'roasters'))); }).observe($('sheet'), { attributes: true });
 
@@ -1605,6 +1609,6 @@ const LOADER_MS = INTRO_PHOTOS === 'loader' ? 2000 : 1000;
   addEventListener('load', () => { ready = true; check(); });
   if (document.readyState === 'complete') ready = true;
   setTimeout(() => { shown = true; check(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 400 : LOADER_MS);
-  setTimeout(go, 4000);
+  setTimeout(go, Math.max(0, 4000 - performance.now())); // at most 4 s from the tap on the link, not from when this script runs (slow phones)
   el.addEventListener('pointerdown', go);
 })();
