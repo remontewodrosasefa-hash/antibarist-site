@@ -1578,7 +1578,15 @@ const LOADER_MS = INTRO_PHOTOS === 'loader' ? 2000 : 1000;
   if (INTRO_PHOTOS === 'loader') {
     // two <img>s: the next photo is decoded in the back one, then they swap, so a change never shows a blank frame
     flash(); const F = flash, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const mk = () => { const im = document.createElement('img'); im.className = 'lflash'; im.alt = ''; el.prepend(im); return im; };
+    // the black + photos + cat are a curtain (.lcur) inside the loader, so it can lift on its own while the headline stays put
+    const cur = document.createElement('div'); cur.className = 'lcur'; cur.append(...el.childNodes); el.append(cur); el.classList.add('cur');
+    // the headline is there from the start too (Remon, 6 Dec 2026: it appearing felt unnatural): a copy of the intro's line + rating
+    // over the photos, exactly where the real one is, so when the curtain is gone nothing moves or appears
+    const v = document.body.classList.contains('hasintro') && $('table').querySelector('.intro.txt');
+    if (v) { const h = v.cloneNode(true); h.classList.add('lhead'); el.append(h);
+      const put = () => { const r = v.getBoundingClientRect(); Object.assign(h.style, { margin: '0', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' }); };
+      put(); document.fonts.ready.then(put); addEventListener('resize', put); loader.put = put; }
+    const mk = () => { const im = document.createElement('img'); im.className = 'lflash'; im.alt = ''; cur.prepend(im); return im; };
     let front = mk(), back = mk(), busy = false;
     const step = () => { if (busy || gone || !F.ready.length) return; if (calm && front.src) return clearInterval(tick);
       const src = `img/gallery/${F.ready[F.i++ % F.ready.length]}.webp`; if (front.src.endsWith(src)) return;
@@ -1587,9 +1595,9 @@ const LOADER_MS = INTRO_PHOTOS === 'loader' ? 2000 : 1000;
     tick = setInterval(step, calm ? 100 : INTRO_FLASH_MS);
   }
   // out: the black screen lifts like a curtain (style.css), the photo fading to black on the way. It only goes up as far as
-  // the black intro's bottom edge (Remon, 6 Dec 2026: less travel), then fades into it so the headline shows. No intro on
-  // screen (another page) = all the way up
-  const go = () => { if (gone) return; gone = true; clearInterval(tick);
+  // the black intro's bottom edge (Remon, 6 Dec 2026: less travel), then the loader fades into it (black on black, the headline
+  // copy over the real one: nothing shows). No intro on screen (another page) = all the way up
+  const go = () => { if (gone) return; gone = true; clearInterval(tick); if (loader.put) loader.put();
     const v = document.body.classList.contains('hasintro') && $('table').querySelector('.intro'), bot = v ? v.getBoundingClientRect().bottom : 0;
     el.style.setProperty('--lift', (bot > 40 && bot < innerHeight ? innerHeight - bot : innerHeight) + 'px');
     el.classList.add('out'); setTimeout(() => el.remove(), 900); catArrive(); };

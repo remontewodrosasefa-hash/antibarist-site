@@ -316,6 +316,12 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
    then fades into it; the photo fades to black and the cat fades on the way */
 .loader{position:fixed;inset:0;z-index:1000;background:#111;display:flex;align-items:center;justify-content:center;transition:transform .55s cubic-bezier(.65,0,.35,1),opacity .3s .55s}
 .loader.out{transform:translateY(calc(var(--lift,100vh) * -1));opacity:0;pointer-events:none}
+/* with photos (INTRO_PHOTOS = 'loader', loader()): only the curtain inside (black, photos, cat) lifts; the headline copy stays put */
+.loader.cur{background:none}
+.loader .lcur{position:absolute;inset:0;background:#111;display:flex;align-items:center;justify-content:center;transition:transform .55s cubic-bezier(.65,0,.35,1)}
+.loader.cur.out{transform:none}
+.loader.cur.out .lcur{transform:translateY(calc(var(--lift,100vh) * -1))}
+.loader .lhead{position:absolute;margin:0;background:none;z-index:2;pointer-events:none}
 .loader.out .lflash.on{opacity:0;transition:opacity .3s}
 .loader.out .logo{opacity:0;transition:opacity .25s}
 .loader .logo{position:relative;width:min(120px,32vw);aspect-ratio:288/133;background:#fff;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat;animation:draw .8s .05s cubic-bezier(.5,0,.3,1) both}
@@ -328,11 +334,11 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 body:has(#loader) .top{z-index:1001;background:none;transition:none}
 body:has(#loader) .menuline{--ink:#fff;--paper:#111;color:#fff;transition:none}
 body:has(#loader) .top>:not(.menuline){visibility:hidden}
-.loader::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--mh) + var(--sat) + 72px);pointer-events:none;
+.loader::after{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:calc(var(--mh) + var(--sat) + 72px);pointer-events:none;
   background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.3) 60%,transparent)}
 @keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes fadein{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.loader .logo{animation:none}.loader{transition:opacity .35s}.loader.out{transform:none;opacity:0}}
+@media (prefers-reduced-motion:reduce){.loader .logo{animation:none}.loader{transition:opacity .35s}.loader.out{transform:none;opacity:0}.loader .lcur{transition:none}.loader.cur.out .lcur{transform:none}}
 /* the line above the music button: says the music matches the coffee. Two lines tall, so the buttons don't jump when it changes */
 .hint{height:2.9em;max-width:270px;display:flex;align-items:flex-end;justify-content:center;text-align:center;font:500 11px/1.45 var(--mono);color:var(--mute);margin:18px 0 8px} /* top margin: room for your cat's name tag */
 /* roasters view: "customize your cat" sits under the radio, out of the way of the music controls. A small pill with a cat face, so people find it */
