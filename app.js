@@ -148,7 +148,7 @@ function drawTable() {
   // over the shelves: "what's on the shelf right now", or with a filter on what's picked + ✕ (clears it, like "all")
   const picks = [filter.taste, filter.country, filter.process].filter(Boolean).join(' · ');
   // above the chips: the line + a short explainer of what the shelves are and that there's music (Remon, 5 Dec 2026)
-  const head = `<div class="shi"><p class="sexp">coffees we brew here, in bags to take home. tap one to see inside, or turn on coffee radio for music that tastes like it.</p></div>`;
+  const head = `<div class="shi"><p class="sexp">coffees we brew here, in bags to take home. tap one to reserve a bag, or turn on coffee radio for music that tastes like it.</p></div>`;
   el.innerHTML = intro + head + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '') + (LANDING === 'flow' ? `<div class="slist flow">${flowHTML(list, has)}</div>` : `<div class="slist">${shelves.join('')}</div>`) + (picks ? '' : reviewsHTML()) + legalLine(); // .slist: tall enough to scroll the video away
   if (intro) { el.querySelector('.shi').after(ROW2); $('origins').scrollLeft = chipsLeft; }
   const clr = el.querySelector('.sclr'); if (clr) clr.onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; drawTable.toRes = true; build(); };
@@ -465,16 +465,17 @@ function reserve(c, r = picked) { // r: the roaster (from the shelves no roaster
   // no "send me news" box here any more (Remon, 6 Dec 2026: reserving asks nothing else). Sign-ups = the postcard behind the bar.
   $('rform').onsubmit = e => {
     e.preventDefault();
-    const email = $('remail').value.trim(), b = $('rform').querySelector('button');
+    const email = $('remail').value.trim(), b = $('rform').querySelector('button'), what = `${r.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}`;
     b.disabled = true; b.textContent = '…';
-    // the reservation goes to Hoa as a Shopify contact form email (the store's contact address)
-    shopPost('contact', { 'contact[email]': email, 'contact[name]': 'reserve', 'contact[body]': `reserve: ${r.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}` }, 'reserve').then(s => {
-      if (s === 'fail') { b.disabled = false; b.textContent = 'reserve'; return toast("that didn't go through. try again"); }
-      const list = JSON.parse(localStorage.getItem('reservations') || '[]');
-      list.push({ email, roaster: r.name, coffee: c.n, g: c.g, at: new Date().toISOString() });
-      localStorage.setItem('reservations', JSON.stringify(list)); // kept in the browser too
+    // two ways, at the same time: an email to Hoa (Shopify contact form, the store's contact address) and the email into
+    // Shopify > Customers, tag `reserved`, not subscribed (shopCustomer() in room.js, supabase/functions/shopify). Either one = reserved.
+    Promise.all([shopPost('contact', { 'contact[email]': email, 'contact[name]': 'reserve', 'contact[body]': 'reserve: ' + what }, 'reserve'),
+      shopCustomer(email, what)]).then(([mail, list]) => {
+      if (mail !== 'ok' && list !== 'ok') { b.disabled = false; b.textContent = 'reserve'; return toast("that didn't go through. try again"); }
+      const res = JSON.parse(localStorage.getItem('reservations') || '[]');
+      res.push({ email, roaster: r.name, coffee: c.n, g: c.g, at: new Date().toISOString() });
+      localStorage.setItem('reservations', JSON.stringify(res)); // kept in the browser too
       hit('reserve_submit', { roaster: r.name, coffee: c.n });
-      if (s === 'away') return; // gone to Shopify's check page, comes back with ?sent=reserve (shopBack)
       $('sheet').classList.remove('on');
       toast('reserved · we\'ll email you');
     });
@@ -482,31 +483,17 @@ function reserve(c, r = picked) { // r: the roaster (from the shelves no roaster
 }
 
 // ---------- Shopify forms: reserve (contact form email to Hoa) + the postcard (newsletter sign-up, room.js) ----------
-// Sent quietly in the background first. Shopify's spam check (hCaptcha) only loads with content_for_header, which this page
-// leaves out (it also brings Shopify's analytics), so Shopify may not take a quiet send. Then the same form is sent for real,
-// in the whole window: Shopify shows its "I'm human" check and sends them back here with ?sent=<back> (shopBack()), so no
-// email is lost without anyone knowing. Resolves 'ok' (taken), 'away' (on Shopify's page), 'fail' (no connection).
-// No SHOP_FORM (opened locally, GitHub Pages) = nothing is sent, 'ok'.
+// Sent quietly in the background. Shopify's spam check (hCaptcha) needs a token from a script that only comes with
+// content_for_header, which this page leaves out (it also brings Shopify's analytics): with the check on, Shopify answers
+// "Missing CAPTCHA token" and takes nothing (Remon's test, 6 Dec 2026). So the check is off in Shopify (Online Store >
+// Preferences > spam protection). If Shopify still doesn't take it: 'fail' and the visitor is told, never Shopify's error page.
+// Taken = Shopify redirects to return_to (?sent=...) or ..._posted=true. No SHOP_FORM (opened locally, GitHub Pages) = 'ok'.
 function shopPost(type, fields, back) {
   if (!window.SHOP_FORM) return Promise.resolve('ok');
-  let ret = '/?sent=' + back;
-  try { const u = new URL(top.location.href); u.searchParams.set('sent', back); ret = u.pathname + u.search + (back === 'postcard' ? '#backroom' : ''); } catch (e) {}
-  const all = { form_type: type, utf8: '✓', return_to: ret, ...fields }, f = new FormData();
-  Object.entries(all).forEach(([k, v]) => f.append(k, v));
-  return fetch(window.SHOP_FORM, { method: 'POST', body: f }).then(res => {
-    if (!/\/challenge/.test(res.url) && /[?&](sent=|\w+_posted=true)/.test(res.url)) return 'ok';
-    const fm = document.createElement('form'); fm.method = 'post'; fm.action = window.SHOP_FORM; fm.target = '_top';
-    Object.entries(all).forEach(([k, v]) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; fm.appendChild(i); });
-    document.body.appendChild(fm); fm.submit(); return 'away';
-  }).catch(() => 'fail');
-}
-// back from Shopify's check page: say it worked, and take ?sent= off the address
-function shopBack() {
-  let w = window; try { if (window.AB_SD) w = parent; } catch (e) {} // in the desktop phone frame the address is the parent's
-  const p = new URLSearchParams(w.location.search), s = p.get('sent'); if (!s) return;
-  p.delete('sent'); w.history.replaceState(null, '', w.location.pathname + (String(p) ? '?' + p : '') + w.location.hash);
-  if (s === 'reserve') toast('reserved · we\'ll email you');
-  if (s === 'postcard') { localStorage.setItem('postcard', new Date().toISOString()); hit('postcard_signup', {}); postcard(); }
+  const f = new FormData();
+  Object.entries({ form_type: type, utf8: '✓', return_to: '/?sent=' + back, ...fields }).forEach(([k, v]) => f.append(k, v));
+  return fetch(window.SHOP_FORM, { method: 'POST', body: f })
+    .then(res => !/\/challenge/.test(res.url) && /[?&](sent=|\w+_posted=true)/.test(res.url) ? 'ok' : 'fail').catch(() => 'fail');
 }
 
 // ---------- one coffee: its own page, coloured by its flavour notes ----------

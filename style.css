@@ -417,12 +417,13 @@ body:has(#loader) .wn{opacity:0}
    "you" row; 92 was too big). The postcard button is just the stamp */
 .rtiles{display:flex;gap:8px;margin:4px 0 16px}
 .rdress{flex:1;min-width:0;display:flex;align-items:stretch;height:72px;padding:0;background:none;color:var(--ink);text-align:left}
-/* "you": grey, the pixel cat icon top right, a short line (Remon, 6 Dec 2026: not a stamp, it isn't a postcard) */
-#rdress{flex:0 0 38%;display:block;padding:10px 10px 10px 14px;border-radius:12px;background:var(--pill)}
-#rdress>span{display:block}
-#rdress svg{float:right;width:32px;height:28px;margin-left:6px}
-#rdress b{display:block;font:600 17px/30px var(--ui)}
-#rdress small{display:block;clear:right;font:500 11px/15px var(--mono);color:var(--mute)}
+/* "you": grey, the pixel cat icon first, then "you" + a short line (Remon, 6 Dec 2026: not a stamp, it isn't a postcard).
+   As wide as what's in it; the stamp takes the rest of the row */
+#rdress{flex:none;align-items:center;gap:10px;padding:0 14px 0 12px;border-radius:12px;background:var(--pill)}
+#rdress svg{flex:none;width:30px;height:26px}
+#rdress>span{display:flex;flex-direction:column}
+#rdress b{font:600 17px/22px var(--ui)}
+#rdress small{font:500 11px/15px var(--mono);color:var(--mute);white-space:nowrap}
 /* the postcard tile is a stamp (stampHTML() in room.js), coloured all over: the coffee's flavour colours with round holes cut
    out of the edge (a mask: Temani Afif's stamp trick), "postcard" in Anton, small print. No frame line inside (Remon).
    "you" takes about a third of the row so the stamp has room (Remon, 6 Dec 2026) */

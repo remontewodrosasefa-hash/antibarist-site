@@ -142,6 +142,8 @@ function liveRoom() {
     async pingState() { const r = await sb.from('pings').select('chat_id').maybeSingle(); return !r.error && !!(r.data && r.data.chat_id); },
     async pingLink() { const token = uid().replace(/-/g, ''); must(await sb.from('pings').upsert({ token }, { onConflict: 'author' })); return token; },
     async pingOff() { must(await sb.from('pings').delete().eq('author', id)); },
+    // a reservation into Shopify > Customers (supabase/functions/shopify): tag `reserved`, the coffee in the note, not subscribed
+    async shopify(b) { must(await sb.functions.invoke('shopify', { body: b })); },
   };
 }
 
@@ -268,7 +270,7 @@ function openRoom(tab, o = {}) {
   if (location.hash !== '#backroom') { history.pushState(null, '', '#backroom'); roomPushed = true; }
   document.body.classList.add('inroom');
   $('backroom').innerHTML = `<div id="br">
-    <div class="rtiles"><button class="rdress" id="rdress" aria-label="you: your profile and your cat"><span>${DRESS_ICON}<b>you</b><small>your profile</small></span></button>
+    <div class="rtiles"><button class="rdress" id="rdress" aria-label="you: your profile and your cat">${DRESS_ICON}<span><b>you</b><small>your profile</small></span></button>
     <button class="rdress" id="rpost">${stampHTML()}</button></div>
     <div class="room" id="room"><span id="roomcount"></span></div>
     <div id="brvote"></div>
@@ -291,6 +293,11 @@ function closeRoom(fromHistory) {
   roomPushed = false; place();
 }
 addEventListener('popstate', () => { if (location.hash === '#backroom') roomOn() || openRoom(); else closeRoom(true); });
+// reserve() (app.js): the email also goes into Shopify > Customers. Only with shop: true in room-config.js (the function is set up)
+// and the back room live (the visitor's anonymous account proves it's someone on the site). 'ok' | 'fail' | 'off'
+const shopCustomer = (email, coffee) => !RC.shop || !roomApi || !roomApi.shopify || BR.state !== 'ok' ? Promise.resolve('off')
+  : roomApi.shopify({ email, coffee }).then(() => 'ok', () => 'fail');
+
 // ---------- postcard from antibarist (Remon, 6 Dec 2026): the email sign-up, a tile next to "you" ----------
 // The tile is a stamp (stampHTML()). The sheet looks like the back of a postcard (A6) with that stamp, the message in Anton (Hoa's handwriting for now),
 // the email on the address line. The email joins Shopify > Customers as a subscriber (tag: postcard) via shopPost() (app.js);
@@ -328,13 +335,11 @@ function postcard() {
     localStorage.setItem('postcardTo', maskMail(email)); // shortened, only for "to re•••@gmail.com" on the signed-up card
     shopPost('customer', { 'contact[email]': email, 'contact[tags]': 'postcard' }, 'postcard').then(s => {
       if (s === 'fail') { b.disabled = false; b.textContent = 'send me postcards'; return toast("that didn't go through. try again"); }
-      if (s === 'away') return; // on Shopify's check page, comes back with ?sent=postcard (shopBack() in app.js)
       localStorage.setItem('postcard', new Date().toISOString()); hit('postcard_signup', {});
       postcard(); postTile();
     });
   };
 }
-addEventListener('load', shopBack);
 
 const openThread = p => openRoom('messages', { thread: { id: p.id, name: p.name } });
 const viewing = id => roomOn() && $('br') && BR.tab === 'messages' && BR.thread && BR.thread.id === id;
