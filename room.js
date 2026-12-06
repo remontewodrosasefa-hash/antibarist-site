@@ -236,7 +236,7 @@ function syncRoomCats() {
     if (!c) { c = new Cat({ host: () => $('room'), floor: roomFloor }); cats.push(c); roomCats.push(c); if ($('room')) { $('room').appendChild(c.el); c.draw(); } }
     c.peer = p; dressRoomCat(c, p.name, p.look);
   }
-  roomCrowd(); syncPeeks();
+  roomCrowd(); syncPeeks(); menuCounts(); // the number on Behind the bar
 }
 // every visitor gets a cat in the strip, no limit (Remon, Dec 2026): when it gets busy the cats get smaller so they all fit
 function roomCrowd() { const el = $('room'), n = roomCats.length; if (!el) return;

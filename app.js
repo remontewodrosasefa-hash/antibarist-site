@@ -128,7 +128,7 @@ function drawTable() {
   // Always there, also with a filter on (Remon, Dec 2026: it used to vanish, which looked broken); a pick glides the page down to the results instead
   const prevTop = el.scrollTop;
   const intro = `<figure class="intro"><img class="iflash" src="img/gallery/${flash()}.webp" alt="" aria-hidden="true"><img class="iflash hi" alt="" aria-hidden="true">
-    <figcaption><small>Antibarist x Frameworks Coffee POP UP</small><b>filter coffee, not people</b><a class="rating irate" href="${$('rating').href}" target="_blank" rel="noopener" aria-label="${RATING_LABEL()}">${ratingHTML()}</a></figcaption></figure>`;
+    <figcaption><b>filter coffee, not people</b><a class="rating irate" href="${$('rating').href}" target="_blank" rel="noopener" aria-label="${RATING_LABEL()}">${ratingHTML()}</a></figcaption></figure>`;
   document.body.classList.toggle('hasintro', !!intro);
   const shelves = list.map((r, i) => {
     const cs = coffeesOf(r.id).map((c, j) => [c, j]).filter(([c]) => has(c)); // j = its place in the roaster's list (openCoffee)
@@ -147,7 +147,7 @@ function drawTable() {
   // over the shelves: "what's on the shelf right now", or with a filter on what's picked + ✕ (clears it, like "all")
   const picks = [filter.taste, filter.country, filter.process].filter(Boolean).join(' · ');
   // above the chips: the line + a short explainer of what the shelves are and that there's music (Remon, 5 Dec 2026)
-  const head = `<div class="shi"><p class="shead">what's on the shelf right now</p><p class="sexp">the coffees we brew at the counter, in bags you can take home. tap a bag to see what's in it, or turn on coffee radio for music that matches its taste.</p></div>`;
+  const head = `<div class="shi"><p class="sexp">coffees we brew here, in bags to take home. tap one to see inside, or turn on coffee radio for music that tastes like it.</p></div>`;
   el.innerHTML = intro + head + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '') + (LANDING === 'flow' ? `<div class="slist flow">${flowHTML(list, has)}</div>` : `<div class="slist">${shelves.join('')}</div>`) + legalLine(); // .slist: tall enough to scroll the video away
   if (intro) { el.querySelector('.shi').after(ROW2); $('origins').scrollLeft = chipsLeft; }
   const clr = el.querySelector('.sclr'); if (clr) clr.onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; drawTable.toRes = true; build(); };
@@ -748,18 +748,47 @@ document.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
 function menuGap() { // the menu never scrolls (Remon, Dec 2026): the words get smaller until all of them fit
   const el = $('words'), ws = [...el.querySelectorAll('.w')]; if (!ws.length) return;
   el.style.removeProperty('--wfs'); el.scrollLeft = 0;
-  const n = ws.length - 1, avail = el.clientWidth - 14, MIN = 24, LEAST = 10; // 14 = the padding on the right
+  const n = ws.length - 1, avail = el.clientWidth - parseFloat(getComputedStyle(el).paddingRight), MIN = 24, LEAST = 4, BIG = 4; // phones: nearly touching (Remon, 6 Dec 2026: brutalist)
   const width = () => ws.reduce((a, w) => a + w.getBoundingClientRect().width, 0);
   let sum = width();
-  if (avail - sum < MIN * n) { // too tight: make the words smaller so all of them fit with at least LEAST px between them
-    const fs = parseFloat(getComputedStyle(ws[0]).fontSize), pad = 12 * ws.length; // 6px padding each side of a word
-    const size = gap => Math.floor(fs * (avail - gap * n - pad) / (sum - pad) * 10) / 10;
+  const cs = getComputedStyle(ws[0]), fs = parseFloat(cs.fontSize), pad = (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) * ws.length;
+  const size = gap => Math.floor(fs * (avail - gap * n - pad) / (sum - pad) * 10) / 10;
+  if (!isDesk()) { // phones: the words as big as fit with BIG px between them (Remon, 6 Dec 2026: bigger nav), at most 44px
+    const to = size(BIG) >= 20 ? size(BIG) : size(LEAST);
+    el.style.setProperty('--wfs', Math.min(60, to) + 'px'); sum = width();
+  } else if (avail - sum < MIN * n) { // too tight: make the words smaller so all of them fit with at least LEAST px between them
     const to = size(MIN) >= 20 ? size(MIN) : size(LEAST); // keep 24px gaps while the words can stay 20px+, else tighter gaps
     el.style.setProperty('--wfs', to + 'px'); sum = width();
   }
   el.style.setProperty('--wgap', Math.max(LEAST, (avail - sum) / n) + 'px');
+  if (typeof wblock !== 'undefined') requestAnimationFrame(() => moveBlock(true)); // sizes changed: the block follows without sliding
 }
-addEventListener('resize', menuGap); document.fonts && document.fonts.ready.then(menuGap); menuGap();
+// the black block under the current page word slides over to it (Remon, 6 Dec 2026); the word turns white when it gets there
+const wblock = document.createElement('i'); wblock.className = 'wblock'; wblock.setAttribute('aria-hidden', 'true'); $('words').prepend(wblock);
+let blockT = 0;
+function moveBlock(instant) {
+  const on = document.querySelector('.w.on'); clearTimeout(blockT);
+  document.querySelectorAll('.w.lit').forEach(w => w !== on && w.classList.remove('lit'));
+  if (!on) { wblock.style.opacity = 0; return; }
+  const k = wblock.style.transform, to = `translate(${on.offsetLeft}px,${on.offsetTop}px)`;
+  if (instant || !k || matchMedia('(prefers-reduced-motion: reduce)').matches) wblock.style.transition = 'none';
+  Object.assign(wblock.style, { opacity: 1, transform: to, width: on.offsetWidth + 'px', height: on.offsetHeight + 'px' });
+  if (wblock.style.transition === 'none' || k === to) { wblock.offsetWidth; wblock.style.transition = ''; on.classList.add('lit'); }
+  else blockT = setTimeout(() => on.classList.add('lit'), 200);
+}
+new MutationObserver(ms => { if (ms.some(m => m.target.classList.contains('w'))) moveBlock(); })
+  .observe($('words'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+// small live numbers on the words (Remon, 6 Dec 2026): coffees on the shelf, people here right now, photos in the gallery
+function menuCounts() {
+  const set = (g, n) => { const w = document.querySelector(`.w[data-go=${g}]`); if (!w) return; let sp = w.querySelector('.wn');
+    if (!sp) { sp = document.createElement('sup'); sp.className = 'wn'; w.appendChild(sp); }
+    const t = n ? String(n) : ''; if (sp.textContent !== t) { sp.textContent = t; return true; } };
+  const here = typeof BR !== 'undefined' && BR.state === 'ok' ? BR.peers.size + 1 : 0;
+  const photos = GALLERY.length + (typeof galShared === 'function' ? galShared().length : 0);
+  const changed = [set('roasters', COFFEES.length), set('backroom', here), set('gallery', photos)].some(Boolean);
+  if (changed) { menuGap(); }
+}
+addEventListener('resize', menuGap); document.fonts && document.fonts.ready.then(menuGap); menuCounts(); menuGap();
 // close sheet resets the menu highlight (to Back room if that page is open under it)
 new MutationObserver(() => { if (!$('sheet').classList.contains('on')) document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === (roomOn() ? 'backroom' : galOn() ? 'gallery' : 'roasters'))); }).observe($('sheet'), { attributes: true });
 
