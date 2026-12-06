@@ -186,7 +186,7 @@ const INTRO_PHOTOS = 'loader';
 // the photos flashing (on the loading screen, or on the intro on top of the shelves): ms per photo (250 = 4 a second; keep it at 200 or more,
 // faster gets close to the flashing limit for people with photosensitive epilepsy), for INTRO_FLASH_FOR ms;
 // then it stops on INTRO_HOLD (a photo's f below) and from there fades slowly to the next one every INTRO_SLOW_MS
-const INTRO_FLASH_MS = 230; // about 4 a second on the loading screen (Remon, 6 Dec 2026: 250 too slow, 200 a bit too fast)
+const INTRO_FLASH_MS = 275; // the loading screen (Remon, 6 Dec 2026: 250 too slow, 200 too fast, 230 then 20% slower)
 const INTRO_FLASH_FOR = 5000;
 const INTRO_HOLD = ''; // '' = no photo is held: Hoa at the counter (g036) just flashes by with the rest (Remon, 5 Dec 2026)
 const INTRO_ONLY = false; // true = only INTRO_HOLD, still
