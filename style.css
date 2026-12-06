@@ -312,9 +312,10 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .viewsw button.on{background:var(--ink);color:var(--paper)}
 .inroom .viewsw,.ingallery .viewsw,.coffees .viewsw{display:none!important}
 /* loading screen: black, Hoa's sticker cat (img/cat.png, used as a mask so it's white) draws itself left to right */
-/* out: it lifts like a curtain (transform only, so it stays smooth on phones); the photo fades to black and the cat fades on the way */
-.loader{position:fixed;inset:0;z-index:1000;background:#111;display:flex;align-items:center;justify-content:center;transition:transform .65s cubic-bezier(.65,0,.35,1)}
-.loader.out{transform:translateY(-100%);pointer-events:none}
+/* out: it lifts like a curtain (transform only, so it stays smooth on phones) up to the black intro's bottom edge (--lift, loader()),
+   then fades into it; the photo fades to black and the cat fades on the way */
+.loader{position:fixed;inset:0;z-index:1000;background:#111;display:flex;align-items:center;justify-content:center;transition:transform .55s cubic-bezier(.65,0,.35,1),opacity .3s .55s}
+.loader.out{transform:translateY(calc(var(--lift,100vh) * -1));opacity:0;pointer-events:none}
 .loader.out .lflash.on{opacity:0;transition:opacity .3s}
 .loader.out .logo{opacity:0;transition:opacity .25s}
 .loader .logo{position:relative;width:min(120px,32vw);aspect-ratio:288/133;background:#fff;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat;animation:draw .8s .05s cubic-bezier(.5,0,.3,1) both}

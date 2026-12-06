@@ -1586,9 +1586,13 @@ const LOADER_MS = INTRO_PHOTOS === 'loader' ? 2000 : 1000;
       back.decode().catch(() => {}).then(() => { busy = false; if (gone) return; back.classList.add('on'); front.classList.remove('on'); [front, back] = [back, front]; }); };
     tick = setInterval(step, calm ? 100 : INTRO_FLASH_MS);
   }
-  // out: the black screen lifts like a curtain (style.css), the photo fading to black on the way so its edge slides
-  // over the black intro unseen and the headline shows from under it
-  const go = () => { if (gone) return; gone = true; clearInterval(tick); el.classList.add('out'); setTimeout(() => el.remove(), 700); catArrive(); };
+  // out: the black screen lifts like a curtain (style.css), the photo fading to black on the way. It only goes up as far as
+  // the black intro's bottom edge (Remon, 6 Dec 2026: less travel), then fades into it so the headline shows. No intro on
+  // screen (another page) = all the way up
+  const go = () => { if (gone) return; gone = true; clearInterval(tick);
+    const v = document.body.classList.contains('hasintro') && $('table').querySelector('.intro'), bot = v ? v.getBoundingClientRect().bottom : 0;
+    el.style.setProperty('--lift', (bot > 40 && bot < innerHeight ? innerHeight - bot : innerHeight) + 'px');
+    el.classList.add('out'); setTimeout(() => el.remove(), 900); catArrive(); };
   const check = () => ready && shown && go();
   addEventListener('load', () => { ready = true; check(); });
   if (document.readyState === 'complete') ready = true;
