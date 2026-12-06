@@ -207,3 +207,26 @@ create policy "your own ping" on public.pings for all to authenticated using (au
 revoke insert, update on public.pings from anon, authenticated;
 grant insert (token), update (token) on public.pings to authenticated;  -- the page can only set the token
 grant select, delete on public.pings to authenticated;
+
+-- =====================================================================================================
+-- Profiles (Dec 2026): what people fill in about themselves + their cat, so a profile looks the same on any phone. Safe to run again.
+-- "Keep your profile" needs no table: it adds an email to the visitor's anonymous account (Supabase Auth).
+-- =====================================================================================================
+create table if not exists public.profiles (
+  author     uuid primary key default auth.uid() references auth.users on delete cascade,
+  name       text check (char_length(name) between 1 and 12),
+  bio        text check (char_length(bio) <= 80),
+  fav        text check (char_length(fav) <= 80),          -- favourite coffee, 'roaster|coffee|variety'
+  brew       text check (brew in ('v60', 'aeropress', 'espresso', 'french press', 'counter')),
+  look       jsonb check (look is null or pg_column_size(look) <= 1000),
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "read profiles" on public.profiles;
+create policy "read profiles" on public.profiles for select using (true);
+drop policy if exists "your own profile" on public.profiles;
+create policy "your own profile" on public.profiles for insert to authenticated with check (author = auth.uid());
+drop policy if exists "change your own profile" on public.profiles;
+create policy "change your own profile" on public.profiles for update to authenticated using (author = auth.uid()) with check (author = auth.uid());
+drop policy if exists "remove your own profile" on public.profiles;
+create policy "remove your own profile" on public.profiles for delete to authenticated using (author = auth.uid());

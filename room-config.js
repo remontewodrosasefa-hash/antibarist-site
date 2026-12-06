@@ -5,5 +5,7 @@
 window.ROOM_CONFIG = {
   url: 'https://oslqgxnihrzfrfdjpkhh.supabase.co',
   key: 'sb_publishable_dlrJe1w5IktjFs76zyt5TQ_9TW8sHBH',  // the publishable key (public on purpose: the rules in backroom.sql protect the data)
+  keep: false, // "keep your profile" (email link). true once Supabase can send email to anyone: Authentication > Emails > SMTP (e.g. Resend),
+               // and URL Configuration: Site URL https://antibarist.de + redirect URL https://antibarist.de/**
   bot: '',  // telegram pings: the bot's username without @ (setup in supabase/functions/telegram/index.ts). Empty = no "get a ping on telegram"
 };
