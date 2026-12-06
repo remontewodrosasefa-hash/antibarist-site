@@ -268,7 +268,8 @@ function openRoom(tab, o = {}) {
   if (location.hash !== '#backroom') { history.pushState(null, '', '#backroom'); roomPushed = true; }
   document.body.classList.add('inroom');
   $('backroom').innerHTML = `<div id="br">
-    <button class="rdress" id="rdress" aria-label="you: your profile and your cat">${DRESS_ICON}<span><b>you</b><small>your profile + dress up your cat</small></span><i aria-hidden="true">›</i></button>
+    <div class="rtiles"><button class="rdress" id="rdress" aria-label="you: your profile and your cat"><span>${DRESS_ICON}<b>you</b><small>your profile</small></span></button>
+    <button class="rdress" id="rpost">${stampHTML()}</button></div>
     <div class="room" id="room"><span id="roomcount"></span></div>
     <div id="brvote"></div>
     <div class="seg brtabs" id="brtabs">${TABS.map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
@@ -279,6 +280,7 @@ function openRoom(tab, o = {}) {
   $('brtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { BR.thread = null; BR.post = null; BR.writing = false; roomTab(b.dataset.t); sbox().scrollTop = 0; } };
   $('brbody').onclick = roomAct;
   $('rdress').onclick = () => openProfile(BR.me);
+  $('rpost').onclick = postcard; postTile();
   syncRoomCats(); roomCount(); badge(); drawVote(); roomTab();
 }
 function closeRoom(fromHistory) {
@@ -289,6 +291,51 @@ function closeRoom(fromHistory) {
   roomPushed = false; place();
 }
 addEventListener('popstate', () => { if (location.hash === '#backroom') roomOn() || openRoom(); else closeRoom(true); });
+// ---------- postcard from antibarist (Remon, 6 Dec 2026): the email sign-up, a tile next to "you" ----------
+// The tile is a stamp (stampHTML()). The sheet looks like the back of a postcard (A6) with that stamp, the message in Anton (Hoa's handwriting for now),
+// the email on the address line. The email joins Shopify > Customers as a subscriber (tag: postcard) via shopPost() (app.js);
+// the postcards go out with Shopify Email. Double opt-in is on in Shopify, so they confirm by email first.
+// localStorage.postcard = signed up in this browser, postcardTo = the address shortened (re•••@gmail.com) for the card.
+// the stamp (Remon, 6 Dec 2026, after vintage stamp references): the whole stamp, perforated edge too, in one shelf coffee's
+// flavour colours (like its coffee page), "postcard" big in Anton, small print. No bag photos, no white paper, no frame line
+// inside (Remon: too busy). A different coffee each visit; the tile and the sheet show the same one.
+// On the sheet the stamp is upright with Hoa's sticker cat in the middle.
+const stampCoffee = (l => l[Math.floor(Math.random() * l.length)])(COFFEES.filter(c => (c.notes || []).length));
+function stampHTML(big) {
+  const c = stampCoffee, C = c ? coffeeColours(c) : { bg: '#111', fg: '#F7F7F5' };
+  const cap = c ? `<em>${esc(c.n)}${c.o ? ' · ' + esc(c.o) : ''}</em>` : '';
+  return `<span class="pst${big ? ' big' : ''}" style="background:${C.bg};color:${C.fg}" aria-hidden="true"><span class="pstin">${big
+    ? `<small class="pstyr">berlin/2026</small><i class="pstcat"></i>${cap}` : '<b>postcard</b><small id="rposts"></small>'}</span></span>`; // the tile has no room for the coffee's name
+}
+function postTile() {
+  const on = !!localStorage.getItem('postcard'), s = $('rposts'); if (!s) return;
+  s.textContent = on ? "you're signed up" : 'from antibarist';
+  $('rpost').setAttribute('aria-label', on ? "postcard from antibarist: you're signed up" : 'postcard from antibarist: sign up for our emails');
+}
+function postcard() {
+  const done = !!localStorage.getItem('postcard');
+  hit('postcard_open', { done });
+  sheet(`<div class="pcard"><div class="pchead"><h2>postcard from antibarist</h2>${stampHTML(true)}</div>
+    ${done ? `<p>you're signed up. check your inbox and tap confirm, then they start coming.</p>${localStorage.getItem('postcardTo') ? `<div class="pcto"><span>to</span>${esc(localStorage.getItem('postcardTo'))}</div>` : ''}`
+    : `<p>now and then, one in your inbox: new bags on the shelf, recipes, beautiful packaging.</p><p class="pcno">no ads. no spam. leave any time.</p>
+    <form id="pcform"><label for="pcmail">to</label><input id="pcmail" type="email" required placeholder="your email" autocomplete="email" inputmode="email" enterkeyhint="send"></form>`}</div>
+    ${done ? '' : '<button class="pill big pcsend" form="pcform">send me postcards</button>'}
+    <p class="rpriv">what we do with your email: <button data-legal="datenschutz">datenschutz</button></p>`);
+  const f = $('pcform'); if (!f) return;
+  f.onsubmit = e => {
+    e.preventDefault();
+    const b = document.querySelector('.pcsend'), email = $('pcmail').value.trim(); b.disabled = true; b.textContent = 'sending…';
+    localStorage.setItem('postcardTo', maskMail(email)); // shortened, only for "to re•••@gmail.com" on the signed-up card
+    shopPost('customer', { 'contact[email]': email, 'contact[tags]': 'postcard' }, 'postcard').then(s => {
+      if (s === 'fail') { b.disabled = false; b.textContent = 'send me postcards'; return toast("that didn't go through. try again"); }
+      if (s === 'away') return; // on Shopify's check page, comes back with ?sent=postcard (shopBack() in app.js)
+      localStorage.setItem('postcard', new Date().toISOString()); hit('postcard_signup', {});
+      postcard(); postTile();
+    });
+  };
+}
+addEventListener('load', shopBack);
+
 const openThread = p => openRoom('messages', { thread: { id: p.id, name: p.name } });
 const viewing = id => roomOn() && $('br') && BR.tab === 'messages' && BR.thread && BR.thread.id === id;
 const nameGate = stick => MYCAT.name !== 'you' ? '' : `<form class="compose${stick ? ' stick' : ''}" id="brname"><input id="brnm" maxlength="12" placeholder="your name first" autocomplete="off" required><button class="pill big">ok</button></form>`;
@@ -748,7 +795,7 @@ function roomCoffeeOpen(c) { openRoom('reviews', { coffee: ckey(c), write: !revi
 // Only your own cat is solid on the main page. Up to PEEK_MAX of the others (real people with the page open, same presence as
 // the back room strip) stand on the ticker at half opacity, behind the buttons and the card (so they never block a tap):
 // they sit, look around and stroll a bit. Tap one = name + throw a bean / message, like in the back room.
-const PEEK_MAX = 3;
+const PEEK_MAX = 0; // off (Remon, Dec 2026): no other cats on the main page, only in the back room strip. 3 = back on
 const peeks = [];
 // DEMO ONLY: with no back room server (room-config.js empty) 3 made-up visitors fill the spots, so you can see how it looks
 // without opening lots of tabs. They go away by themselves once room-config.js is filled in (ROOM_LIVE)

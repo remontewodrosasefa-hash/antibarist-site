@@ -62,6 +62,25 @@ window.COFFEES = [
 // Google rating of the popup (Antibarist x Frameworks Coffee POP UP on Google Maps). Typed in by hand: update it now and then.
 // Shown on the roasters page next to the view switch (tap = the Maps page with the reviews + route), in the ticker and on the loading screen.
 window.RATING = { stars: 5.0, count: 139 }; // the loading screen line is in index.html (it shows before scripts run): change it there too
+// Google reviews at the bottom of the landing page (Remon, 6 Dec 2026; reviewsHTML() in app.js). Copied by hand from the
+// Google Maps page, the reviewers' own words (a sentence or two cut out where they're long, never changed), first name + initial.
+// p = their own photo from that review (img/reviews/, 720px webp). All 5 stars. Add / swap by hand
+window.REVIEWS = [
+  { n: 'Nils', p: 'nils', t: 'And the Barista is really the best. He got coffees from different places around the world and knows exactly what his doing!' },
+  { n: 'Marko J.', t: 'What Hoa, the founder of Antibarist, offers here is just magical.' },
+  { n: 'Andrew L.', p: 'andrew', t: 'Phenomenal coffee from a kind and knowledgeable soul. Highly recommend. Vibey frame shop as well, check out the selection. 10/10' },
+  { n: 'Yaşar C.', p: 'yasar', t: 'People first, after coffee. This place is the hidden gem of Berlin.' },
+  { n: 'Chloé A.', t: "Amazing coffee, certainly one of the best I've had. And it's not even expensive." },
+  { n: 'Thu Ngan B.', p: 'thungan', t: 'Best coffee I’ve ever had must try in Berlin. The coffe guy is very handsome and funny' },
+  { n: 'Dandy W.', p: 'dandy', t: 'The place also offers great vibes and it is a cozy place to get to know new people.' },
+  { n: 'Kieu-Long H.', t: "Barista is very knowledgable about coffee so don't be afraid to ask more about what you're ordering :)" },
+  { n: 'Duc Anh N.', p: 'ducanh', t: 'Hoa is one of the very few baristas that are dedicated to their craft!!' },
+  { n: 'Minh D.', p: 'minh', t: 'He is well knowlegdeable and cares a lot about coffee. His passion really translates into his drinks.' },
+  { n: 'Gabriele B.', t: 'Coffee was absolutely stunning! Hoa is a lovely barista and the place is super cozy!' },
+  { n: 'Anh P.', p: 'anh', t: 'What a lovely place with lovely people. The place is cozy with lots of art.' },
+  { n: 'Albert I.', p: 'albert', t: 'Behind this humble bar, there is one person who passionate to serve the best coffee to the customer.' },
+  { n: 'Der SE', p: 'derse', t: 'Every day, you can taste different beans from roasteries around the world.' },
+];
 
 // filter chips on the roasters page, one row in three groups: taste, then country, then process. Taste: A coffee is in a taste if one of its notes (or its name) matches.
 // dot = the chip's colour (from FLAVOUR_COLOURS). Coffees without notes only show under "all".

@@ -148,7 +148,7 @@ function drawTable() {
   const picks = [filter.taste, filter.country, filter.process].filter(Boolean).join(' · ');
   // above the chips: the line + a short explainer of what the shelves are and that there's music (Remon, 5 Dec 2026)
   const head = `<div class="shi"><p class="sexp">coffees we brew here, in bags to take home. tap one to see inside, or turn on coffee radio for music that tastes like it.</p></div>`;
-  el.innerHTML = intro + head + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '') + (LANDING === 'flow' ? `<div class="slist flow">${flowHTML(list, has)}</div>` : `<div class="slist">${shelves.join('')}</div>`) + legalLine(); // .slist: tall enough to scroll the video away
+  el.innerHTML = intro + head + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '') + (LANDING === 'flow' ? `<div class="slist flow">${flowHTML(list, has)}</div>` : `<div class="slist">${shelves.join('')}</div>`) + (picks ? '' : reviewsHTML()) + legalLine(); // .slist: tall enough to scroll the video away
   if (intro) { el.querySelector('.shi').after(ROW2); $('origins').scrollLeft = chipsLeft; }
   const clr = el.querySelector('.sclr'); if (clr) clr.onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; drawTable.toRes = true; build(); };
   el.querySelectorAll('.sname').forEach(b => b.onclick = () => pick(roaster(b.dataset.r)));
@@ -162,6 +162,7 @@ function drawTable() {
     row.addEventListener('pointerdown', () => { row.classList.add('touched'); if (row.scrollWidth > row.clientWidth + 2) localStorage.shelfswiped = 1; }, { once: true });
   });
   if (LANDING === 'flow') flowWire(el);
+  reviewsWire(el);
   introOffset();
   if (drawTable.deal) { el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal');
     if (drawTable.toRes) toResults(el, prevTop); else el.scrollTop = 0; drawTable.deal = drawTable.toRes = false; }
@@ -456,28 +457,52 @@ function reserve(c, r = picked) { // r: the roaster (from the shelves no roaster
   sheet(`<h2>Reserve</h2><div class="ln"><span>${r.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}</span><span>${cprice(c)}</span></div>
     <p class="rnote">we keep a bag for you at Frameworks Berlin. pick it up and pay at the counter. we email you when it's ready.</p>
     <form class="compose" id="rform"><input id="remail" type="email" required placeholder="your email" autocomplete="email" inputmode="email"><button class="pill" style="height:44px;border-radius:22px">reserve</button></form>
-    <label class="rnews"><input type="checkbox" id="rnews"> also send me news about new coffees and events</label>
     <p class="rpriv">what we do with your email: <button data-legal="datenschutz">datenschutz</button></p>`);
+  // no "send me news" box here any more (Remon, 6 Dec 2026: reserving asks nothing else). Sign-ups = the postcard behind the bar.
   $('rform').onsubmit = e => {
     e.preventDefault();
-    const list = JSON.parse(localStorage.getItem('reservations') || '[]');
-    list.push({ email: $('remail').value.trim(), roaster: r.name, coffee: c.n, g: c.g, at: new Date().toISOString() });
-    localStorage.setItem('reservations', JSON.stringify(list)); // kept in the browser too
-    // on Shopify (shopify/index.antibarist.liquid sets SHOP_FORM): the reservation goes to Hoa as a contact form email
-    // (no mailing list), and only with the box ticked the email also joins Shopify > Customers as a subscriber (tag: news)
-    if (window.SHOP_FORM) {
-      const email = $('remail').value.trim(), post = (type, fields) => {
-        const f = new FormData(); f.append('form_type', type); f.append('utf8', '✓');
-        Object.entries(fields).forEach(([k, v]) => f.append(k, v));
-        return fetch(window.SHOP_FORM, { method: 'POST', body: f }).catch(() => {});
-      };
-      post('contact', { 'contact[email]': email, 'contact[name]': 'reserve', 'contact[body]': `reserve: ${r.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}` });
-      if ($('rnews').checked) post('customer', { 'contact[email]': email, 'contact[tags]': 'news, reserved ' + (r.name + ' ' + c.n).replace(/,/g, ' ') });
-    }
-    hit('reserve_submit', { roaster: r.name, coffee: c.n });
-    $('sheet').classList.remove('on');
-    toast('reserved · we\'ll email you');
+    const email = $('remail').value.trim(), b = $('rform').querySelector('button');
+    b.disabled = true; b.textContent = '…';
+    // the reservation goes to Hoa as a Shopify contact form email (the store's contact address)
+    shopPost('contact', { 'contact[email]': email, 'contact[name]': 'reserve', 'contact[body]': `reserve: ${r.name} · ${c.n}${c.g ? ' · ' + c.g + ' g' : ''}` }, 'reserve').then(s => {
+      if (s === 'fail') { b.disabled = false; b.textContent = 'reserve'; return toast("that didn't go through. try again"); }
+      const list = JSON.parse(localStorage.getItem('reservations') || '[]');
+      list.push({ email, roaster: r.name, coffee: c.n, g: c.g, at: new Date().toISOString() });
+      localStorage.setItem('reservations', JSON.stringify(list)); // kept in the browser too
+      hit('reserve_submit', { roaster: r.name, coffee: c.n });
+      if (s === 'away') return; // gone to Shopify's check page, comes back with ?sent=reserve (shopBack)
+      $('sheet').classList.remove('on');
+      toast('reserved · we\'ll email you');
+    });
   };
+}
+
+// ---------- Shopify forms: reserve (contact form email to Hoa) + the postcard (newsletter sign-up, room.js) ----------
+// Sent quietly in the background first. Shopify's spam check (hCaptcha) only loads with content_for_header, which this page
+// leaves out (it also brings Shopify's analytics), so Shopify may not take a quiet send. Then the same form is sent for real,
+// in the whole window: Shopify shows its "I'm human" check and sends them back here with ?sent=<back> (shopBack()), so no
+// email is lost without anyone knowing. Resolves 'ok' (taken), 'away' (on Shopify's page), 'fail' (no connection).
+// No SHOP_FORM (opened locally, GitHub Pages) = nothing is sent, 'ok'.
+function shopPost(type, fields, back) {
+  if (!window.SHOP_FORM) return Promise.resolve('ok');
+  let ret = '/?sent=' + back;
+  try { const u = new URL(top.location.href); u.searchParams.set('sent', back); ret = u.pathname + u.search + (back === 'postcard' ? '#backroom' : ''); } catch (e) {}
+  const all = { form_type: type, utf8: '✓', return_to: ret, ...fields }, f = new FormData();
+  Object.entries(all).forEach(([k, v]) => f.append(k, v));
+  return fetch(window.SHOP_FORM, { method: 'POST', body: f }).then(res => {
+    if (!/\/challenge/.test(res.url) && /[?&](sent=|\w+_posted=true)/.test(res.url)) return 'ok';
+    const fm = document.createElement('form'); fm.method = 'post'; fm.action = window.SHOP_FORM; fm.target = '_top';
+    Object.entries(all).forEach(([k, v]) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; fm.appendChild(i); });
+    document.body.appendChild(fm); fm.submit(); return 'away';
+  }).catch(() => 'fail');
+}
+// back from Shopify's check page: say it worked, and take ?sent= off the address
+function shopBack() {
+  let w = window; try { if (window.AB_SD) w = parent; } catch (e) {} // in the desktop phone frame the address is the parent's
+  const p = new URLSearchParams(w.location.search), s = p.get('sent'); if (!s) return;
+  p.delete('sent'); w.history.replaceState(null, '', w.location.pathname + (String(p) ? '?' + p : '') + w.location.hash);
+  if (s === 'reserve') toast('reserved · we\'ll email you');
+  if (s === 'postcard') { localStorage.setItem('postcard', new Date().toISOString()); hit('postcard_signup', {}); postcard(); }
 }
 
 // ---------- one coffee: its own page, coloured by its flavour notes ----------
@@ -559,6 +584,8 @@ function introOffset() {
   document.body.classList.toggle('overvid', !!v && below > v.querySelector('figcaption').offsetHeight);
   // the ticker waits until the video has scrolled away and the shelves fill the page (Remon, Dec 2026: too much at once on landing)
   document.body.classList.toggle('tkwait', !!v && below > 0);
+  // so does your cat (Remon, Dec 2026): it fades in once you've scrolled past the video
+  document.body.classList.toggle('catwait', !!v && below > 0);
 }
 $('table').addEventListener('scroll', introOffset, { passive: true });
 addEventListener('resize', introOffset);
@@ -726,6 +753,26 @@ stage.addEventListener('wheel', e => {
 function roomOn() { return document.body.classList.contains('inroom'); }
 function galOn() { return document.body.classList.contains('ingallery'); }
 // the impressum · datenschutz line (end of the shelves, gallery, cat sheet). opens legal.js
+// Google reviews at the end of the landing page (REVIEWS in data.js, Remon 6 Dec 2026): the rating big in Anton, then a row you
+// swipe: their photo + their words, or (no photo) their words big on black. Last card = all of them on Google Maps. Nothing moves on its own
+const STARS5 = '★★★★★';
+function reviewsHTML() {
+  if (!window.REVIEWS || !REVIEWS.length) return '';
+  const maps = $('rating').href, esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const card = r => `<figure class="rv${r.p ? '' : ' txt'}">${r.p ? `<img src="img/reviews/${r.p}.webp" alt="" loading="lazy">` : ''}
+    <blockquote>${esc(r.t)}</blockquote><figcaption><b>${esc(r.n)}</b><span aria-label="5 stars">${STARS5}</span></figcaption></figure>`;
+  return `<section class="revs" aria-label="google reviews">
+    <a class="rvtop" href="${maps}" target="_blank" rel="noopener" data-rv="top"><b>${RATING.stars.toFixed(1)}</b><span><i aria-hidden="true">${STARS5}</i>${RATING.count} reviews on google ↗</span></a>
+    <div class="rvrow">${REVIEWS.map(card).join('')}<a class="rv more" href="${maps}" target="_blank" rel="noopener" data-rv="all"><b>read all ${RATING.count}</b><span>on google maps ↗</span></a></div>
+    <p class="rvn"><span>1</span> / ${REVIEWS.length}</p></section>`;
+}
+function reviewsWire(el) {
+  const row = el.querySelector('.rvrow'); if (!row) return;
+  const n = el.querySelector('.rvn span'), cards = [...row.children];
+  row.addEventListener('scroll', () => { const x = row.scrollLeft + 20; let i = 0; cards.forEach((c, k) => { if (c.offsetLeft - row.offsetLeft <= x + 4) i = k; });
+    n.textContent = Math.min(i + 1, REVIEWS.length); }, { passive: true });
+  row.addEventListener('pointerdown', () => hit('reviews_swipe'), { once: true });
+}
 const legalLine = () => '<p class="legl"><button data-legal="impressum">impressum</button> · <button data-legal="datenschutz">datenschutz</button></p>';
 function sheet(html) { $('sheetBody').innerHTML = html; $('sheet').classList.add('on'); }
 $('sheetX').onclick = () => $('sheet').classList.remove('on');
@@ -1400,6 +1447,9 @@ function closePop() { $('pop').classList.remove('on'); cats.forEach(k => k.pause
 document.addEventListener('click', closePop);
 // only your cat walks the main page; everyone else hangs out in the back room
 const me = new Cat({ you: true }), roomCats = []; cats.push(me); me.dress();
+// your cat comes in CAT_LATE ms after the loading screen has gone (Remon, 6 Dec 2026), not straight away
+const CAT_LATE = 4000; document.body.classList.add('catlate');
+const catArrive = () => setTimeout(() => document.body.classList.remove('catlate'), CAT_LATE);
 
 // new visitors: while your cat sits, now and then it meows and a bubble says it can be dressed up.
 // Stops for good once the cat sheet has been opened (localStorage.catseen); at most HINT_MAX times a visit.
@@ -1408,7 +1458,7 @@ const HINT_MAX = 5, HINT_GAP = 22000;
   let n = 0, next = Date.now() + 5500; // first one shortly after the loading screen
   const tick = setInterval(() => {
     if (localStorage.getItem('catseen') || n >= HINT_MAX) return clearInterval(tick);
-    if (Date.now() < next || me.mode !== 'rest' || me.paused || roomOn() || galOn() || $('sheet').classList.contains('on') || document.hidden) return;
+    if (Date.now() < next || document.body.classList.contains('catlate') || document.body.classList.contains('catwait') || me.mode !== 'rest' || me.paused || roomOn() || galOn() || $('sheet').classList.contains('on') || document.hidden) return;
     n++; next = Date.now() + HINT_GAP;
     const b = document.createElement('span'); b.className = 'hintb'; b.textContent = 'tap me to dress me up';
     me.el.appendChild(b);
@@ -1517,9 +1567,9 @@ build(); addEventListener("DOMContentLoaded", openFromHash); // after room.js et
 // stays until the page has loaded and the cat is drawn (LOADER_MS), at most 4 s; a tap skips it
 const LOADER_MS = 1000;
 (function loader() {
-  const el = $('loader'); if (!el) return;
+  const el = $('loader'); if (!el) return catArrive();
   let ready = false, shown = false, gone = false;
-  const go = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 350); };
+  const go = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 350); catArrive(); };
   const check = () => ready && shown && go();
   addEventListener('load', () => { ready = true; check(); });
   if (document.readyState === 'complete') ready = true;

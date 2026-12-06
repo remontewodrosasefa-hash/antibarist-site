@@ -240,6 +240,7 @@ body.dark .stag{background:#1C1C1C}
 .peeks{position:fixed;left:0;right:0;bottom:calc(var(--tk) + var(--sab));height:120px;z-index:14;overflow:hidden;pointer-events:none;transition:bottom .4s}
 body.tkwait .peeks{opacity:0;visibility:hidden} /* they come with the ticker (landing: not on the first screen) */
 .peeks{transition:bottom .4s,opacity .4s,visibility .4s}
+.cat.you{transition:opacity .8s,visibility .8s}body.catlate .cat.you,body.catwait:not(.inroom):not(.ingallery) .cat.you{opacity:0;visibility:hidden;pointer-events:none} /* catwait: hidden while the intro video shows */ /* comes in 4 s after the loading screen (CAT_LATE in app.js) */
 .peeks .cat{opacity:0;transition:opacity .6s}.peeks .cat.in{opacity:.5}
 .peeks .cat .tag,.peeks .cat::before{display:none}
 .peeks .cat{--k:1.6} /* other people's cats: 20% smaller than yours (Remon, Dec 2026) */
@@ -274,7 +275,7 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .viewsw{position:fixed;right:20px;top:calc(var(--top) + var(--sat) - 24px);z-index:6;display:flex;gap:2px;padding:2px;border-radius:16px;background:var(--pill)}
 .viewsw[hidden]{display:none}
 /* shelves: "now playing" pill bottom left (listen / mixtape + why, tap = stop) + your cat bottom right */
-.crow.corners{width:calc(100vw - 40px);justify-content:center;position:relative;pointer-events:none}
+.crow.corners{width:calc(100vw - 40px);justify-content:flex-end;position:relative;pointer-events:none} /* coffee radio on the right (Remon, 6 Dec 2026; was centred) */
 .crow.corners>*{pointer-events:auto}
 .snd{height:44px;max-width:100%;min-width:0;border-radius:22px;padding:0 18px 0 16px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:9px;text-align:left;transition:background .2s,color .2s}
 .snd>span{min-width:0;display:flex;flex-direction:column;line-height:1.15}
@@ -383,13 +384,47 @@ body.tkwait.ontable .controls{bottom:calc(var(--cb,110px) - var(--tk))}
 .room{padding-top:0}
 .room>span{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
 /* dress up lives here now (Dec 2026): top right of the cat strip, across from the count */
-/* "you": its own row above the cat strip (Remon, 5 Dec 2026: bigger, and say it's for your profile + your cat) */
-.rdress{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 18px 10px 16px;margin:4px 0 16px;border-radius:16px;background:var(--pill);color:var(--ink);text-align:left}
-.rdress svg{width:32px;height:28px;flex:none}
-.rdress span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-.rdress b{font:600 17px var(--ui)}
-.rdress small{font:500 11px var(--mono);color:var(--mute)}
-.rdress i{font-style:normal;font-size:22px;color:var(--mute)}
+/* "you" + "postcard" side by side above the cat strip (Remon, 6 Dec 2026), 72 px tall (a bit more than the old 64 px
+   "you" row; 92 was too big). The postcard button is just the stamp */
+.rtiles{display:flex;gap:8px;margin:4px 0 16px}
+.rdress{flex:1;min-width:0;display:flex;align-items:stretch;height:72px;padding:0;background:none;color:var(--ink);text-align:left}
+/* "you": grey, the pixel cat icon top right, a short line (Remon, 6 Dec 2026: not a stamp, it isn't a postcard) */
+#rdress{flex:0 0 38%;display:block;padding:10px 10px 10px 14px;border-radius:12px;background:var(--pill)}
+#rdress>span{display:block}
+#rdress svg{float:right;width:32px;height:28px;margin-left:6px}
+#rdress b{display:block;font:600 17px/30px var(--ui)}
+#rdress small{display:block;clear:right;font:500 11px/15px var(--mono);color:var(--mute)}
+/* the postcard tile is a stamp (stampHTML() in room.js), coloured all over: the coffee's flavour colours with round holes cut
+   out of the edge (a mask: Temani Afif's stamp trick), "postcard" in Anton, small print. No frame line inside (Remon).
+   "you" takes about a third of the row so the stamp has room (Remon, 6 Dec 2026) */
+.pst{--r:3px;display:block;width:100%;padding:calc(var(--r) * 2 + 1px);
+  -webkit-mask:radial-gradient(var(--r),#0000 97%,#000) round calc(var(--r) * -1.5) calc(var(--r) * -1.5)/calc(var(--r) * 3) calc(var(--r) * 3),
+    linear-gradient(#000 0 0) no-repeat 50%/calc(100% - var(--r) * 3) calc(100% - var(--r) * 3);
+  mask:radial-gradient(var(--r),#0000 97%,#000) round calc(var(--r) * -1.5) calc(var(--r) * -1.5)/calc(var(--r) * 3) calc(var(--r) * 3),
+    linear-gradient(#000 0 0) no-repeat 50%/calc(100% - var(--r) * 3) calc(100% - var(--r) * 3)}
+.pstin{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;height:100%;padding:0 6px;text-align:left}
+.rdress .pst b{font:400 24px/.9 var(--menu);text-transform:uppercase;letter-spacing:.01em}
+.rdress .pst small{font:500 10px/13px var(--mono);color:inherit;opacity:.85;margin-top:3px}
+.pst em{margin-top:auto;padding-top:4px;max-width:100%;font:500 8px/10px var(--mono);font-style:normal;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the same stamp on the postcard sheet: upright, top right next to the title, Hoa's sticker cat in the middle */
+.pchead{display:flex;align-items:flex-start;gap:16px}
+.pcard .pst.big{--r:3.5px;flex:none;width:80px;height:98px;margin:-4px -4px 0 0}
+.pst.big .pstin{align-items:stretch;justify-content:flex-start;padding:2px 2px 1px}
+.pstyr{align-self:flex-end;font:500 7px/9px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.pstcat{flex:1;min-height:0;margin:4px 2px 0;background:currentColor;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat}
+.pst.big em{text-align:center}
+/* postcard sheet (postcard() in room.js): the back of an A6 postcard, the email on its address line */
+.pcard{position:relative;aspect-ratio:148/105;display:flex;flex-direction:column;gap:10px;margin:32px 0 16px;padding:20px 20px 24px;background:#fff;border-radius:6px;
+  box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 28px -16px rgba(0,0,0,.35)}
+.sheetbox .pcard h2{flex:1;min-width:0;font-size:32px;line-height:1;margin:0}
+.pcard p{font-size:14px;line-height:1.45}
+.pcard .pcno{font-weight:600}
+.pcard form{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:16px;border-bottom:1.5px solid var(--ink)}
+.pcard label{font:500 11px var(--mono);text-transform:uppercase;color:var(--mute)}
+.pcard input{flex:1;min-width:0;height:44px;border:0;background:none;font:16px var(--ui);color:var(--ink);outline:0;padding:0}
+.pcto{display:flex;align-items:center;gap:12px;margin-top:auto;height:44px;border-bottom:1.5px solid var(--ink);font-size:16px}
+.pcto span{font:500 11px var(--mono);text-transform:uppercase;color:var(--mute)}
+.pcsend{width:100%}
 .chat{display:flex;flex-direction:column;gap:10px;min-height:160px;margin-bottom:12px}
 .msg .who{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
 .compose{display:flex;gap:8px}
@@ -862,8 +897,6 @@ body.inlegal .legal{display:block}
 .lgdate{font:500 10px var(--mono);color:var(--mute);margin:40px 0 0}
 .legl{font:500 10px var(--mono);color:var(--mute);text-align:center;margin:24px 0 0}
 .legl button,.rpriv button{font:inherit;color:inherit;text-decoration:underline;padding:16px 6px}
-.rnews{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;font-size:13px;line-height:1.4}
-.rnews input{flex:none;width:18px;height:18px;margin:0;accent-color:#111}
 .rpriv{font:500 10px var(--mono);color:var(--mute);margin:4px 0 0}
 
 /* no zooming (Remon, Dec 2026): no pinch or double-tap zoom (viewport tag + touch-action), and iPhones zoom into any
@@ -878,3 +911,25 @@ html{touch-action:pan-x pan-y}
 .consent div{display:flex;gap:8px}
 .consent div button{flex:1;height:44px;border-radius:22px;font:600 14px var(--ui);background:#EDEDEA;color:#111}
 .consent div .cok{background:#111;color:#fff}
+
+/* Google reviews at the end of the landing page (reviewsHTML() in app.js, Remon 6 Dec 2026) */
+.revs{margin:64px 0 0}
+.rvtop{display:flex;align-items:flex-end;gap:12px;color:var(--ink);text-decoration:none;padding:0 0 16px}
+.rvtop b{font:400 96px/.82 var(--menu);letter-spacing:-.01em}
+.rvtop span{font:500 11px/1.5 var(--mono);color:var(--mute);padding-bottom:2px}
+.rvtop i{display:block;font-style:normal;font-size:16px;letter-spacing:2px;color:var(--ink)}
+.rvrow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:20px;scrollbar-width:none;margin:0 -20px;padding:0 20px;align-items:stretch}
+.rvrow::-webkit-scrollbar{display:none}
+.rv{flex:0 0 72%;scroll-snap-align:start;margin:0;display:flex;flex-direction:column;color:var(--ink)}
+.rv img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.rv blockquote{margin:0;padding:16px 0 12px;font:400 22px/1.08 var(--menu);letter-spacing:.005em;flex:1}
+.rv figcaption{display:flex;justify-content:space-between;gap:8px;font:500 11px var(--mono);color:var(--mute);padding-bottom:4px}
+.rv figcaption b{font-weight:500;color:var(--ink)}
+.rv figcaption span{letter-spacing:1px}
+.rv.txt{background:var(--ink);color:var(--paper);padding:20px 16px 16px}
+.rv.txt blockquote{font-size:32px;line-height:1.02;padding-top:0}
+.rv.txt figcaption b{color:var(--paper)}
+.rv.more{flex-basis:56%;background:var(--ink);color:var(--paper);text-decoration:none;justify-content:flex-end;padding:16px}
+.rv.more b{font:400 40px/1 var(--menu)}
+.rv.more span{font:500 11px var(--mono);margin-top:8px}
+.rvn{font:500 11px var(--mono);color:var(--mute);margin:12px 0 0}
