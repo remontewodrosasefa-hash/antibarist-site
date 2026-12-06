@@ -266,7 +266,7 @@ function flash() {
     F.ready = onLoader ? [] : [F.list[0]]; F.i = 0; F.cur = F.list[0]; F.ran = 0; F.slow = false;
     const queue = F.list.slice(onLoader ? 0 : 1); if (hold) queue.unshift(hold);
     let got = 0;
-    const next = () => { if (onLoader && (!$('loader') || got >= 12)) return; // the loader shows about 8 (2 s), so no more than 12 there
+    const next = () => { if (onLoader && (!$('loader') || got >= 20)) return; // the loader shows about 16 (3.8 s), so no more than 20 there
       if (document.readyState !== 'complete' && got >= 8) { addEventListener('load', next, { once: true }); return; } // the first 8 right away, the rest once the page has loaded, so they don't hold up the loader
       const f = queue.shift(); if (!f) return; got++; const im = new Image();
       im.onload = () => { if (f !== hold) F.ready.push(f); next(); }; im.onerror = next; im.src = `img/gallery/${f}.webp`; };
@@ -1572,10 +1572,10 @@ let rw = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth 
 build(); addEventListener("DOMContentLoaded", openFromHash); // after room.js etc. have loaded (the coffee page uses them)
 
 // ---------- loading screen (#loader in index.html): Hoa's sticker cat draws itself while the page loads ----------
-// stays until the page has loaded and the cat is drawn (LOADER_MS), at most 4 s; a tap skips it.
+// stays until the page has loaded and LOADER_MS has passed since the tap on the link, at most LOADER_MAX; a tap skips it.
 // INTRO_PHOTOS = 'loader' (data.js): the gallery photos flash full screen behind the cat (one every INTRO_FLASH_MS, only
 // loaded ones, flash() loads them), so it stays a bit longer to show about 8. Reduced motion = one still photo
-const LOADER_MS = INTRO_PHOTOS === 'loader' ? 2000 : 1000;
+const LOADER_MS = INTRO_PHOTOS === 'loader' ? 3800 : 1000, LOADER_MAX = Math.max(4000, LOADER_MS + 1200); // 3.8 s at least (Remon, 6 Dec 2026)
 (function loader() {
   const el = $('loader'); if (!el) return catArrive();
   let ready = false, shown = false, gone = false, tick;
@@ -1608,7 +1608,7 @@ const LOADER_MS = INTRO_PHOTOS === 'loader' ? 2000 : 1000;
   const check = () => ready && shown && go();
   addEventListener('load', () => { ready = true; check(); });
   if (document.readyState === 'complete') ready = true;
-  setTimeout(() => { shown = true; check(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 400 : LOADER_MS);
-  setTimeout(go, Math.max(0, 4000 - performance.now())); // at most 4 s from the tap on the link, not from when this script runs (slow phones)
+  setTimeout(() => { shown = true; check(); }, Math.max(0, (matchMedia('(prefers-reduced-motion: reduce)').matches ? 400 : LOADER_MS) - performance.now()));
+  setTimeout(go, Math.max(0, LOADER_MAX - performance.now())); // at most LOADER_MAX from the tap on the link, not from when this script runs (slow phones)
   el.addEventListener('pointerdown', go);
 })();

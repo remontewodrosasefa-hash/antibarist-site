@@ -337,10 +337,7 @@ body:has(#loader) .menuline{opacity:0}
 .wn{transition:opacity .4s .1s;display:inline-block;min-width:1.2em} /* room for 2 digits from the start: a number arriving doesn't move the words */
 body:has(#loader) .wn{opacity:0}
 .words.fontwait{visibility:hidden} /* until Anton is in and the words are fitted to it (app.js, after menuGap) */
-/* the Google rating isn't on the loading screen (the headline copy there leaves it out); it fades in once the loader is gone, with the numbers */
-.loader .lhead .irate{visibility:hidden}
-.intro .irate{transition:opacity .4s .1s}
-body:has(#loader) .intro .irate{opacity:0}
+/* the Google rating is on the loading screen with the headline (in the copy, .lhead) and stays put after (Remon, 6 Dec 2026) */
 @keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes fadein{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.loader .logo{animation:none}.loader{transition:opacity .35s}.loader.out{transform:none;opacity:0}.loader .lcur{transition:none}.loader.cur.out .lcur{transform:none}}
