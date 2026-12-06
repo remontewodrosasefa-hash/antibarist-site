@@ -773,11 +773,14 @@ function moveBlock(instant) {
   const k = wblock.style.transform, to = `translate(${on.offsetLeft}px,${on.offsetTop}px)`;
   if (instant || !k || matchMedia('(prefers-reduced-motion: reduce)').matches) wblock.style.transition = 'none';
   Object.assign(wblock.style, { opacity: 1, transform: to, width: on.offsetWidth + 'px', height: on.offsetHeight + 'px' });
-  if (wblock.style.transition === 'none' || k === to) { wblock.offsetWidth; wblock.style.transition = ''; on.classList.add('lit'); }
-  else blockT = setTimeout(() => on.classList.add('lit'), 200);
+  const lit = () => on.classList.contains('lit') || on.classList.add('lit');
+  if (wblock.style.transition === 'none' || k === to) { wblock.offsetWidth; wblock.style.transition = ''; lit(); }
+  else blockT = setTimeout(lit, 200);
 }
-new MutationObserver(ms => { if (ms.some(m => m.target.classList.contains('w'))) moveBlock(); })
-  .observe($('words'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+// only when a word's 'on' really changed (its own 'lit' changing must not start it again: that looped and froze the page)
+const isOn = c => / on( |$)|^on( |$)/.test(c || '');
+new MutationObserver(ms => { if (ms.some(m => m.target.classList.contains('w') && isOn(m.oldValue) !== m.target.classList.contains('on'))) moveBlock(); })
+  .observe($('words'), { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 // small live numbers on the words (Remon, 6 Dec 2026): coffees on the shelf, people here right now, photos in the gallery
 function menuCounts() {
   const set = (g, n) => { const w = document.querySelector(`.w[data-go=${g}]`); if (!w) return; let sp = w.querySelector('.wn');
