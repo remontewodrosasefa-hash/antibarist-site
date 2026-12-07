@@ -266,7 +266,14 @@ function openRoom(tab, o = {}) {
   if ('coffee' in o) BR.coffee = o.coffee;
   BR.writing = !!o.write; BR.preStars = o.stars || 0;
   if (!roomOn()) { BR.seenAt = localStorage.getItem('room.seen') || new Date().toISOString(); BR.more = 0; } // "new for you" = since your last visit, kept for this one
+  // coming from a coffee page / the radio (rate it): they fade out together in their own order, so the room shows through in
+  // one fade (Remon, 7 Dec 2026: the radio popped up in front of the fading coffee page)
+  if ($('coffee').classList.contains('on') || (typeof lsOn === 'function' && lsOn())) {
+    document.body.classList.add('toroom'); clearTimeout(openRoom.t); openRoom.t = setTimeout(() => document.body.classList.remove('toroom'), 400); }
   closeCoffee(); closePop(); $('sheet').classList.remove('on');
+  // from coffee + music (rate it on a coffee opened there): the radio sits on top (z 45), so it steps aside or the room opens unseen
+  // under it. (Back from the room then lands on the shelves, not the radio.)
+  if (typeof closeListen === 'function') closeListen(true);
   if (location.hash !== '#backroom') { history.pushState(null, '', '#backroom'); roomPushed = true; }
   document.body.classList.add('inroom');
   $('backroom').innerHTML = `<div id="br">

@@ -1,6 +1,7 @@
 :root{
   --bg:#F7F7F5; --ink:#111; --paper:#fff; /* paper = text on black things */ --mute:#8A8A86; --pill:#EDEDEB; --line:#C9C9C5;
-  --ui:'DM Sans',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace; --menu:'Anton',Impact,sans-serif; --logo:'Amatic SC',cursive;
+  --ui:'DM Sans',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace; --menu:'Patrick Hand SC',Impact,sans-serif; /* was 'Anton' (trying Patrick Hand SC, 7 Dec 2026) */
+  --mls:2px; /* letter spacing of the menu font (Remon, 7 Dec 2026) */ --mw:.89; /* how wide the menu font runs next to Anton (1 = Anton): the big screen-wide headlines scale by it */ --logo:'Amatic SC',cursive;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   --top:159px; /* height of the header on mobile (chips 16 px above the rating line, Dec 2026) */ --mh:70px; /* menu line height */ --io:0px; /* intro video still showing (introOffset() in app.js) */ --tk:26px; /* height of the ticker strip at the bottom (plus the safe area under it) */
 }
@@ -126,7 +127,7 @@ body.hasintro .intro{margin:0 -20px}
 .intro.txt{height:auto;padding-top:calc(var(--mh) + var(--sat) + 40px)}
 .intro.txt::before{display:none}
 .intro.txt figcaption{position:static;padding:0 20px 20px;background:none}
-.intro.txt figcaption>b{font-size:min(76px,16vw)}
+.intro.txt figcaption>b{font-size:min(76px * var(--mw),16vw * var(--mw))}
 body.ontable .table{display:block}
 body.ontable .stage,body.ontable .selhead{display:none}
 /* swipe view on the roasters page: the cards start below the rating + switch line, with room for "on the shelves" above them */
@@ -429,7 +430,7 @@ body:has(#loader) .wn{opacity:0}
 /* Behind the bar starts like the landing page (Remon, 6 Dec 2026): a black block running up behind the menu, the line big in white Anton,
    so the switch between pages is obvious. The menu goes see-through with white words while it sits on it (heroMenu() in room.js) */
 .brhero{margin:calc(-78px - var(--sat)) -20px 24px;padding:calc(var(--mh) + var(--sat) + 40px) 20px 24px;background:#111;color:#fff}
-.brhero h1{font:400 min(76px,16vw)/.95 var(--menu);text-transform:uppercase;text-wrap:balance}
+.brhero h1{font:400 min(76px * var(--mw),16vw * var(--mw))/.95 var(--menu);text-transform:uppercase;text-wrap:balance}
 .brhero p{font-size:14px;line-height:1.4;color:rgba(255,255,255,.7);margin-top:12px}
 body.inroom.brover .top{background:none}
 body.inroom.brover .menuline{--ink:#fff;--paper:#111;color:#fff}
@@ -441,7 +442,7 @@ body.inroom.brover .menuline{--ink:#fff;--paper:#111;color:#fff}
 .gcmeta{position:absolute;z-index:1;left:var(--gx);right:var(--gx);top:calc(var(--mh) + var(--sat) + 8px);display:flex;justify-content:space-between;
   font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em}
 .gcover .brcap{position:absolute;z-index:1;left:var(--gx);right:var(--gx);bottom:calc(28px + var(--sab))}
-.gcover h1{font:400 min(60px,15vw)/.92 var(--menu);text-transform:uppercase;text-wrap:balance}
+.gcover h1{font:400 min(60px * var(--mw),15vw * var(--mw))/.92 var(--menu);text-transform:uppercase;text-wrap:balance}
 .gcover p{display:flex;justify-content:space-between;margin-top:14px;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em}
 body.ingallery.galover .top{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.ingallery.galover .menuline{--ink:#fff;--paper:#111;color:#fff}
@@ -826,7 +827,7 @@ body.ingallery .gf figcaption,body.ingallery .gch span{color:var(--ink)}
 .gfil .origins{-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
 /* chapter opener: one per shoot */
 .gch{display:flex;flex-direction:column;align-items:flex-start;padding:90px var(--gx) 10px}
-.gch b{font:400 min(29vw,170px)/.86 var(--menu);text-transform:uppercase;letter-spacing:-.01em;margin:6px 0 10px;white-space:nowrap}
+.gch b{font:400 min(29vw * var(--mw),170px * var(--mw))/.86 var(--menu);text-transform:uppercase;letter-spacing:-.01em;margin:6px 0 10px;white-space:nowrap}
 .gch span{font:500 10px var(--mono);color:var(--mute);text-transform:lowercase}
 /* the blocks */
 .gb{display:flex;margin-top:var(--gap,64px)}
@@ -905,7 +906,7 @@ body.ingallery .gf figcaption,body.ingallery .gch span{color:var(--ink)}
 .listen{position:fixed;inset:0;z-index:45;overflow:hidden;overscroll-behavior:none;color:var(--lsfg,#F7F7F5);background:#111;
   opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .3s,transform .3s,visibility 0s .3s,color .5s;user-select:none;-webkit-user-select:none;
   --lscard:min(372px,50dvh);--lsdial:min(184px,calc(var(--lscard) - 188px));
-  --lsx:max(0px,(100vw - 480px) / 2);--lsws:min(27vw,130px)} /* --lsx: wider than a phone (tablets) = the phone layout in a centred 480px column, the colour still full screen */
+  --lsx:max(0px,(100vw - 480px) / 2);--lsws:min(27vw * var(--mw),130px * var(--mw))} /* --lsx: wider than a phone (tablets) = the phone layout in a centred 480px column, the colour still full screen */
 body.inlisten .listen{opacity:1;visibility:visible;transform:none;transition:opacity .3s,transform .3s,color .5s}
 .lsbg{position:absolute;inset:0;transition:opacity .6s ease}
 .lsbg.off{opacity:0}
@@ -936,6 +937,9 @@ body.inlisten .listen{opacity:1;visibility:visible;transform:none;transition:opa
 .lsname i{font-style:normal;flex:none;opacity:.5}
 /* a coffee's page opened from coffee + music sits over it; ✕ / back comes back here */
 body.inlisten .coffee{z-index:46}
+/* coffee page / radio -> back room (rate it): both just fade, the coffee page stays on top (openRoom adds .toroom for 400 ms) */
+body.toroom .coffee{z-index:46;transform:none}
+body.toroom .listen{transition:none!important} /* hidden behind the coffee page anyway: gone at once, so only the coffee page fades */
 .lsticks{display:flex;align-items:center;height:28px;margin-top:8px;padding:0 6px;touch-action:none;cursor:pointer}
 .lsticks i{width:1.5px;height:11px;background:#111;opacity:.3;margin:0 2.5px;border-radius:1px;transition:height .2s,opacity .2s}
 .lsticks i.gap{margin-left:9px}
@@ -1106,3 +1110,6 @@ body.playing .coffee{padding-bottom:calc(28px + var(--sab) + 64px)}
 body.playing #gallery{padding-bottom:calc(124px + var(--sab))}
 /* the statistics question waits while a sheet is open: it sat on top of the postcard sheet and blocked its tick box + send button (7 Dec 2026) */
 body:has(#sheet.on) .consent,body:has(.coffee.on) .consent{display:none} /* it covered the rate-it stars on a coffee page */
+/* the menu font's letter spacing (--mls in :root, Remon 7 Dec 2026): every place it's used but the menu words (Remon: not for the nav), after their own rules so it wins */
+.panel.t b,.intro figcaption>b,.sname,.coffee h2,.sheetbox h2,.brhero h1,.gcover h1,.pstats b,.evd,.gch b,.lsword,.lgtabs button,
+.rvtop b,.rv blockquote,.rv.more b,.rrtext b{letter-spacing:var(--mls)}
