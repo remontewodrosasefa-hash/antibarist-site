@@ -331,10 +331,10 @@ function postTile() {
   $('rposts').textContent = on ? 'signed up' : 'sign up';
   b.setAttribute('aria-label', on ? "postcard from antibarist: you're signed up" : 'postcard from antibarist: sign up for our emails');
 }
-// the postmark over the stamp: a ring with "antibarist · kreuzberg · berlin ·" round it, today's date, wavy lines
+// the postmark over the stamp: a ring with "antibarist · frameworks berlin ·" round it, today's date, wavy lines
 const postmark = () => { const d = new Date(), dd = [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map(pad).join('.');
   return `<svg class="pcpm" viewBox="0 0 124 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="17"/>
-    <path id="pcarc" d="M32 32m-23 0a23 23 0 1 1 46 0a23 23 0 1 1-46 0" stroke="none"/><text class="pcarc"><textPath href="#pcarc">antibarist · kreuzberg · berlin ·</textPath></text>
+    <path id="pcarc" d="M32 32m-23 0a23 23 0 1 1 46 0a23 23 0 1 1-46 0" stroke="none"/><text class="pcarc"><textPath href="#pcarc">antibarist · frameworks berlin ·</textPath></text>
     <text class="pcday" x="32" y="35" text-anchor="middle">${dd}</text>${[20, 32, 44].map(y => `<path d="M64 ${y}q7.5-5 15 0t15 0t15 0t15 0"/>`).join('')}</svg>`; };
 // The sheet = the back of a real postcard (Remon, 7 Dec 2026: the form felt generic): title + the stamp with a postmark on it,
 // a dividing line with the message left and "from" on ruled lines right, then the "to" line (the email) and the tick box.
@@ -386,7 +386,7 @@ function radioTile() {
   d.setAttribute('aria-label', on ? 'stop the music' : `play music for ${c.n}`);
   d.classList.toggle('wait', tuneState === 'wait');
   const t = $('rradio'); t.style.setProperty('--dc', dc); t.style.setProperty('--di', d.style.getPropertyValue('--di')); t.classList.toggle('on', on);
-  $('rrline').innerHTML = on ? `${BARS}<span>${esc(tune.name)}${withOthers()}</span>` : '<span>music that tastes like the coffee</span>';
+  $('rrline').innerHTML = on ? `${BARS}<span>${esc(tune.name)}${withOthers()}</span>` : '<span>music to match the coffee</span>';
 }
 { const base = radioUI; radioUI = function () { base(); radioTile(); }; }
 

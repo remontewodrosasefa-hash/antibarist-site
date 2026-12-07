@@ -1,6 +1,7 @@
 :root{
   --bg:#F7F7F5; --ink:#111; --paper:#fff; /* paper = text on black things */ --mute:#8A8A86; --pill:#EDEDEB; --line:#C9C9C5;
-  --ui:'DM Sans',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace; --menu:'Anton',Impact,sans-serif; --logo:'Amatic SC',cursive;
+  --ui:'DM Sans',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace; --menu:'Bricolage Grotesque',Impact,sans-serif; /* was 'Anton' (trying Bricolage, 7 Dec 2026) */
+  --mw:.74; /* how wide the menu font runs next to Anton (1 = Anton): the big screen-wide headlines scale by it */ --logo:'Amatic SC',cursive;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   --top:159px; /* height of the header on mobile (chips 16 px above the rating line, Dec 2026) */ --mh:70px; /* menu line height */ --io:0px; /* intro video still showing (introOffset() in app.js) */ --tk:26px; /* height of the ticker strip at the bottom (plus the safe area under it) */
 }
@@ -126,7 +127,7 @@ body.hasintro .intro{margin:0 -20px}
 .intro.txt{height:auto;padding-top:calc(var(--mh) + var(--sat) + 40px)}
 .intro.txt::before{display:none}
 .intro.txt figcaption{position:static;padding:0 20px 20px;background:none}
-.intro.txt figcaption>b{font-size:min(76px,16vw)}
+.intro.txt figcaption>b{font-size:min(76px * var(--mw),16vw * var(--mw))}
 body.ontable .table{display:block}
 body.ontable .stage,body.ontable .selhead{display:none}
 /* swipe view on the roasters page: the cards start below the rating + switch line, with room for "on the shelves" above them */
@@ -429,7 +430,7 @@ body:has(#loader) .wn{opacity:0}
 /* Behind the bar starts like the landing page (Remon, 6 Dec 2026): a black block running up behind the menu, the line big in white Anton,
    so the switch between pages is obvious. The menu goes see-through with white words while it sits on it (heroMenu() in room.js) */
 .brhero{margin:calc(-78px - var(--sat)) -20px 24px;padding:calc(var(--mh) + var(--sat) + 40px) 20px 24px;background:#111;color:#fff}
-.brhero h1{font:400 min(76px,16vw)/.95 var(--menu);text-transform:uppercase;text-wrap:balance}
+.brhero h1{font:400 min(76px * var(--mw),16vw * var(--mw))/.95 var(--menu);text-transform:uppercase;text-wrap:balance}
 .brhero p{font-size:14px;line-height:1.4;color:rgba(255,255,255,.7);margin-top:12px}
 body.inroom.brover .top{background:none}
 body.inroom.brover .menuline{--ink:#fff;--paper:#111;color:#fff}
@@ -441,7 +442,7 @@ body.inroom.brover .menuline{--ink:#fff;--paper:#111;color:#fff}
 .gcmeta{position:absolute;z-index:1;left:var(--gx);right:var(--gx);top:calc(var(--mh) + var(--sat) + 8px);display:flex;justify-content:space-between;
   font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em}
 .gcover .brcap{position:absolute;z-index:1;left:var(--gx);right:var(--gx);bottom:calc(28px + var(--sab))}
-.gcover h1{font:400 min(60px,15vw)/.92 var(--menu);text-transform:uppercase;text-wrap:balance}
+.gcover h1{font:400 min(60px * var(--mw),15vw * var(--mw))/.92 var(--menu);text-transform:uppercase;text-wrap:balance}
 .gcover p{display:flex;justify-content:space-between;margin-top:14px;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em}
 body.ingallery.galover .top{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.ingallery.galover .menuline{--ink:#fff;--paper:#111;color:#fff}
@@ -826,7 +827,7 @@ body.ingallery .gf figcaption,body.ingallery .gch span{color:var(--ink)}
 .gfil .origins{-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
 /* chapter opener: one per shoot */
 .gch{display:flex;flex-direction:column;align-items:flex-start;padding:90px var(--gx) 10px}
-.gch b{font:400 min(29vw,170px)/.86 var(--menu);text-transform:uppercase;letter-spacing:-.01em;margin:6px 0 10px;white-space:nowrap}
+.gch b{font:400 min(29vw * var(--mw),170px * var(--mw))/.86 var(--menu);text-transform:uppercase;letter-spacing:-.01em;margin:6px 0 10px;white-space:nowrap}
 .gch span{font:500 10px var(--mono);color:var(--mute);text-transform:lowercase}
 /* the blocks */
 .gb{display:flex;margin-top:var(--gap,64px)}
@@ -905,7 +906,7 @@ body.ingallery .gf figcaption,body.ingallery .gch span{color:var(--ink)}
 .listen{position:fixed;inset:0;z-index:45;overflow:hidden;overscroll-behavior:none;color:var(--lsfg,#F7F7F5);background:#111;
   opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .3s,transform .3s,visibility 0s .3s,color .5s;user-select:none;-webkit-user-select:none;
   --lscard:min(372px,50dvh);--lsdial:min(184px,calc(var(--lscard) - 188px));
-  --lsx:max(0px,(100vw - 480px) / 2);--lsws:min(27vw,130px)} /* --lsx: wider than a phone (tablets) = the phone layout in a centred 480px column, the colour still full screen */
+  --lsx:max(0px,(100vw - 480px) / 2);--lsws:min(27vw * var(--mw),130px * var(--mw))} /* --lsx: wider than a phone (tablets) = the phone layout in a centred 480px column, the colour still full screen */
 body.inlisten .listen{opacity:1;visibility:visible;transform:none;transition:opacity .3s,transform .3s,color .5s}
 .lsbg{position:absolute;inset:0;transition:opacity .6s ease}
 .lsbg.off{opacity:0}
@@ -914,7 +915,7 @@ body.inlisten .listen{opacity:1;visibility:visible;transform:none;transition:opa
 .lsback b{font:600 13px var(--ui)}
 .lshead span{font:500 12px var(--mono);opacity:.7}
 .lsstage{position:absolute;left:var(--lsx);right:var(--lsx);top:calc(44px + var(--sat));bottom:calc(var(--lscard) + 24px + var(--sab));touch-action:pan-y}
-.lsword{position:absolute;font-family:'Anton',sans-serif;font-size:var(--lsws);line-height:.8;letter-spacing:-.005em;z-index:1}
+.lsword{position:absolute;font-family:var(--menu);font-size:var(--lsws);line-height:.8;letter-spacing:-.005em;z-index:1}
 .lsw1{top:0;left:14px}.lsw2{bottom:0;right:14px}
 .lsmeta{position:absolute;font:400 11px/1.45 var(--mono);opacity:.75;z-index:1;left:18px}
 .lsm1{top:calc(var(--lsws) * .8 + 10px);max-width:29%}
@@ -1038,7 +1039,7 @@ html{touch-action:pan-x pan-y}
 .rrtext::after{content:'›';position:absolute;right:8px;top:50%;transform:translateY(-55%);font-size:22px;opacity:.7}
 .rrtext b{font:400 22px/.95 var(--menu);text-transform:uppercase;letter-spacing:.01em}
 .rrtext small{display:flex;align-items:center;gap:6px;max-width:100%;margin-top:4px;font:500 10px/14px var(--mono);opacity:.8}
-.rrtext small span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrtext small span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.rradio.on .rrring{animation:none}}
 /* ---------- postcard sheet (Remon, 7 Dec 2026): the sheet in the stamp coffee's colours, the postcard on it white paper with a
    light paper texture (asked for by Remon: wins over "no grain" for this card only), a tick box like Frameworks' sign-up ---------- */
@@ -1056,7 +1057,7 @@ html{touch-action:pan-x pan-y}
 .pcstamp .pst.big{width:72px;height:88px}
 .pcpm{position:absolute;left:-46px;top:40px;width:112px;height:58px;transform:rotate(-12deg);fill:none;stroke:#111;stroke-width:1.4;opacity:.55;pointer-events:none;overflow:visible}
 .pcarc{font:500 5.6px var(--mono);letter-spacing:.5px;text-transform:uppercase;fill:#111;stroke:none}
-.pcday{font:500 8px var(--mono);fill:#111;stroke:none}
+.pcday{font:500 6.4px var(--mono);fill:#111;stroke:none}
 /* the middle: message left, a dividing line, "from" on ruled lines right */
 .pcmid{display:grid;grid-template-columns:1fr 1px 104px;gap:14px;flex:1}
 .pcmid::before{content:'';grid-column:2;grid-row:1;background:#111;opacity:.25}
@@ -1104,3 +1105,5 @@ body.playing.inroom .stick{bottom:106px}
 body.playing .votetab{bottom:calc(214px + var(--sab))}
 body.playing .coffee{padding-bottom:calc(28px + var(--sab) + 64px)}
 body.playing #gallery{padding-bottom:calc(124px + var(--sab))}
+/* the statistics question waits while a sheet is open: it sat on top of the postcard sheet and blocked its tick box + send button (7 Dec 2026) */
+body:has(#sheet.on) .consent{display:none}

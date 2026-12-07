@@ -17,6 +17,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'dist' / 'shopify'
 SUFFIX = sys.argv[sys.argv.index('--suffix') + 1] if '--suffix' in sys.argv else ''
 P = 'ab_'
+# a test template gets its own copies of the scripts + styles (ab_<suffix>_app.js), so pushing it never changes the live
+# homepage, which loads ab_app.js etc. (7 Dec 2026: before this a "test" push quietly updated the live site too). Images stay shared.
+SP = P + (SUFFIX + '_' if SUFFIX else '')
 SKIP_DIRS = {'img/intro'}  # not used since 5 Dec 2026
 
 def flat(path): return P + path.replace('/', '_')
@@ -48,7 +51,7 @@ def main():
     # scripts + styles (versioned so a new build is never served from cache)
     ver = {}
     for f in sorted(ROOT.glob('*.js')) + [ROOT / 'style.css']:
-        n = P + f.name; names.add(n)
+        n = SP + f.name; names.add(n)
         t = rewrite(f.read_text()); (OUT / 'assets' / n).write_text(t)
         ver[f.name] = hashlib.md5(t.encode()).hexdigest()[:8]
     ver['fonts/fonts.css'] = hashlib.md5((OUT / 'assets' / flat('fonts/fonts.css')).read_bytes()).hexdigest()[:8]
@@ -67,7 +70,7 @@ def main():
     # scripts + styles by their full address (Shopify's asset_url, versioned), not relative to <base>: some browsers
     # fetched them from the page's own folder (404) and then nothing worked (Remon, Dec 2026, desktop)
     full = lambda n: '{% endraw %}https:{{ \'' + n + '\' | asset_url }}{% raw %}'
-    html = re.sub(r'(src|href)="(?!ab_)([\w\-]+\.(?:js|css))"', lambda m: f'{m.group(1)}="{full(P + m.group(2))}"', html)
+    html = re.sub(r'(src|href)="(?!ab_)([\w\-]+\.(?:js|css))"', lambda m: f'{m.group(1)}="{full(SP + m.group(2))}"', html)
     html = html.replace(f'href="{flat("fonts/fonts.css")}"', f'href="{full(flat("fonts/fonts.css"))}"')
     html = re.sub(r'<title>.*?</title>\n?', '', html)
     html = html.replace("location.replace('desktop.html'+location.search+location.hash)",
