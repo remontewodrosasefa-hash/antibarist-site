@@ -19,15 +19,15 @@ const lsOn = () => document.body.classList.contains('inlisten');
 function drawListen() {
   const el = $('listen');
   el.innerHTML = `<div class="lsbg"></div><div class="lsbg off"></div>
-    <header class="lshead"><button class="lsback" id="lsBack" aria-label="back to the shelves"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M7 1L1 7l6 6M1 7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>antibarist</b></button><span id="lsCount"></span></header>
+    <header class="lshead"><button class="lsback" id="lsBack" aria-label="back"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M7 1L1 7l6 6M1 7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>antibarist</b></button><span id="lsCount"></span></header>
     <section class="lsstage" id="lsStage">
       <div class="lsword lsw1">Coffee</div><div class="lsmeta lsm1" id="lsM1"></div>
-      <div class="lsbag" id="lsBag"></div>
+      <button class="lsbag" id="lsBag"></button>
       <div class="lsmeta lsm2" id="lsM2"></div><div class="lsword lsw2">Music</div>
     </section>
     <section class="lscard">
       <div class="lsk" id="lsK"></div>
-      <h2 class="lsname" id="lsName"></h2>
+      <button class="lsname" id="lsName"></button>
       <div class="lsticks" id="lsTicks" aria-hidden="true">${LS.list.map((c, i) => `<i${i && c.r !== LS.list[i - 1].r ? ' class="gap"' : ''}></i>`).join('')}</div>
       <div class="lsdial" id="lsDial">
         <div class="lsring" id="lsRing"><div class="lsdot"></div></div>
@@ -39,6 +39,9 @@ function drawListen() {
       <div class="lshint" id="lsHint"></div>
     </section>`;
   $('lsBack').onclick = () => closeListen();
+  // tap the bag or the name = that coffee's page, over this one (✕ or back comes back here)
+  const page = () => { if (Date.now() - (LS.swiped || 0) < 400) return; const c = LS.list[LS.at], i = coffeesOf(c.r).indexOf(c); hit('listen_coffee', { coffee: c.n }); openCoffee(i, LS.R[c.r]); };
+  $('lsBag').onclick = page; $('lsName').onclick = page;
   $('lsPrev').onclick = () => lsGo(-1);
   $('lsNext').onclick = () => lsGo(1);
   $('lsPlay').onclick = () => {
@@ -60,7 +63,8 @@ function lsShow(i, dir = 0) {
   const n = pad(LS.at + 1) + '/' + pad(N);
   $('lsCount').textContent = n;
   $('lsK').textContent = LS.R[c.r].name + ' · ' + n;
-  $('lsName').textContent = c.n + (c.v && !['random', 'limited'].includes(c.v) ? ' · ' + c.v : '');
+  $('lsName').innerHTML = `<span>${esc(c.n + (c.v && !['random', 'limited'].includes(c.v) ? ' · ' + c.v : ''))}</span><i aria-hidden="true">›</i>`;
+  $('lsName').setAttribute('aria-label', c.n + ': open its page'); $('lsBag').setAttribute('aria-label', c.n + ': open its page');
   $('lsM1').innerHTML = [LS.R[c.r].name, c.o, c.proc].filter(Boolean).join('<br>');
   $('lsM2').innerHTML = c.mix.name + '<br>' + (c.mix.why ? 'because ' + c.mix.why : 'no notes yet');
   $('lsTicks').querySelectorAll('i').forEach((t, j) => t.classList.toggle('on', j === LS.at));
@@ -141,24 +145,25 @@ function lsSwipeWire() {
   s.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; });
   s.addEventListener('pointerup', e => {
     if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) LS.swiped = Date.now(); // not a tap: the bag doesn't open
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) lsGo(dx < 0 ? 1 : -1);
   });
 }
 addEventListener('keydown', e => {
-  if (!lsOn()) return;
+  if (!lsOn() || $('coffee').classList.contains('on') || $('sheet').classList.contains('on')) return; // a coffee page or sheet is on top
   if (e.key === 'ArrowRight') lsGo(1); else if (e.key === 'ArrowLeft') lsGo(-1);
   else if (e.key === 'Escape') closeListen();
 });
 
-function openListen() {
+function openListen(start) { // start: a coffee to begin on (the back room's dial)
   if (lsOn()) return;
   hit('listen_open');
   closeCoffee(); if (typeof closePop === 'function') closePop(); $('sheet').classList.remove('on');
   if (location.hash !== '#listen') { history.pushState(null, '', '#listen'); LS.pushed = true; }
   LS.list.forEach(c => c.mix = mixFor(c)); // fresh each visit (the Mystery Pick is random)
   // start on the coffee that's playing, else where the shelves are
-  const k = tuneState !== 'off' && tune.ckey, i = k ? LS.list.findIndex(c => ckeyOf(c) === k) : -1;
-  const r = i < 0 && typeof shelfInView === 'function' && table ? shelfInView() : null;
+  const k = tuneState !== 'off' && tune.ckey, i = start && start.n ? LS.list.indexOf(start) : k ? LS.list.findIndex(c => ckeyOf(c) === k) : -1;
+  const r = i < 0 && typeof shelfInView === 'function' && table && !document.body.classList.contains('inroom') ? shelfInView() : null;
   LS.at = i >= 0 ? i : Math.max(0, r ? LS.list.findIndex(c => c.r === r.id) : 0);
   LS.rot = LS.at * lsStep();
   drawListen(); document.body.classList.add('inlisten'); $('listen').setAttribute('aria-hidden', 'false');
@@ -172,5 +177,5 @@ function closeListen(fromHistory) {
   if (!fromHistory && location.hash === '#listen') { if (LS.pushed) history.back(); else history.replaceState(null, '', location.pathname + location.search); }
   LS.pushed = false;
 }
-addEventListener('popstate', () => { if (location.hash === '#listen') lsOn() || openListen(); else closeListen(true); });
+addEventListener('popstate', () => { if (location.hash === '#listen') lsOn() || openListen(); else if (!/^#c\//.test(location.hash)) closeListen(true); });
 if (location.hash === '#listen') openListen(); // a shared link straight into it

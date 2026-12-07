@@ -264,30 +264,40 @@ const TABS = ['feed', 'events', 'reviews', 'messages'];
 function openRoom(tab, o = {}) {
   if (tab) { BR.tab = tab; BR.thread = o.thread || null; BR.post = o.post || null; }
   if ('coffee' in o) BR.coffee = o.coffee;
-  BR.writing = !!o.write;
+  BR.writing = !!o.write; BR.preStars = o.stars || 0;
   if (!roomOn()) { BR.seenAt = localStorage.getItem('room.seen') || new Date().toISOString(); BR.more = 0; } // "new for you" = since your last visit, kept for this one
   closeCoffee(); closePop(); $('sheet').classList.remove('on');
   if (location.hash !== '#backroom') { history.pushState(null, '', '#backroom'); roomPushed = true; }
   document.body.classList.add('inroom');
   $('backroom').innerHTML = `<div id="br">
+    <div class="brhero"><div class="brcap"><h1>the regulars' corner</h1><p>who's here, what they're drinking, what's coming up.</p></div></div>
     <div class="rtiles"><button class="rdress" id="rdress" aria-label="you: your profile and your cat">${DRESS_ICON}<span><b>you</b><small>your profile</small></span></button>
-    <button class="rdress" id="rpost">${stampHTML()}</button></div>
-    <div class="room" id="room"><span id="roomcount"></span></div>
+    <div class="rradio" id="rradio"><button class="rrdial" id="rrplay"><i class="rrring"></i><i class="rrdot"></i><span class="rrbtn"></span></button>
+      <button class="rrtext" id="rropen" aria-label="open coffee radio"><b>coffee radio</b><small id="rrline"></small></button></div></div>
     <div id="brvote"></div>
     <div class="seg brtabs" id="brtabs">${TABS.map(t => `<button data-t="${t}">${t}<i></i></button>`).join('')}</div>
-    <div id="brbody"></div></div>`;
-  $('backroom').scrollTop = 0;
+    <div id="brbody"></div>
+    <div class="rdock"><div class="room" id="room"></div></div></div>`;
+  $('backroom').scrollTop = 0; $('backroom').onscroll = heroMenu; heroMenu();
   document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'backroom'));
   roomCats.forEach(c => { $('room').appendChild(c.el); c.draw(); }); roomCrowd();
   $('brtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { BR.thread = null; BR.post = null; BR.writing = false; roomTab(b.dataset.t); sbox().scrollTop = 0; } };
   $('brbody').onclick = roomAct;
   $('rdress').onclick = () => openProfile(BR.me);
-  $('rpost').onclick = postcard; postTile();
+  $('rropen').onclick = () => { hit('listen_open', { from: 'backroom' }); openListen(radioCoffee()); };
+  $('rrplay').onclick = () => { const c = radioCoffee(); tuneState !== 'off' ? stopRadio() : play({ ...mixFor(c), ckey: ckeyOf(c) }); };
+  radioTile();
   syncRoomCats(); roomCount(); badge(); drawVote(); roomTab();
+}
+// the black top like the landing page (Remon, 6 Dec 2026): the menu sits on it, see-through with white words, until the headline would
+// slide under it
+function heroMenu() {
+  const c = document.querySelector('#br .brcap'), m = $('menuline');
+  document.body.classList.toggle('brover', !!c && roomOn() && c.getBoundingClientRect().top > m.getBoundingClientRect().bottom);
 }
 function closeRoom(fromHistory) {
   if (!roomOn()) return;
-  document.body.classList.remove('inroom'); $('backroom').innerHTML = '';
+  document.body.classList.remove('inroom', 'brover'); $('backroom').innerHTML = '';
   document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'roasters'));
   if (!fromHistory && location.hash === '#backroom') { if (roomPushed) history.back(); else history.replaceState(null, '', location.pathname + location.search); }
   roomPushed = false; place();
@@ -298,48 +308,88 @@ addEventListener('popstate', () => { if (location.hash === '#backroom') roomOn()
 const shopCustomer = (email, coffee) => !RC.shop || !roomApi || !roomApi.shopify || BR.state !== 'ok' ? Promise.resolve('off')
   : roomApi.shopify({ email, coffee }).then(() => 'ok', () => 'fail');
 
-// ---------- postcard from antibarist (Remon, 6 Dec 2026): the email sign-up, a tile next to "you" ----------
-// The tile is a stamp (stampHTML()). The sheet looks like the back of a postcard (A6) with that stamp, the message in Anton (Hoa's handwriting for now),
-// the email on the address line. The email joins Shopify > Customers as a subscriber (tag: postcard) via shopPost() (app.js);
-// the postcards go out with Shopify Email. Double opt-in is on in Shopify, so they confirm by email first.
-// localStorage.postcard = signed up in this browser, postcardTo = the address shortened (re•••@gmail.com) for the card.
-// the stamp (Remon, 6 Dec 2026, after vintage stamp references): the whole stamp, perforated edge too, in one shelf coffee's
-// flavour colours (like its coffee page), "postcard" big in Anton, small print. No bag photos, no white paper, no frame line
-// inside (Remon: too busy). A different coffee each visit; the tile and the sheet show the same one.
-// On the sheet the stamp is upright with Hoa's sticker cat in the middle.
+// ---------- postcard from antibarist: the email sign-up (Remon, 6 + 7 Dec 2026) ----------
+// A stamp bottom right on the shelves (#postBtn, drawn by postTile()). Its goal is the email (Remon, 7 Dec 2026). Tap = the sheet:
+// the back of an A6 postcard (white paper) with the email on its address line, on a sheet in the stamp's colours, then a tick box
+// "send me emails" (like Frameworks' sign-up; it's the consent). The email joins Shopify > Customers as a subscriber via shopPost(), tag: postcard.
+// No double opt-in (Remon, 7 Dec 2026: switched off in Shopify). A 10% stamgast card (+ Google Wallet) was tried and taken out
+// for now: maybe later. localStorage: postcard = signed up (date), postcardTo = the address shortened.
+// the stamp: the whole stamp, perforated edge too, in one shelf coffee's flavour colours (like its coffee page). No bag photos,
+// no white paper, no frame line inside (Remon: too busy). A different coffee each visit; everywhere shows the same one.
 const stampCoffee = (l => l[Math.floor(Math.random() * l.length)])(COFFEES.filter(c => (c.notes || []).length));
+const stampCols = () => stampCoffee ? coffeeColours(stampCoffee) : { bg: '#111', fg: '#F7F7F5' };
 function stampHTML(big) {
-  const c = stampCoffee, C = c ? coffeeColours(c) : { bg: '#111', fg: '#F7F7F5' };
-  const cap = c ? `<em>${esc(c.n)}${c.o ? ' · ' + esc(c.o) : ''}</em>` : '';
+  const c = stampCoffee, C = stampCols(), cap = c ? `<em>${esc(c.n)}${c.o ? ' · ' + esc(c.o) : ''}</em>` : '';
   return `<span class="pst${big ? ' big' : ''}" style="background:${C.bg};color:${C.fg}" aria-hidden="true"><span class="pstin">${big
-    ? `<small class="pstyr">berlin/2026</small><i class="pstcat"></i>${cap}` : '<b>postcard</b><small id="rposts"></small>'}</span></span>`; // the tile has no room for the coffee's name
+    ? `<small class="pstyr">berlin/2026</small><i class="pstcat"></i>${cap}`
+    : `<small>postcard</small><i class="pstcat"></i><small id="rposts"></small>`}</span></span>`;
 }
 function postTile() {
-  const on = !!localStorage.getItem('postcard'), s = $('rposts'); if (!s) return;
-  s.textContent = on ? "you're signed up" : 'from antibarist';
-  $('rpost').setAttribute('aria-label', on ? "postcard from antibarist: you're signed up" : 'postcard from antibarist: sign up for our emails');
+  const b = $('postBtn'); if (!b) return;
+  const on = !!localStorage.getItem('postcard');
+  if (!b.firstChild) { b.innerHTML = stampHTML(); b.onclick = postcard; }
+  $('rposts').textContent = on ? 'signed up' : 'sign up';
+  b.setAttribute('aria-label', on ? "postcard from antibarist: you're signed up" : 'postcard from antibarist: sign up for our emails');
 }
+// the postmark over the stamp: a ring with "antibarist · kreuzberg · berlin ·" round it, today's date, wavy lines
+const postmark = () => { const d = new Date(), dd = [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map(pad).join('.');
+  return `<svg class="pcpm" viewBox="0 0 124 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="17"/>
+    <path id="pcarc" d="M32 32m-23 0a23 23 0 1 1 46 0a23 23 0 1 1-46 0" stroke="none"/><text class="pcarc"><textPath href="#pcarc">antibarist · kreuzberg · berlin ·</textPath></text>
+    <text class="pcday" x="32" y="35" text-anchor="middle">${dd}</text>${[20, 32, 44].map(y => `<path d="M64 ${y}q7.5-5 15 0t15 0t15 0t15 0"/>`).join('')}</svg>`; };
+// The sheet = the back of a real postcard (Remon, 7 Dec 2026: the form felt generic): title + the stamp with a postmark on it,
+// a dividing line with the message left and "from" on ruled lines right, then the "to" line (the email) and the tick box.
+// Around it the sheet is frosted glass in the stamp coffee's colours.
 function postcard() {
-  const done = !!localStorage.getItem('postcard');
+  const done = !!localStorage.getItem('postcard'), to = localStorage.getItem('postcardTo'), C = stampCols();
   hit('postcard_open', { done });
-  sheet(`<div class="pcard"><div class="pchead"><h2>postcard from antibarist</h2>${stampHTML(true)}</div>
-    ${done ? `<p>you're signed up. check your inbox and tap confirm, then they start coming.</p>${localStorage.getItem('postcardTo') ? `<div class="pcto"><span>to</span>${esc(localStorage.getItem('postcardTo'))}</div>` : ''}`
-    : `<p>now and then, one in your inbox: new bags on the shelf, recipes, beautiful packaging.</p><p class="pcno">no ads. no spam. leave any time.</p>
-    <form id="pcform"><label for="pcmail">to</label><input id="pcmail" type="email" required placeholder="your email" autocomplete="email" inputmode="email" enterkeyhint="send"></form>`}</div>
-    ${done ? '' : '<button class="pill big pcsend" form="pcform">send me postcards</button>'}
+  sheet(`<div class="pcard">
+    <div class="pchead"><h2>postcard from antibarist</h2><span class="pcstamp">${stampHTML(true)}${postmark()}</span></div>
+    <div class="pcmid"><div class="pcmsg">${done ? `<p>you're signed up. your 10% card is in your inbox: show it at the counter.</p>`
+      : `<p>new bags on the shelf, recipes, beautiful packaging and where we pop up next.</p><p class="pcno">no ads. no spam. leave any time.</p>`}</div>
+      <div class="pcfrom"><small>from</small><i>hoa</i><i>antibarist</i><i>frameworks berlin</i></div></div>
+    ${done ? `<div class="pcline"><span>to</span><b>${esc(to || 'you')}</b></div>`
+      : `<form id="pcform"><div class="pcline"><label for="pcmail">to</label><input id="pcmail" type="email" required placeholder="your email" autocomplete="email" inputmode="email" enterkeyhint="send"></div>
+      <label class="pcok"><input type="checkbox" id="pcok" required><span>send me emails from antibarist</span></label></form>`}</div>
+    ${done ? '' : `<button class="pill big pcsend" form="pcform">send me postcards + 10%</button>`}
     <p class="rpriv">what we do with your email: <button data-legal="datenschutz">datenschutz</button></p>`);
+  const box = $('sheetBody').parentNode;
+  box.classList.add('pcsheet'); box.classList.toggle('pcdark', C.fg !== '#111111'); box.style.setProperty('--pcbg', C.bg); box.style.color = C.fg;
   const f = $('pcform'); if (!f) return;
   f.onsubmit = e => {
     e.preventDefault();
-    const b = document.querySelector('.pcsend'), email = $('pcmail').value.trim(); b.disabled = true; b.textContent = 'sending…';
-    localStorage.setItem('postcardTo', maskMail(email)); // shortened, only for "to re•••@gmail.com" on the signed-up card
+    const b = document.querySelector('.pcsend'), email = $('pcmail').value.trim();
+    b.disabled = true; b.textContent = 'sending…';
+    // the ticked box is the consent (no confirm email any more, Remon 7 Dec 2026)
     shopPost('customer', { 'contact[email]': email, 'contact[tags]': 'postcard' }, 'postcard').then(s => {
-      if (s === 'fail') { b.disabled = false; b.textContent = 'send me postcards'; return toast("that didn't go through. try again"); }
-      localStorage.setItem('postcard', new Date().toISOString()); hit('postcard_signup', {});
+      if (s === 'fail') { b.disabled = false; b.textContent = 'send me postcards + 10%'; return toast("that didn't go through. try again"); }
+      localStorage.setItem('postcard', new Date().toISOString()); localStorage.setItem('postcardTo', maskMail(email));
+      hit('postcard_signup', {});
       postcard(); postTile();
     });
   };
 }
+postTile(); // the shelves were drawn before this file loaded
+
+// ---------- coffee radio behind the bar (Remon, 7 Dec 2026: moved here from the shelves, looks like the dial on coffee + music) ----------
+// A grey tile next to "you": a small dial in a coffee's flavour colour (the one playing, else this visit's stamp coffee) with
+// its play button in the middle (tap = that coffee's mixtape, again = stop), then "coffee radio" + what's on. Tap the words =
+// coffee + music (listen.js), starting on that coffee.
+const radioCoffee = () => (tuneState !== 'off' && tune.ckey && COFFEES.find(c => ckeyOf(c) === tune.ckey)) || stampCoffee || COFFEES[0];
+const RR_PLAY = '<svg width="12" height="14" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg>';
+const RR_STOP = '<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="2" fill="currentColor"/></svg>';
+function radioTile() {
+  const d = $('rrplay'); if (!d) return;
+  const c = radioCoffee(), on = tuneState !== 'off', dc = coffeeColours(c).cs[0] || '#2A2A2A';
+  d.style.setProperty('--dc', dc);
+  d.style.setProperty('--di', contrast(dc, '#F7F7F5') >= contrast(dc, '#111111') ? '#F7F7F5' : '#111111');
+  d.querySelector('.rrbtn').innerHTML = on ? RR_STOP : RR_PLAY;
+  d.setAttribute('aria-label', on ? 'stop the music' : `play music for ${c.n}`);
+  d.classList.toggle('wait', tuneState === 'wait');
+  const t = $('rradio'); t.style.setProperty('--dc', dc); t.style.setProperty('--di', d.style.getPropertyValue('--di')); t.classList.toggle('on', on);
+  $('rrline').innerHTML = on ? `${BARS}<span>${esc(tune.name)}${withOthers()}</span>` : '<span>music that tastes like the coffee</span>';
+}
+{ const base = radioUI; radioUI = function () { base(); radioTile(); }; }
+
 
 const openThread = p => openRoom('messages', { thread: { id: p.id, name: p.name } });
 const viewing = id => roomOn() && $('br') && BR.tab === 'messages' && BR.thread && BR.thread.id === id;
@@ -599,7 +649,7 @@ function openProfile(id, name, edit) {
   const revs = posts.filter(p => p.kind === 'review' && coffeeBy(p.coffee)).reverse(), said = posts.filter(p => p.kind === 'chat').reverse();
   const going = live ? BR.marks.filter(m => m.author === id && m.kind === 'going').map(m => EVENTS.find(e => e.id === m.ref)).filter(Boolean) : [];
   const stamps = live ? new Set(BR.marks.filter(m => m.kind === 'drank' && m.author === id && coffeeBy(m.ref)).map(m => m.ref)).size : 0;
-  const meta = [mine ? 'this is you' : peer ? 'here now' : '', (mine ? isRegular() : peer && peer.reg) ? 'regular' : '', peer && peer.mix ? 'listening to ' + peer.mix : ''].filter(Boolean).join(' · ');
+  const meta = [mine ? `this is you · ${BR.peers.size ? `${BR.peers.size + 1} here · tap a cat to say hi` : 'just you right now'}` : peer ? 'here now' : '', (mine ? isRegular() : peer && peer.reg) ? 'regular' : '', peer && peer.mix ? 'listening to ' + peer.mix : ''].filter(Boolean).join(' · ');
   const fav = coffeeBy(pf.fav), facts = [pf.brew ? `<span>brews with <b>${esc(brewName(pf.brew))}</b></span>` : '', fav ? `<span>favourite <b>${esc(coffeeName(fav))}</b></span>` : ''].filter(Boolean);
   const editor = `<form class="revform pfedit" id="pfedit">
       <input class="field" id="pfname" maxlength="12" placeholder="your name" autocomplete="off" value="${MYCAT.name === 'you' ? '' : esc(MYCAT.name)}">
@@ -717,10 +767,10 @@ function wireForms() {
 function reviewTop() {
   const el = $('brtop'); if (!el) return;
   if (!BR.writing) { el.innerHTML = nameGate() || `<button class="add wide" data-act="write">write a review</button>`; wireForms(); return; }
-  BR.stars = 0;
+  BR.stars = BR.preStars || 0; BR.preStars = 0;
   el.innerHTML = `<form class="revform" id="brrev">
     <select class="field" id="brcof">${coffeeOptions(BR.coffee, 'which coffee?')}</select>
-    <div class="rate" id="brrate">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-label="${RATE[n]}"></button>`).join('')}<span id="brratet">how was it?</span></div>
+    <div class="rate" id="brrate">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-label="${RATE[n]}"${n <= BR.stars ? ' class="on"' : ''}></button>`).join('')}<span id="brratet">${BR.stars ? RATE[BR.stars] : 'how was it?'}</span></div>
     <textarea class="field area" id="brtxt" maxlength="600" placeholder="what did it taste like? how did you brew it?"></textarea>
     <div class="row"><button type="button" class="dice" id="brrevx">cancel</button><button class="add">post review</button></div></form>`;
   $('brrate').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; BR.stars = +b.dataset.n;
@@ -789,11 +839,17 @@ function lightbox(id) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('lightbox').classList.remove('on'); });
 
 // ---------- on a coffee's own page: its reviews ----------
+// a row of 5 stars: tap one = write a review with that many already picked; the count (if any) = read them
+const STAR_SVG = '<svg width="24" height="24" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .6l1.3 2.8 3.1.4-2.3 2.1.6 3L5 7.4 2.3 8.9l.6-3L.6 3.8l3.1-.4z" stroke="currentColor" stroke-width=".7" stroke-linejoin="round"/></svg>';
 function roomCoffeeLine(c) {
-  const rs = BR.state === 'ok' ? reviewsOf(ckey(c)) : [], avg = rs.length && rs.reduce((a, p) => a + p.stars, 0) / rs.length;
-  return `<div id="drankbox"></div><button class="tune" id="revs">${rs.length ? `<span class="cupsm">${cupsText(avg)}</span><span>${rs.length} review${rs.length > 1 ? 's' : ''} in the back room</span>` : '<span>tried it? write a review</span>'}</button>`;
+  const rs = BR.state === 'ok' ? reviewsOf(ckey(c)) : [], avg = rs.length ? rs.reduce((a, p) => a + p.stars, 0) / rs.length : 0, on = Math.round(avg);
+  // one row (so the page fits one screen): RATE IT ☆☆☆☆☆ (4.5 · 2 ›)
+  return `<div class="crate"><h3>rate it</h3><div class="cstars" id="revs">${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}" class="${n <= on ? 'on' : ''}" aria-label="rate it ${n} of 5">${STAR_SVG}</button>`).join('')}</div>${rs.length ? `<button class="crevn" id="revn" aria-label="read the ${rs.length} review${rs.length > 1 ? 's' : ''}">${avg.toFixed(1)} · ${rs.length} ›</button>` : ''}</div>`;
 }
-function roomCoffeeWire(c) { $('revs').onclick = e => { e.stopPropagation(); roomCoffeeOpen(c); }; drawDrank(); } // + "I had this", community.js
+function roomCoffeeWire(c) {
+  $('revs').onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-n]'); if (b) openRoom('reviews', { coffee: ckey(c), write: true, stars: +b.dataset.n }); };
+  if ($('revn')) $('revn').onclick = e => { e.stopPropagation(); roomCoffeeOpen(c); };
+}
 function roomCoffeeOpen(c) { openRoom('reviews', { coffee: ckey(c), write: !reviewsOf(ckey(c)).length }); }
 
 // ---------- main page: other people's cats, see-through, walking along the ticker ----------

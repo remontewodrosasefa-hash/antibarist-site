@@ -1,0 +1,36 @@
+{%- comment -%}
+  Our own page after someone taps "Abonnieren" in Shopify's confirm email (Remon, 6 Dec 2026: it showed the old Dawn page).
+  Shopify draws that page itself, inside layout/theme.liquid, so the layout's first lines check for its text and render this instead.
+  Pushed as snippets/ab-thanks.liquid; the check at the top of layout/theme.liquid is described in CLAUDE.md.
+{%- endcomment -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<meta name="robots" content="noindex">
+<title>you're on the list · Antibarist</title>
+<link rel="stylesheet" href="{{ 'ab_fonts_fonts.css' | asset_url }}">
+<style>
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:#0A0A0A;color:#F7F7F5;font-family:'DM Sans',system-ui,sans-serif;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:24px;padding:32px 24px calc(32px + env(safe-area-inset-bottom));text-align:center}
+  .cat{width:120px;aspect-ratio:1152/532;background:#F7F7F5;-webkit-mask:url('{{ 'ab_img_cat.png' | asset_url }}') center/contain no-repeat;
+    mask:url('{{ 'ab_img_cat.png' | asset_url }}') center/contain no-repeat}
+  h1{font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(40px,13vw,88px);line-height:.92;letter-spacing:.005em}
+  p{font-size:16px;line-height:1.45;max-width:30ch;color:#BDBDB8}
+  small{font-family:'DM Mono',monospace;font-size:12px;color:#8A8A85}
+  a{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 24px;border-radius:999px;background:#F7F7F5;color:#0A0A0A;
+    font-weight:600;font-size:16px;text-decoration:none;margin-top:8px}
+</style>
+</head>
+<body>
+  <i class="cat" aria-hidden="true"></i>
+  <h1>you're on<br>the list</h1>
+  <p>postcards from antibarist are on their way: new bags on the shelf, recipes, beautiful packaging.</p>
+  <small>no ads. no spam. leave any time.</small>
+  <a href="/">back to the shelves</a>
+</body>
+</html>

@@ -43,6 +43,9 @@ body.tkwait .ticker{opacity:0;visibility:hidden} /* landing: no ticker while the
 .origins button i{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 6px 1px -2px;vertical-align:middle}
 .origins button.on i{box-shadow:0 0 0 1.5px var(--paper)}
 .origins button.none{opacity:.35}
+/* taste chips in their flavour colour; picked = a ring in the text colour + a tick (the colour stays) */
+.origins button.tc.on{box-shadow:inset 0 0 0 2px currentColor}
+.origins button svg{margin:0 6px 1px -2px;vertical-align:middle}
 /* the group labels in the chip row (COUNTRY, PROCESS): a thin line before them so the groups read apart */
 .origins .glab{flex:none;align-self:center;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding:0 2px 0 12px;margin-left:4px;border-left:1px solid var(--line);line-height:22px}
 .chip[hidden]{display:none}
@@ -372,23 +375,34 @@ body:has(#loader) .wn{opacity:0}
 .coffee.on{opacity:1;visibility:visible;transform:none;transition:opacity .3s,transform .3s}
 .coffee .x{position:fixed;right:14px;top:calc(14px + var(--sat));z-index:2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:inherit;background:rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .lightbg .x{background:rgba(255,255,255,.5)}
-.cin{max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:44px}
+/* the whole page fits one screen, no scrolling (Remon, 7 Dec 2026): the bag takes whatever height is left, gaps shrink on short phones */
+.cin{max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:100%;--g:clamp(8px,1.8vh,20px)}
+.cin>*{flex:none}
 .coffee .k{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.04em;opacity:.7}
-.coffee h2{font:400 46px/.95 var(--menu);text-transform:uppercase;margin-top:10px}
-.coffee .pic{width:min(78vw,340px,38vh);aspect-ratio:1;margin:18px auto 8px;background:center/contain no-repeat}
-.coffee .pic:not(.cut){background-size:cover;border-radius:4px}
-.coffee h3{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.04em;opacity:.7;margin-top:14px}
-.notes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
-.notes span{display:flex;align-items:center;gap:7px;height:34px;border-radius:17px;padding:0 14px 0 8px;font-weight:500;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.lightbg .notes span{background:rgba(255,255,255,.45)}
-.notes i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.15)}
-.notes .tbc{padding:0 14px;opacity:.8}
-.coffee .tune{display:inline-flex;align-items:center;gap:8px;max-width:100%;height:34px;border-radius:17px;padding:0 14px;margin-top:14px;font:500 11px var(--mono);background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.coffee h2{font:400 clamp(34px,5.4vh,46px)/.95 var(--menu);text-transform:uppercase;margin-top:8px;padding:0 40px} /* clear of the ✕ */
+.coffee .pic{flex:1 1 0;min-height:96px;width:100%;max-width:340px;margin:var(--g) auto 0;container-type:size;display:grid;place-items:center}
+.coffee .pic img{width:min(100cqw,100cqh);height:min(100cqw,100cqh);object-fit:contain;display:block}
+.coffee .pic:not(.cut) img{object-fit:cover;border-radius:4px}
+.coffee h3{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.04em;opacity:.7;margin-top:var(--g)}
+.notes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:8px}
+/* plain words, not pills: they're information, nothing to tap (Remon, 7 Dec 2026) */
+.notes span{display:flex;align-items:center;gap:7px;font-size:20px;font-weight:500;line-height:1.2}
+.notes i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px currentColor}
+.notes .tbc{font-size:14px;opacity:.8}
+.coffee .tune{display:inline-flex;align-items:center;gap:8px;max-width:100%;height:34px;border-radius:17px;padding:0 14px;margin-top:8px;font:500 11px var(--mono);background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .coffee .tune>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lightbg .tune{background:rgba(255,255,255,.45)}
-.coffee .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 20px;margin-top:20px;font-size:11px}
+.coffee .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 20px;margin-top:var(--g);font-size:11px}
 .coffee .facts div{opacity:.75}.coffee .facts b{display:block;font:500 14px var(--mono);opacity:1}
-.coffee .add{margin-top:24px;background:#111;color:#fff}
+.coffee .crate{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:calc(var(--g) - 6px)}
+.coffee .crate h3{margin:0 4px 0 0}
+.coffee .cstars{display:flex}
+.coffee .cstars button{width:36px;height:44px;display:grid;place-items:center;color:inherit}
+.coffee .cstars path{fill:none}.coffee .cstars .on path{fill:currentColor}
+.coffee .cstars button:active{transform:scale(.88)}
+.coffee .crevn{font:500 11px var(--mono);color:inherit;opacity:.75;min-height:32px;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+.coffee .add{margin-top:var(--g);background:#111;color:#fff}
+.coffee .add.cres{width:100%;max-width:340px;height:clamp(48px,6.6vh,56px);border-radius:28px;font-size:17px}
 .coffee:not(.lightbg) .add{background:#F7F7F5;color:#111}
 
 /* ---------- overlays ---------- */
@@ -408,15 +422,41 @@ body:has(#loader) .wn{opacity:0}
 .ln{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e4e4e0}
 .ln span:last-child{font-family:var(--mono)}
 .room.many .cat{--k:1.5}.room.crowd .cat{--k:1.15} /* busy: smaller cats so everyone fits (roomCrowd() in room.js) */
-.room{position:relative;height:84px;border-bottom:1.5px solid var(--ink);margin-bottom:14px}
+.room{position:relative;height:84px;margin-bottom:14px}
+.rdock .room{height:56px}.rdock .room .cat{--k:1.5}.rdock .room.many .cat{--k:1.2}.rdock .room.crowd .cat{--k:1} /* smaller strip (Remon, 7 Dec 2026: the cats took too much room) */ /* no floor line (Remon, 6 Dec 2026) */
 .room .cat .tag{top:auto;bottom:calc(100% - 14px);margin:0;translate:0 calc(var(--lift, 0) * -15px);transition:translate .2s}
 .room{padding-top:0}
+/* Behind the bar starts like the landing page (Remon, 6 Dec 2026): a black block running up behind the menu, the line big in white Anton,
+   so the switch between pages is obvious. The menu goes see-through with white words while it sits on it (heroMenu() in room.js) */
+.brhero{margin:calc(-78px - var(--sat)) -20px 24px;padding:calc(var(--mh) + var(--sat) + 40px) 20px 24px;background:#111;color:#fff}
+.brhero h1{font:400 min(76px,16vw)/.95 var(--menu);text-transform:uppercase;text-wrap:balance}
+.brhero p{font-size:14px;line-height:1.4;color:rgba(255,255,255,.7);margin-top:12px}
+body.inroom.brover .top{background:none}
+body.inroom.brover .menuline{--ink:#fff;--paper:#111;color:#fff}
+/* the gallery opens like a magazine cover (Remon, 7 Dec 2026): one photo the whole screen (GALLERY_COVER), the menu on it in white,
+   the issue line small at the top, the line big at the bottom */
+.gcover{position:relative;margin:calc(-70px - var(--sat)) 0 24px;height:100vh;height:100svh;overflow:hidden;background:#000;color:#fff}
+.gcover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gcover::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.55),transparent 22%,transparent 50%,rgba(0,0,0,.8));pointer-events:none}
+.gcmeta{position:absolute;z-index:1;left:var(--gx);right:var(--gx);top:calc(var(--mh) + var(--sat) + 8px);display:flex;justify-content:space-between;
+  font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.gcover .brcap{position:absolute;z-index:1;left:var(--gx);right:var(--gx);bottom:calc(28px + var(--sab))}
+.gcover h1{font:400 min(60px,15vw)/.92 var(--menu);text-transform:uppercase;text-wrap:balance}
+.gcover p{display:flex;justify-content:space-between;margin-top:14px;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+body.ingallery.galover .top{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.ingallery.galover .menuline{--ink:#fff;--paper:#111;color:#fff}
+/* the cats walk along the bottom of the screen and stay there while the feed scrolls (Remon, 6 Dec 2026). At the end of #br,
+   sticky: with a short page it sits at the bottom anyway (#br fills the screen). The send boxes (.stick) sit just above it */
+.rdock{position:sticky;bottom:calc(-24px - var(--sab));z-index:4;margin:4px -20px calc(-24px - var(--sab));padding:4px 20px calc(6px + var(--sab));
+  background:linear-gradient(transparent,var(--bg) 22%)}
+.rdock .room{margin-bottom:0}
+.inroom .stick{bottom:42px;margin-bottom:0;padding-bottom:8px}
 .room>span{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
 /* dress up lives here now (Dec 2026): top right of the cat strip, across from the count */
 /* "you" + "postcard" side by side above the cat strip (Remon, 6 Dec 2026), 72 px tall (a bit more than the old 64 px
    "you" row; 92 was too big). The postcard button is just the stamp */
 .rtiles{display:flex;gap:8px;margin:4px 0 16px}
-.rdress{flex:1;min-width:0;display:flex;align-items:stretch;height:72px;padding:0;background:none;color:var(--ink);text-align:left}
+.rdress{flex:1;min-width:0;display:flex;align-items:stretch;height:80px;padding:0;background:none;color:var(--ink);text-align:left}
 /* "you": grey, the pixel cat icon first, then "you" + a short line (Remon, 6 Dec 2026: not a stamp, it isn't a postcard).
    As wide as what's in it; the stamp takes the rest of the row */
 #rdress{flex:none;align-items:center;gap:10px;padding:0 14px 0 12px;border-radius:12px;background:var(--pill)}
@@ -433,28 +473,15 @@ body:has(#loader) .wn{opacity:0}
   mask:radial-gradient(var(--r),#0000 97%,#000) round calc(var(--r) * -1.5) calc(var(--r) * -1.5)/calc(var(--r) * 3) calc(var(--r) * 3),
     linear-gradient(#000 0 0) no-repeat 50%/calc(100% - var(--r) * 3) calc(100% - var(--r) * 3)}
 .pstin{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;height:100%;padding:0 6px;text-align:left}
-.rdress .pst b{font:400 24px/.9 var(--menu);text-transform:uppercase;letter-spacing:.01em}
-.rdress .pst small{font:500 10px/13px var(--mono);color:inherit;opacity:.85;margin-top:3px}
 .pst em{margin-top:auto;padding-top:4px;max-width:100%;font:500 8px/10px var(--mono);font-style:normal;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the same stamp on the postcard sheet: upright, top right next to the title, Hoa's sticker cat in the middle */
-.pchead{display:flex;align-items:flex-start;gap:16px}
-.pcard .pst.big{--r:3.5px;flex:none;width:80px;height:98px;margin:-4px -4px 0 0}
+.pcard .pst.big{--r:3.5px;flex:none;width:80px;height:98px}
 .pst.big .pstin{align-items:stretch;justify-content:flex-start;padding:2px 2px 1px}
-.pstyr{align-self:flex-end;font:500 7px/9px var(--mono);text-transform:uppercase;letter-spacing:.04em}
-.pstcat{flex:1;min-height:0;margin:4px 2px 0;background:currentColor;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat}
+.pstyr{align-self:flex-end;max-width:100%;overflow:hidden;white-space:nowrap;font:500 7px/9px var(--mono);text-transform:uppercase;letter-spacing:.04em}
 .pst.big em{text-align:center}
+.pstcat{flex:1;min-height:0;margin:4px 2px 0;background:currentColor;-webkit-mask:url(img/cat.png) center/contain no-repeat;mask:url(img/cat.png) center/contain no-repeat}
 /* postcard sheet (postcard() in room.js): the back of an A6 postcard, the email on its address line */
-.pcard{position:relative;aspect-ratio:148/105;display:flex;flex-direction:column;gap:10px;margin:32px 0 16px;padding:20px 20px 24px;background:#fff;border-radius:6px;
-  box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 28px -16px rgba(0,0,0,.35)}
-.sheetbox .pcard h2{flex:1;min-width:0;font-size:32px;line-height:1;margin:0}
-.pcard p{font-size:14px;line-height:1.45}
-.pcard .pcno{font-weight:600}
-.pcard form{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:16px;border-bottom:1.5px solid var(--ink)}
-.pcard label{font:500 11px var(--mono);text-transform:uppercase;color:var(--mute)}
-.pcard input{flex:1;min-width:0;height:44px;border:0;background:none;font:16px var(--ui);color:var(--ink);outline:0;padding:0}
-.pcto{display:flex;align-items:center;gap:12px;margin-top:auto;height:44px;border-bottom:1.5px solid var(--ink);font-size:16px}
-.pcto span{font:500 11px var(--mono);text-transform:uppercase;color:var(--mute)}
-.pcsend{width:100%}
+
 .chat{display:flex;flex-direction:column;gap:10px;min-height:160px;margin-bottom:12px}
 .msg .who{font:500 10px var(--mono);color:var(--mute);text-transform:uppercase}
 .compose{display:flex;gap:8px}
@@ -660,7 +687,7 @@ select.field{flex:none;height:44px;min-height:44px;font:14px var(--ui);appearanc
 .lbtxt .by{color:#9A9A96;margin:4px 0 14px}
 .lightbox .pill{height:40px;border-radius:20px;padding:0 16px;font-size:13px;background:#F7F7F5;color:#111}
 .lightbox .pill.ghost{background:none;color:#F7F7F5;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
-.coffee #revs{margin-top:20px}
+.coffee #revs{margin-top:0}
 
 .toast{position:fixed;left:50%;top:calc(var(--top) + var(--sat));transform:translate(-50%,-8px);background:var(--ink);color:var(--paper);font-size:12px;padding:8px 14px;border-radius:999px;opacity:0;transition:.25s;z-index:60;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -718,25 +745,39 @@ body.ingallery .gf figcaption,body.ingallery .gch span{color:var(--ink)}
   .cat.you::before{width:calc(54px * var(--cs,1));height:calc(54px * var(--cs,1))}
   .cb{width:44px;height:44px}.cb.main{width:60px;height:60px}.add{height:56px;font-size:16px;padding:0 26px}.soft{height:56px;font-size:16px;padding:0 24px;max-width:300px}
   .sheet{align-items:center}.sheetbox{border-radius:22px}
-  .page{padding-top:calc(100px + var(--sat))}
-  .coffee{padding-top:calc(24px + var(--sat))}.coffee .x{right:28px;top:calc(24px + var(--sat))}.coffee h2{font-size:64px}.coffee .pic{width:min(380px,40vh)}
+  .page{padding-top:calc(100px + var(--sat))}.brhero{margin-top:calc(-100px - var(--sat))}
+  .coffee{padding-top:calc(24px + var(--sat))}.coffee .x{right:28px;top:calc(24px + var(--sat))}.coffee h2{font-size:64px}.coffee .pic{max-width:380px}
 }
 
 /* ---------- community (community.js) ---------- */
 .lab small.drk:empty{display:none}
-/* events: who's going */
-.ev{padding:12px 0 14px;border-bottom:1px solid #e4e4e0}
-.evd{font:500 11px var(--mono);color:var(--mute)}
-.evp{font-size:12px;color:var(--mute)}
-.evg{display:flex;align-items:center;gap:10px;margin-top:10px}
+/* events: who's going. Bento boxes (Remon, 7 Dec 2026): the next one big and black like the radio tile, the rest grey,
+   two side by side; an odd one out at the end goes full width. Past events = full-width grey boxes */
+.evgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ev{display:flex;flex-direction:column;min-width:0;padding:14px;border-radius:12px;background:var(--pill);color:var(--ink)}
+.ev:first-child,.ev.past,.ev:nth-child(even):last-child{grid-column:1/-1}
+.ev:first-child:not(.past){background:var(--ink);color:var(--paper);--mute:#8A8A86}
+.evd{font:400 26px/1 var(--menu);text-transform:uppercase;letter-spacing:.01em}
+.ev:first-child:not(.past) .evd{font-size:40px}
+.evt{font:500 11px var(--mono);color:var(--mute);margin-top:4px}
+.ev b{font-weight:600;font-size:15px;line-height:1.25;margin-top:14px}
+.ev:first-child:not(.past) b{font-size:18px}
+.evn{font-size:13px;line-height:1.3;margin-top:4px;opacity:.75}
+.evp{font-size:12px;color:var(--mute);margin-top:4px}
+.evg{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:14px}
 .evg span{font:500 10px var(--mono);color:var(--mute)}
+.ev:not(:first-child):not(.past):not(:nth-child(even):last-child) .evg{flex-wrap:wrap}
+.ev:not(:first-child):not(.past):not(:nth-child(even):last-child) .evg .pill{flex:1 0 100%}
+.ev:first-child:not(.past) .pill{background:var(--paper);color:var(--ink);box-shadow:none}
+.ev:first-child:not(.past) .pill:not(.ghost){background:none;color:var(--paper);box-shadow:inset 0 0 0 1.5px var(--paper)}
+.ev:first-child:not(.past) .evcats span{color:#8A8A86}
 .evcats{display:flex;gap:4px 10px;flex-wrap:wrap;margin-top:10px}
 .evcats button{display:flex;flex-direction:column;align-items:center;gap:2px;width:44px}
 .evcats canvas{width:40px;height:auto;image-rendering:pixelated}
 .evcats span{font:500 9px var(--mono);color:var(--mute);max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evh{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:32px 0 0}
 .ev.past b{color:var(--mute)}
-.evph{display:flex;gap:8px;overflow-x:auto;margin:12px -20px 0;padding:0 20px;scrollbar-width:none}
+.evph{display:flex;gap:8px;overflow-x:auto;margin:12px -14px 0;padding:0 14px;scrollbar-width:none}
 .evph::-webkit-scrollbar{display:none}
 .evph button{flex:none;width:120px;height:120px;border-radius:8px;overflow:hidden;background:#e4e4e0}
 .evph img{width:100%;height:100%;object-fit:cover;display:block}
@@ -751,9 +792,9 @@ body.ingallery .gf figcaption,body.ingallery .gch span{color:var(--ink)}
 .vote button small{font:500 11px var(--mono)}
 .vote .vk{margin-top:4px}
 /* the vote tab: pokes in from the right edge of the back room */
-.votetab{position:fixed;right:0;top:46%;z-index:19;width:30px;height:84px;border-radius:15px 0 0 15px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;animation:peek .5s ease-out both}
-.votetab span{writing-mode:vertical-rl;transform:rotate(180deg);font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em}
-.votetab.new::after{content:'';position:absolute;top:8px;left:8px;width:7px;height:7px;border-radius:50%;background:var(--paper)}
+.votetab{position:fixed;right:0;bottom:calc(150px + var(--sab));z-index:19;width:22px;height:72px;border-radius:11px 0 0 11px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;animation:peek .5s ease-out both}
+.votetab span{writing-mode:vertical-rl;transform:rotate(180deg);font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.votetab.new::after{content:'';position:absolute;top:8px;left:7px;width:7px;height:7px;border-radius:50%;background:var(--paper)}
 @keyframes peek{from{transform:translateX(100%)}to{transform:none}}
 .vk button{font:inherit;color:var(--ink);text-decoration:underline}
 /* coffee page: "I had this" + who else */
@@ -878,7 +919,8 @@ body.inlisten .listen{opacity:1;visibility:visible;transform:none;transition:opa
 .lsmeta{position:absolute;font:400 11px/1.45 var(--mono);opacity:.75;z-index:1;left:18px}
 .lsm1{top:calc(var(--lsws) * .8 + 10px);max-width:29%}
 .lsm2{bottom:4px;max-width:24%}
-.lsbag{position:absolute;left:62%;top:50%;z-index:2;transform:translate(-50%,-50%);transition:opacity .2s,transform .35s cubic-bezier(.3,.7,.2,1);pointer-events:none}
+.lsbag{position:absolute;left:62%;top:50%;z-index:2;transform:translate(-50%,-50%);transition:opacity .2s,transform .35s cubic-bezier(.3,.7,.2,1);padding:0;background:none;cursor:pointer}
+.lsbag.out{pointer-events:none}
 .lsbag.cut{height:72%;width:62%}
 .lsbag.cut img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 22px rgba(0,0,0,.28))}
 .lsbag.sq{width:min(52vw,58%);max-height:72%;aspect-ratio:1}
@@ -889,7 +931,11 @@ body.inlisten .listen{opacity:1;visibility:visible;transform:none;transition:opa
 .lscard{position:absolute;left:calc(12px + var(--lsx));right:calc(12px + var(--lsx));bottom:calc(12px + var(--sab));height:var(--lscard);background:#F7F7F5;color:#111;border-radius:28px;
   padding:18px 18px 14px;display:flex;flex-direction:column;align-items:center;z-index:3}
 .lsk{font:500 11px var(--mono);opacity:.55}
-.lsname{font:500 21px/1.2 var(--ui);margin-top:4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lsname{font:500 21px/1.2 var(--ui);margin-top:4px;display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;min-height:44px;color:inherit;background:none;padding:0}
+.lsname span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsname i{font-style:normal;flex:none;opacity:.5}
+/* a coffee's page opened from coffee + music sits over it; ✕ / back comes back here */
+body.inlisten .coffee{z-index:46}
 .lsticks{display:flex;align-items:center;height:28px;margin-top:8px;padding:0 6px;touch-action:none;cursor:pointer}
 .lsticks i{width:1.5px;height:11px;background:#111;opacity:.3;margin:0 2.5px;border-radius:1px;transition:height .2s,opacity .2s}
 .lsticks i.gap{margin-left:9px}
@@ -963,3 +1009,98 @@ html{touch-action:pan-x pan-y}
 .rv.more b{font:400 40px/1 var(--menu)}
 .rv.more span{font:500 11px var(--mono);margin-top:8px}
 .rvn{font:500 11px var(--mono);color:var(--mute);margin:12px 0 0}
+
+/* ---------- shelves, bottom right: the postcard stamp (Remon, 7 Dec 2026: coffee radio moved behind the bar, the stamp took its
+   place). Portrait like a real stamp: "postcard", Hoa's sticker cat, "sign up" / "your card". The deal only shows in the sheet. While music plays a black round button with bars sits next to it ---------- */
+.crow.corners{align-items:flex-end;gap:12px}
+.pstbtn{flex:none;width:66px;height:80px;padding:0;background:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))}
+.pstbtn .pst{height:100%}
+.pstbtn .pstin{align-items:center;justify-content:space-between;padding:3px 0 2px;text-align:center}
+.pstbtn .pst small{font:500 8px/10px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.pstbtn .pstcat{flex:1;width:100%;margin:3px 0}
+.pstbtn:active{transform:scale(.96)}
+/* ---------- behind the bar: coffee radio tile next to "you" (Remon, 7 Dec 2026: like the dial on coffee + music). The whole tile in the
+   coffee's colour (where the stamp used to be), a dial with a ring of ticks + a dot + the black play button, "coffee radio" in Anton.
+   While music plays the ring turns slowly ---------- */
+.rradio{--dc:#111;--di:#F7F7F5;flex:1;min-width:0;display:flex;align-items:center;gap:12px;height:80px;padding:10px 4px 10px 14px;box-sizing:border-box;border-radius:12px;background:var(--dc);color:var(--di);transition:background .4s,color .4s}
+.rrdial{position:relative;flex:none;width:56px;height:56px;border-radius:50%;padding:0;background:none;color:inherit}
+.rrring{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from -1deg,currentColor 0 2deg,transparent 2deg 15deg);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 74%,#000 75%,#000 96%,transparent 97%);mask:radial-gradient(circle closest-side,transparent 74%,#000 75%,#000 96%,transparent 97%);opacity:.55}
+.rrdot{position:absolute;left:50%;top:0;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.rradio.on .rrring{animation:rrspin 12s linear infinite}
+@keyframes rrspin{to{transform:rotate(360deg)}}
+.rrbtn{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#111;color:#F7F7F5;display:grid;place-items:center;
+  box-shadow:0 0 0 1.5px rgba(247,247,245,.2)}
+.rrbtn svg{margin-left:1px}
+.rrdial:active .rrbtn{transform:scale(.92)}
+.rrdial.wait .rrbtn{animation:blink 1s ease-in-out infinite}
+.rrtext{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 26px 0 0;background:none;color:inherit;text-align:left;position:relative}
+.rrtext::after{content:'›';position:absolute;right:8px;top:50%;transform:translateY(-55%);font-size:22px;opacity:.7}
+.rrtext b{font:400 22px/.95 var(--menu);text-transform:uppercase;letter-spacing:.01em}
+.rrtext small{display:flex;align-items:center;gap:6px;max-width:100%;margin-top:4px;font:500 10px/14px var(--mono);opacity:.8}
+.rrtext small span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){.rradio.on .rrring{animation:none}}
+/* ---------- postcard sheet (Remon, 7 Dec 2026): the sheet in the stamp coffee's colours, the postcard on it white paper with a
+   light paper texture (asked for by Remon: wins over "no grain" for this card only), a tick box like Frameworks' sign-up ---------- */
+.sheetbox.pcsheet{isolation:isolate;background:transparent;backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.sheetbox.pcsheet::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--pcbg);opacity:.78}
+.sheetbox.pcsheet .x,.sheetbox.pcsheet .rpriv{color:inherit}
+.sheetbox.pcsheet .rpriv{opacity:.8}
+/* the postcard: white paper, light texture (Remon asked: an exception to "no grain"), A6 landscape at least */
+.pcard{position:relative;min-height:calc((100vw - 40px) * 105 / 148);max-width:100%;display:flex;flex-direction:column;gap:14px;margin:28px 0 16px;padding:18px;
+  border-radius:4px;color:#111;background:#FBFAF6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");box-shadow:0 1px 2px rgba(0,0,0,.12),0 18px 34px -18px rgba(0,0,0,.5)}
+.pchead{display:flex;align-items:flex-start;gap:12px}
+.sheetbox .pcard h2{flex:1;min-width:0;margin:0;font-size:28px;line-height:.95}
+.pcstamp{position:relative;flex:none;margin:-4px -4px 0 0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
+.pcstamp .pst.big{width:72px;height:88px}
+.pcpm{position:absolute;left:-46px;top:40px;width:112px;height:58px;transform:rotate(-12deg);fill:none;stroke:#111;stroke-width:1.4;opacity:.55;pointer-events:none;overflow:visible}
+.pcarc{font:500 5.6px var(--mono);letter-spacing:.5px;text-transform:uppercase;fill:#111;stroke:none}
+.pcday{font:500 8px var(--mono);fill:#111;stroke:none}
+/* the middle: message left, a dividing line, "from" on ruled lines right */
+.pcmid{display:grid;grid-template-columns:1fr 1px 104px;gap:14px;flex:1}
+.pcmid::before{content:'';grid-column:2;grid-row:1;background:#111;opacity:.25}
+.pcmsg{grid-column:1;grid-row:1}
+.pcmsg p{font-size:13.5px;line-height:1.45}
+.pcmsg .pcno{margin-top:6px;font-weight:600}
+.pcfrom{grid-column:3;grid-row:1;display:flex;flex-direction:column;justify-content:flex-end}
+.pcfrom small{font:500 9px var(--mono);text-transform:uppercase;letter-spacing:.06em;opacity:.55}
+.pcfrom i{font:500 10px/22px var(--mono);font-style:normal;border-bottom:1px solid rgba(17,17,17,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the bottom: "to" + the email on the address line, the tick box */
+.pcard form{display:flex;flex-direction:column;gap:4px;margin:0}
+.pcline{display:flex;align-items:center;gap:12px;height:44px;border-bottom:1.5px solid #111}
+.pcline label,.pcline span{font:500 11px var(--mono);text-transform:uppercase;opacity:.6}
+.pcline b{font:400 16px var(--ui)}
+.pcline input{flex:1;min-width:0;height:44px;border:0;background:none;font:16px var(--ui);color:#111;outline:0;padding:0}
+.pcline input::placeholder{color:#111;opacity:.45}
+.pcok{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}
+.pcok input{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.5px solid #111;border-radius:3px;background:none;display:grid;place-items:center}
+.pcok input::before{content:'';width:10px;height:6px;margin-top:-3px;border-left:2px solid #111;border-bottom:2px solid #111;transform:rotate(-45deg) scale(0);transition:transform .15s}
+.pcok input:checked::before{transform:rotate(-45deg) scale(1)}
+.pcok input:focus-visible{outline:2px solid #111;outline-offset:2px}
+.pcsend{width:100%}
+.sheetbox.pcsheet .pcsend{background:#111;color:#F7F7F5}
+.sheetbox.pcdark .pcsend{background:#F7F7F5;color:#111}
+/* ---------- the player bar (npUI() in app.js): always there at the bottom while music plays, except on coffee + music ---------- */
+.np{position:fixed;left:8px;right:8px;bottom:calc(var(--tk) + var(--sab) + 8px);z-index:47;display:flex;align-items:center;height:56px;padding:0 6px 0 8px;border-radius:28px;
+  background:#111;color:#F7F7F5;box-shadow:0 10px 24px -12px rgba(0,0,0,.5),0 0 0 1px rgba(247,247,245,.08);transition:bottom .4s}
+.np[hidden]{display:none}
+body.tkwait .np,body.inroom .np,body.ingallery .np,body:has(#coffee.on) .np{bottom:calc(var(--sab) + 8px)}
+body.inlisten .np{display:none}
+.npopen{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:10px;padding:0;background:none;color:inherit;text-align:left}
+.npdisc{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;transition:background .4s}
+.np.wait .npdisc .eq{animation:blink 1s ease-in-out infinite}
+.nptx{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.nptx b{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nptx small{font:500 10px var(--mono);opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npctl{flex:none;display:flex;align-items:center;gap:2px;margin-left:6px}
+.npb{width:40px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;background:none;color:inherit}
+.npb.npmain{width:44px;background:rgba(247,247,245,.12)}
+.npb:active{transform:scale(.92)}
+.np.paused .npdisc .eq span{animation:none;transform:scaleY(.3)}
+/* everything at the bottom moves up out of its way */
+body.playing .rdock{padding-bottom:calc(10px + var(--sab) + 64px)}
+body.playing.inroom .stick{bottom:106px}
+body.playing .votetab{bottom:calc(214px + var(--sab))}
+body.playing .coffee{padding-bottom:calc(28px + var(--sab) + 64px)}
+body.playing #gallery{padding-bottom:calc(124px + var(--sab))}

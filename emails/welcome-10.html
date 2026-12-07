@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!--
+  The welcome email with the 10% card (Remon, 7 Dec 2026). Sent by itself to everyone who signs up for the postcard.
+
+  How it goes out: Shopify Email automation (no extra service):
+    1. Shopify admin > Marketing > Automations > Create automation > pick the template "Welcome new subscribers"
+       (trigger: "Customer subscribed to email marketing", which is what the postcard sign-up does).
+    2. Open its email step > Edit email. Subject: "your 10%, thanks for signing up". Preview text: "10% off a coffee or a bag at the counter".
+    3. Delete the template's sections, add a "Custom Liquid" section and paste everything between <!-- EMAIL START --> and
+       <!-- EMAIL END --> below. (If your Shopify Email has no Custom Liquid section: rebuild it with the editor's own
+       sections, using this file as the picture of how it should look. Open it in a browser to see it.)
+    4. The cat: upload img/cat.png in Shopify admin > Content > Files, copy its URL and put it in place of ../img/cat.png below (that path only works for the preview in a browser).
+    5. Send yourself a test, then Turn on the automation.
+  Shopify adds the unsubscribe link + the store address at the bottom by itself.
+  Nothing is sold online, so there's no discount code: Hoa gives the 10% at the counter when someone shows the email.
+  Fonts: email apps can't load Anton reliably, so the big type falls back to Impact (looks almost the same). No Google Fonts.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>your 10%, thanks for signing up</title>
+</head>
+<body style="margin:0;padding:0;background:#EFEDE6">
+<!-- EMAIL START -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#EFEDE6">
+  <tr><td align="center" style="padding:32px 16px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
+
+      <!-- the postcard: white paper, title + stamp -->
+      <tr><td style="background:#FBFAF6;border-radius:4px;padding:28px 24px 24px;box-shadow:0 18px 34px -18px rgba(0,0,0,.35)">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td valign="top" style="font-family:Anton,Impact,'Arial Narrow Bold','Helvetica Neue',sans-serif;font-size:38px;line-height:1;text-transform:uppercase;color:#111111;padding-right:16px">
+              thanks for<br>signing up
+            </td>
+            <!-- the stamp: coloured, its dotted border in the paper's colour = the perforated edge -->
+            <td valign="top" width="96" style="width:96px">
+              <table role="presentation" width="96" cellpadding="0" cellspacing="0" border="0">
+                <tr><td align="center" style="background:#7A5C8E;border:5px dotted #FBFAF6;padding:8px 6px 10px">
+                  <div style="font-family:'DM Mono',Menlo,Consolas,monospace;font-size:8px;letter-spacing:.5px;text-transform:uppercase;color:#F7F7F5;text-align:right">berlin/2026</div>
+                  <img src="../img/cat.png" width="70" alt="" style="display:block;width:70px;height:auto;margin:10px auto 6px;border:0">
+                  <div style="font-family:Anton,Impact,'Arial Narrow Bold',sans-serif;font-size:22px;line-height:1;color:#F7F7F5">10%</div>
+                </td></tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+
+        <p style="margin:20px 0 0;font-family:'DM Sans','Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:1.5;color:#111111">
+          here's your card. show it at the counter and take 10% off your next cup of coffee or a bag to take home.
+        </p>
+
+        <!-- the 10% card: black like a wallet card -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0">
+          <tr><td style="background:#111111;border-radius:14px;padding:22px 22px 20px;color:#F7F7F5">
+            <div style="font-family:Anton,Impact,'Arial Narrow Bold',sans-serif;font-size:20px;line-height:1;text-transform:uppercase;letter-spacing:.3px">antibarist</div>
+            <div style="font-family:Anton,Impact,'Arial Narrow Bold',sans-serif;font-size:96px;line-height:1;margin:18px 0 0">10%</div>
+            <div style="font-family:Anton,Impact,'Arial Narrow Bold',sans-serif;font-size:24px;line-height:1.1;text-transform:uppercase;margin:4px 0 0">off a coffee or a bag</div>
+            <div style="border-top:1px solid #3A3A38;margin:18px 0 0;padding:12px 0 0;font-family:'DM Mono',Menlo,Consolas,monospace;font-size:11px;line-height:1.5;color:#B8B8B4">
+              show this email at the counter<br>antibarist at Frameworks Berlin
+            </div>
+          </td></tr>
+        </table>
+
+        <p style="margin:24px 0 0;font-family:'DM Sans','Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:1.5;color:#111111">
+          from now on, one now and then: new bags on the shelf, recipes, beautiful packaging. no ads, no spam.
+        </p>
+        <p style="margin:16px 0 0;font-family:'DM Sans','Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:1.5;color:#111111">
+          see you at the counter,<br>hoa
+        </p>
+
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0">
+          <tr><td style="background:#111111;border-radius:22px">
+            <a href="https://antibarist.de" style="display:inline-block;padding:13px 22px;font-family:'DM Sans','Helvetica Neue',Arial,sans-serif;font-size:14px;font-weight:600;color:#F7F7F5;text-decoration:none">what's on the shelf right now</a>
+          </td></tr>
+        </table>
+      </td></tr>
+
+    </table>
+  </td></tr>
+</table>
+<!-- EMAIL END -->
+</body>
+</html>

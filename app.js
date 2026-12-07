@@ -148,7 +148,7 @@ function drawTable() {
   // over the shelves: "what's on the shelf right now", or with a filter on what's picked + ✕ (clears it, like "all")
   const picks = [filter.taste, filter.country, filter.process].filter(Boolean).join(' · ');
   // above the chips: the line + a short explainer of what the shelves are and that there's music (Remon, 5 Dec 2026)
-  const head = `<div class="shi"><p class="sexp">coffees we brew here, in bags to take home. tap one to reserve a bag, or turn on coffee radio for music that tastes like it.</p></div>`;
+  const head = `<div class="shi"><p class="sexp">coffees we brew here, in bags to take home. tap one to reserve a bag. coffee radio, music that tastes like the coffee, is behind the bar.</p></div>`;
   el.innerHTML = intro + head + (picks ? `<p class="shead on"><b>${picks}</b><button class="sclr" aria-label="clear the filter"><svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></p>` : '') + (LANDING === 'flow' ? `<div class="slist flow">${flowHTML(list, has)}</div>` : `<div class="slist">${shelves.join('')}</div>`) + (picks ? '' : reviewsHTML()) + legalLine(); // .slist: tall enough to scroll the video away
   if (intro) { el.querySelector('.shi').after(ROW2); $('origins').scrollLeft = chipsLeft; }
   const clr = el.querySelector('.sclr'); if (clr) clr.onclick = () => { filter = { taste: null, country: null, process: null }; hit('filter', { group: 'all', value: 'none' }); allOn = true; drawTable.deal = table; drawTable.toRes = true; build(); };
@@ -414,9 +414,10 @@ function ui() {
   $('back').hidden = !inR; // back only inside a roaster
   $('chip').hidden = !inR; // on the roasters page the rating line opens Maps instead
   const DRESS = `<button class="under" id="dress"><svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M2 1.5l3 3h6l3-3v7.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 2 9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6" cy="8" r="1" fill="currentColor"/><circle cx="10" cy="8" r="1" fill="currentColor"/></svg>customize your cat</button>`;
-  // shelves: the coffee + music pill bottom left (dress up moved to the back room's cat strip, Dec 2026)
+  // shelves: the postcard stamp bottom right (Remon, 7 Dec 2026: coffee radio moved behind the bar, the stamp took its place).
+  // While music plays the player bar (#np) sits under it, on every page
   $('controls').innerHTML = !inR && table
-    ? `<div class="crow corners"><button class="snd" id="radioBtn"></button></div>`
+    ? `<div class="crow corners"><button class="pstbtn" id="postBtn"></button></div>`
     : inR
     ? `<div class="crow"><button class="cb" id="pv" aria-label="previous coffee">${PREV}</button><button class="add" id="add">Reserve</button><button class="cb" id="nx" aria-label="next coffee">${NEXT}</button></div>`
     : `<div class="hint" id="hint"></div><div class="crow"><button class="cb" id="pv" aria-label="previous roaster">${PREV}</button><button class="soft" id="radioBtn"></button><button class="cb" id="nx" aria-label="next roaster">${NEXT}</button></div>${DRESS}`;
@@ -425,7 +426,7 @@ function ui() {
   // shelves: the pill opens coffee + music (the one place for music, Remon Dec 2026); there you play and stop
   if ($('radioBtn')) $('radioBtn').onclick = () => !inR && table ? (hit('all_view', { view: 'listen' }), openListen())
     : tuneState !== 'off' ? stopRadio() : play(roasterMix(shown[nearest()]));
-  radioUI();
+  radioUI(); if (typeof postTile === 'function') postTile(); // the stamp is drawn by room.js (loaded after this file)
   if ($('add')) $('add').onclick = () => reserve(coffeesOf(picked.id)[current]);
   coffeeCard();
 }
@@ -448,7 +449,7 @@ function coffeeCard() {
 // keep cats + buttons just above the card on mobile
 function place() {
   const d = isDesk(), h = $('card').offsetHeight, root = document.documentElement.style;
-  const cb = (d ? 32 : h + 28) + 26; root.setProperty('--cb', `calc(${cb}px + var(--sab))`);
+  const cb = (d ? 32 : h + 28) + 26 + (document.body.classList.contains('playing') ? 64 : 0); root.setProperty('--cb', `calc(${cb}px + var(--sab))`);
   const ch = $('controls').offsetHeight || 50, sb = cb + ch + (d ? 22 : 12); root.setProperty('--sb', `calc(${sb}px + var(--sab))`);
   stage.style.setProperty('--pb', (d ? 130 : sb + 40) + 'px');
   sizePanels();
@@ -522,13 +523,14 @@ function openCoffee(i, r = picked) { // r: the roaster (from the shelves no roas
     <div class="cin">
       <div class="k">${r.name} · ${pad(i + 1)}/${pad(list.length)}</div>
       <h2>${c.n}</h2>
-      <div class="pic${img.includes('/cut/') ? ' cut' : ''}" style="background-image:url('${img}')"></div>
+      <div class="pic${img.includes('/cut/') ? ' cut' : ''}"><img src="${img}" alt="${esc(c.n)}"></div>
       <h3>tastes like</h3>
       <div class="notes">${c.notes ? c.notes.map(n => `<span><i style="background:${flavourColour(n) || 'currentColor'}"></i>${n}</span>`).join('') : '<span class="tbc">notes coming · ask Hoa at the counter</span>'}</div>
+      <h3>sounds like</h3>
       <button class="tune" id="tune"></button>
       <div class="facts">${c.from ? fact('from', c.from.map(esc).join(', ')) : fact('origin', c.o || 'to confirm')}${fact('variety', c.v && c.v !== 'random' && c.v !== 'limited' ? c.v : '')}${fact('process', c.proc)}${fact('bag', c.g ? c.g + ' g' : 'tbc')}${fact('price', cprice(c))}</div>
       ${roomCoffeeLine(c)}
-      <button class="add" id="coffeeAdd">Reserve${cprice(c) ? ' · ' + cprice(c) : ''}</button>
+      <button class="add cres" id="coffeeAdd">Reserve${cprice(c) ? ' · ' + cprice(c) : ''}</button>
     </div>`;
   el.cof = c; el.classList.add('on'); el.scrollTop = 0; roomCoffeeWire(c);
   // its own address (#c/<roaster>/<n>), so the phone's back gesture closes it instead of leaving the site
@@ -625,15 +627,17 @@ function radioUI() {
   const on = tuneState !== 'off', wait = tuneState === 'wait', b = $('radioBtn'), chip = $('radioChip'), line = $('tune'), hint = $('hint');
   if (b) {
     b.classList.toggle('wait', wait); b.setAttribute('aria-label', on ? 'stop the music' : 'play music that matches the coffee');
-    if (b.classList.contains('snd')) { // shelves: "coffee + music" (opens it); while music plays: black, bars + what's on
+    if (b.classList.contains('mini')) { // shelves: only there while music plays, bars only; tap = coffee + music
+      b.hidden = !on; b.setAttribute('aria-label', on ? `coffee radio, playing ${tune.name}` : 'coffee radio'); b.innerHTML = BARS;
+    } else if (b.classList.contains('snd')) { // (old) "coffee radio" pill: black, bars + what's on
       b.classList.toggle('on', on);
       b.setAttribute('aria-label', on ? `coffee radio, playing ${tune.name}` : 'coffee radio');
       b.innerHTML = on ? `${BARS}<span><b>${tune.name}</b><small>coffee radio</small></span>` : `${DIAL}<span><b>coffee radio</b></span>`;
     } else b.innerHTML = on ? `${BARS}<span>${tune.name}</span>` : `${PLAY}<span>listen</span>`;
   }
   if (hint) hint.textContent = !on ? 'listen to music that matches the coffee while you browse' : tuneWhy() + withOthers();
-  chip.hidden = !on || mode !== 'coffees'; chip.classList.toggle('wait', wait); // the shelves have the radio key instead
-  if (on) chip.innerHTML = `${BARS}<span>${tune.name}</span>`;
+  chip.hidden = true; // the player bar (#np) does this now, on every page
+  npUI(on, wait);
   const mix = $('coffee').mix;
   if (line && mix) {
     const here = on && tune.url === mix.url;
@@ -644,6 +648,46 @@ function radioUI() {
   if ('mediaSession' in navigator && on && window.MediaMetadata)
     navigator.mediaSession.metadata = new MediaMetadata({ title: tune.name, artist: 'NTS Infinite Mixtapes', album: tune.roaster ? 'antibarist · ' + tune.roaster : 'antibarist' });
 }
+// ---------- the player bar (Remon, 7 Dec 2026): always there at the bottom while music plays, on every page but coffee + music
+// (that has its own player). Black, a disc in the playing coffee's colour with bars, the mixtape + why, stop on the right.
+// Tap it = coffee + music on that coffee. Things at the bottom move up out of its way (place(), style.css body.playing)
+const NP_PREV = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><rect x="1" y="1" width="2.2" height="12" rx="1" fill="currentColor"/><path d="M15 1.8v10.4c0 .7-.8 1.1-1.3.7L5.6 7.7a.9.9 0 0 1 0-1.4l8.1-5.2c.5-.4 1.3 0 1.3.7z" fill="currentColor"/></svg>';
+const NP_NEXT = NP_PREV.replace('<svg ', '<svg style="transform:scaleX(-1)" ');
+const NP_PLAY = '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1.5 1.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4C2.4.3 1.5.8 1.5 1.6z" fill="currentColor"/></svg>';
+const NP_PAUSE = '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1.5" y="1" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="8.5" y="1" width="4" height="14" rx="1.2" fill="currentColor"/></svg>';
+document.body.insertAdjacentHTML('beforeend', `<div class="np" id="np" hidden><button class="npopen" id="npOpen"><span class="npdisc" id="npDisc">${BARS}</span><span class="nptx"><b id="npName"></b><small id="npWhy"></small></span></button><span class="npctl"><button class="npb" id="npPrev" aria-label="previous coffee">${NP_PREV}</button><button class="npb npmain" id="npPlay" aria-label="pause">${NP_PAUSE}</button><button class="npb" id="npNext" aria-label="next coffee">${NP_NEXT}</button></span></div>`);
+const npCoffee = () => tune && tune.ckey && typeof ckeyOf === 'function' ? COFFEES.find(c => ckeyOf(c) === tune.ckey) : null;
+// Paused = the bar stays (Remon, 7 Dec 2026), with play; it only shows once something has played this visit
+let npSeen = false;
+function npUI(on, wait) {
+  const np = $('np'); if (!np) return; const was = !np.hidden;
+  if (on) npSeen = true;
+  const show = on || (npSeen && !!tune);
+  np.hidden = !show; document.body.classList.toggle('playing', show);
+  if (show) {
+    const c = npCoffee(), dc = c && coffeeColours(c).cs[0] || '#3A3A38';
+    $('npDisc').style.background = dc; $('npDisc').style.color = contrast(dc, '#F7F7F5') >= contrast(dc, '#111111') ? '#F7F7F5' : '#111111';
+    $('npName').textContent = tune.name + (c ? ' · ' + c.n : '');
+    $('npWhy').textContent = !on ? 'paused' : wait ? 'tuning in…' : tuneWhy() + withOthers();
+    np.classList.toggle('wait', wait); np.classList.toggle('paused', !on);
+    $('npPlay').innerHTML = on ? NP_PAUSE : NP_PLAY; $('npPlay').setAttribute('aria-label', on ? 'pause' : 'play ' + tune.name);
+    $('npOpen').setAttribute('aria-label', `${on ? 'now playing' : 'paused'} ${tune.name}. open coffee radio`);
+  }
+  if (was !== show) place();
+}
+// prev / next = the coffee before / after on the shelves (same order as coffee + music)
+function npStep(d) {
+  const list = typeof LS !== 'undefined' ? LS.list : COFFEES, c = npCoffee();
+  let i = c ? list.indexOf(c) : -1; i = i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length;
+  const n = list[i], t = { ...(n.mix || mixFor(n)), ckey: ckeyOf(n) };
+  hit('player_skip', { dir: d > 0 ? 'next' : 'prev', coffee: n.n });
+  if (tuneState !== 'off' && tune.url === t.url) { tune = t; radioUI(); } // same mixtape: keep the stream, just the coffee changes
+  else play(t);
+}
+$('npOpen').onclick = () => { hit('listen_open', { from: 'player' }); openListen(npCoffee()); };
+$('npPlay').onclick = () => tuneState !== 'off' ? stopRadio() : tune && play(tune);
+$('npPrev').onclick = () => npStep(-1);
+$('npNext').onclick = () => npStep(1);
 // listening together: how many others in the back room play the same mixtape right now
 function withOthers() {
   if (tuneState === 'off' || typeof BR === 'undefined') return '';
@@ -765,7 +809,7 @@ function reviewsWire(el) {
   row.addEventListener('pointerdown', () => hit('reviews_swipe'), { once: true });
 }
 const legalLine = () => '<p class="legl"><button data-legal="impressum">impressum</button> · <button data-legal="datenschutz">datenschutz</button></p>';
-function sheet(html) { $('sheetBody').innerHTML = html; $('sheet').classList.add('on'); }
+function sheet(html) { const b = $('sheetBody').parentNode; b.className = 'sheetbox'; b.style.background = b.style.color = ''; $('sheetBody').innerHTML = html; $('sheet').classList.add('on'); } // postcard() colours it after
 $('sheetX').onclick = () => $('sheet').classList.remove('on');
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); };
 const PAGES = {
@@ -854,13 +898,15 @@ function origins(hide) {
   const keep = el.scrollLeft; // re-drawing must not jump the row back to the start
   const n = {}; COFFEES.forEach(c => c.o && c.o !== 'Blend' && (n[c.o.toLowerCase()] = (n[c.o.toLowerCase()] || 0) + 1));
   const countries = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b));
-  const dot = c => c ? `<i style="background:${c}"></i>` : '';
-  const chip = (g, v, label = v) => {
+  const CHECK = '<svg width="10" height="8" viewBox="0 0 10 8" fill="none" aria-hidden="true"><path d="M1 4l2.8 2.8L9 1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // a taste with a colour = the whole chip in that colour (Remon, 7 Dec 2026), text black or white, whichever reads
+  const tint = col => col ? ` style="background:${col};color:${contrast(col, '#111111') >= contrast(col, '#F7F7F5') ? '#111111' : '#F7F7F5'}"` : '';
+  const chip = (g, v, label = v, col) => {
     const on = filter[g] === v, any = COFFEES.some(c => passesWith({ ...filter, [g]: v }, c));
-    return `<button data-g="${g}" data-o="${v}" class="${on ? 'on' : ''}${!on && !any ? ' none' : ''}"${!on && !any ? ' aria-disabled="true"' : ''}>${label}</button>`;
+    return `<button data-g="${g}" data-o="${v}" class="${on ? 'on' : ''}${col ? ' tc' : ''}${!on && !any ? ' none' : ''}"${!on && !any ? ' aria-disabled="true"' : ''} aria-pressed="${on}"${tint(col)}>${col && on ? CHECK : ''}${label}</button>`;
   };
   el.innerHTML = `<button data-o="all" class="${filtered() ? '' : 'on'}">all</button>`
-    + TASTES.map(([t, , c]) => chip('taste', t, dot(c) + t)).join('')
+    + TASTES.map(([t, , c]) => chip('taste', t, t, c)).join('')
     + `<span class="glab">country</span>` + countries.map(v => chip('country', v)).join('')
     + `<span class="glab">process</span>` + PROCESSES.map(([v]) => chip('process', v)).join('');
   el.scrollLeft = keep;
@@ -988,6 +1034,13 @@ fixLook(MYCAT);
 const randomLook = () => { const kind = Math.random() < .6 ? 'kitten' : 'cat';
   return fixLook({ kind, coat: pickIn(COATS[kind]), marks: kind === 'kitten' ? MARKS.filter(() => Math.random() < .18) : [], markc: pickOne(MARKC),
     wear: Math.random() < .55 ? pickIn(Object.keys(WEAR).filter(w => !(WEAR[w] || {}).regular)) : 'none', tint: pickOne(COLOURS), habit: pickIn(habitsFor(kind)), size: 'm', pace: 'normal' }); };
+// a new visitor's cat (Remon, 6 Dec 2026: everyone was the same orange kitten): a small kitten with a random coat + markings, nothing to
+// wear yet. Picked once and kept, so it stays theirs until they dress it up in the cat sheet
+if (!localStorage.getItem('mycat')) {
+  const coat = pickIn(COATS.kitten);
+  Object.assign(MYCAT, fixLook({ ...MYCAT, kind: 'kitten', coat, marks: MARKS.filter(() => Math.random() < .25), markc: pickOne(MARKC), wear: 'none', habit: pickIn(habitsFor('kitten')), size: 's' }));
+  localStorage.setItem('mycat', JSON.stringify(MYCAT));
+}
 
 // a cat's sprite strip: coat + its markings, tinted (canvas drawing works from file:// too)
 const IMGS = {}, STRIPS = {};

@@ -82,7 +82,7 @@ function openGallery() {
   document.body.classList.add('ingallery');
   document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'gallery'));
   const w = document.querySelector('.w[data-go=gallery]'); w && w.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-  galWall(galWallId()); drawGallery(); $('gallery').scrollTop = 0;
+  galWall(galWallId()); drawGallery(); $('gallery').scrollTop = 0; $('gallery').onscroll = galMenu; galMenu();
 }
 
 function drawGallery() {
@@ -100,7 +100,9 @@ function drawGallery() {
     ${galLayout(c.items).map(b => `<div class="gb ${b.t}">${b.g.map(g => galFig(g, ++n, b.t)).join('')}</div>`).join('')}`).join('');
   const label = k => k === 'all' ? 'all' : k === 'shared' ? 'shared by you all' : GALLERY_KINDS[k];
   $('gallery').innerHTML = `<div id="gal">
-    <p class="gintro">the bags got jealous of the frames.</p>
+    <div class="gcover"><img src="img/gallery/${GALLERY_COVER}.webp" alt="" fetchpriority="high">
+      <div class="gcmeta">${GALLERY_ISSUE.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+      <div class="brcap"><h1>the bags got jealous of the frames.</h1><p><span>${all.length} photos · ${Object.keys(GALLERY_SHOOTS).length} shoots</span><span>scroll ↓</span></p></div></div>
     <div class="gwall" role="group" aria-label="wall">wall ${Object.entries(GALLERY_WALLS).map(([id, w]) => `<button data-wall="${id}" aria-label="${esc(w.name)}" title="${esc(w.name)}" aria-pressed="${id === galWallId()}" style="--sw:${w.img ? `url('${w.img}')` : w.bg}"></button>`).join('')}</div>
     <div class="gfil"><div class="origins">${['all', ...kinds].map(k => `<button data-f="${k}" class="${GAL.f === k ? 'on' : ''}">${label(k)}</button>`).join('')}</div></div>
     ${body}
@@ -175,10 +177,15 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') galShut();
 });
 
+// the black top like the landing page + Behind the bar (Remon, 6 Dec 2026): the menu sits on it with white words until the line would slide under it
+function galMenu() {
+  const c = document.querySelector('#gal .brcap'), m = $('menuline');
+  document.body.classList.toggle('galover', !!c && galOn() && c.getBoundingClientRect().top > m.getBoundingClientRect().bottom);
+}
 function closeGallery(fromHistory) {
   if (!galOn()) return;
   galSeen && galSeen.disconnect();
-  document.body.classList.remove('ingallery', 'galphoto'); $('gallery').innerHTML = ''; galShut();
+  document.body.classList.remove('ingallery', 'galphoto', 'galover'); $('gallery').innerHTML = ''; galShut();
   document.querySelectorAll('.w').forEach(w => w.classList.toggle('on', w.dataset.go === 'roasters'));
   if (!fromHistory && location.hash === '#gallery') { if (galPushed) history.back(); else history.replaceState(null, '', location.pathname + location.search); }
   galPushed = false; place();

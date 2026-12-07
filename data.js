@@ -83,7 +83,7 @@ window.REVIEWS = [
 ];
 
 // filter chips on the roasters page, one row in three groups: taste, then country, then process. Taste: A coffee is in a taste if one of its notes (or its name) matches.
-// dot = the chip's colour (from FLAVOUR_COLOURS). Coffees without notes only show under "all".
+// colour = the chip's whole background (from FLAVOUR_COLOURS; none = a plain grey chip). Coffees without notes only show under "all".
 window.TASTES = [
   ['fruity', /fruit|berr|orange|mandarin|mango|peach|apricot|guava|rhubarb|lime|lemon|citrus|apple|watermelon|cherry|grape|plum|juicy/, '#E8702A'],
   ['floral', /floral|jasmine|lavender|rose|violet|elderflower|hibiscus|oolong/, '#B7A2D8'],
@@ -146,7 +146,14 @@ window.DRINKS = [
 // id = never change it once people say they're going (their "going" is saved under it). New event = new id
 // day = the date (YYYY-MM-DD): once it's gone by, the event moves to "past events" in the back room. No day = always upcoming
 // photos = Hoa's photos from it: file names from GALLERY (img/gallery/<name>.webp). People add their own in the back room
+// note = an optional small line under the name
 window.EVENTS = [
+  // Antibarist's advent · week 2 (8.–12.12., one door a day), from Hoa's Instagram post
+  { id: 'advent-2026-12-08', day: '2026-12-08', date: 'Tue 8 Dec · 8–16', name: 'advent · hot white for 3 €', note: 'any milk drink, warm hands' },
+  { id: 'advent-2026-12-09', day: '2026-12-09', date: 'Wed 9 Dec · 8–16', name: 'advent · gesha × pink bourbon combo', note: 'liquid dream collab · one farm · save money' },
+  { id: 'advent-2026-12-10', day: '2026-12-10', date: 'Thu 10 Dec · 8–16', name: 'advent · mystery bean filter 3,30 €', note: 'guess the origin, your next coffee is on us' },
+  { id: 'advent-2026-12-11', day: '2026-12-11', date: 'Fri 11 Dec · 8–16', name: 'advent · buy a bag, get a batch brew free', note: 'any bag of beans on the shelf' },
+  { id: 'advent-2026-12-12', day: '2026-12-12', date: 'Sat 12 Dec · 9–17', name: 'advent · guess how many beans are in the jar', note: 'closest guess wins a bag of coffee' },
   { id: 'luko-2026-11-14', day: '2026-11-14', date: 'Sat 14 Nov · 12–18', name: 'Antibarist x Luko · brew your own cup', place: 'The Playce at Studio 5', photos: [] },
   { id: 'cupping-club', date: 'every few weeks', name: 'Cupping Club', place: 'date posted in the back room' },
 ];
@@ -178,6 +185,9 @@ window.INSTAGRAM = 'https://instagram.com/antibarist';
 // s = shoot (GALLERY_SHOOTS), c = caption (roaster, only where it's clear on the bag), w/h = size so the page doesn't jump while loading.
 // fr / mat / mc / rv = how it's framed: frame ('' = not framed), passepartout (0, 'plain', 'double', 'float'), mat colour, reveal colour
 // (double mats). written by tools/frame-gallery.py (the rules are at its top), change by hand if you disagree
+// the gallery's cover (Remon, 7 Dec 2026: "magazine", option A): one full-screen photo from GALLERY, the line big at the bottom.
+// Change the photo here; ISSUE = the small line at the top
+const GALLERY_COVER = 'g001', GALLERY_ISSUE = ['issue 01', 'winter 2026'];
 const GALLERY_KINDS = { art: 'bags & art', shelf: 'the shelf', counter: 'the counter', close: 'close up' };
 const GALLERY_SHOOTS = { a: '22 oct', b: '28 oct', c: '18 nov' };
 // where the gallery photos flash: 'loader' = full screen behind Hoa's sticker cat while the page loads, and the intro on top
@@ -290,3 +300,4 @@ const GALLERY_WALLS = {
   blue:  { name: 'blue plaster', bg: '#558299', ink: '#0F1A20', img: 'img/gallery/wall-blue.webp' },
   grey:  { name: 'frameworks grey', bg: '#DAD9D5', ink: '#111' },
 };
+
