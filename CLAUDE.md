@@ -73,6 +73,7 @@ Code: github.com/remontewodrosasefa-hash/antibarist-site (`main`). Its GitHub Pa
 - **No fake "raw" effects**: no tape, no red scribbles, no marker frames, no fake handwriting fonts, no grain. They look AI-made.
 - **No generic Claude UI** (boxy buttons with hard black offset shadows).
 - Fonts: **DM Sans** (UI), **DM Mono** (small labels, numbers, prices), **Anton** (menu words, placeholder for Hoa's handwriting; roaster card names), **Amatic SC** (logo only, logo is off for now).
+  **Patrick Hand SC in Anton's place** (Remon, 7 Dec 2026, live): `--menu` in style.css (back to Anton = `'Anton'` there + the preload in index.html), 2px letter spacing (`--mls`) everywhere but the menu words, big screen-wide headlines scaled by `--mw` (.89) so they stay as wide as Anton's.
 - Copy: plain, lowercase is fine, short. Never "specialty coffee", nothing snobby. No em dashes.
 
 ## How it works
